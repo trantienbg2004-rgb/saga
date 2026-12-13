@@ -23,6 +23,10 @@ export const LORE_CARDS_MIN_ASPECT=0.65
 export const LORE_CARDS_MAX_ASPECT=2.0
 export const LORE_CARDS_MIN_PHOTOS=4
 export const LORE_CARDS_MAX_PHOTOS=8
+const isPreferredPhotoAspect=p=>{
+ const r=p?.width&&p?.height?p.width/p.height:0
+ return r>=0.8&&r<=1.5?1:0
+}
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow|col?lage|multi[\s_-]*panel|infographic)(?:$|[\s_\-/.0-9])/i
@@ -271,6 +275,8 @@ export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),
   if(aInfo!==bInfo)return bInfo-aInfo
   const aJpg=/image\/(?:jpeg|webp)/i.test(a.mime)?1:0,bJpg=/image\/(?:jpeg|webp)/i.test(b.mime)?1:0
   if(aJpg!==bJpg)return bJpg-aJpg
+  const aPref=isPreferredPhotoAspect(a),bPref=isPreferredPhotoAspect(b)
+  if(aPref!==bPref)return bPref-aPref
   return a.position-b.position
  })
 
@@ -645,7 +651,7 @@ export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidenc
     const subject=buildPhotoSubject(p)
     const titleMatch=overlapCount(subject,source?.sourceTitle||'')
     const textMatch=page1Texts.reduce((sum,t)=>sum+overlapCount(subject,t),0)
-    const score=(p.isInfobox?10:0)+(/image\/(?:jpeg|webp)/i.test(p.mime)?3:0)+titleMatch*4+textMatch
+    const score=(p.isInfobox?10:0)+(/image\/(?:jpeg|webp)/i.test(p.mime)?3:0)+isPreferredPhotoAspect(p)+titleMatch*4+textMatch
     return {photo:p,score}
    })
    .sort((a,b)=>b.score-a.score||a.photo.position-b.photo.position)

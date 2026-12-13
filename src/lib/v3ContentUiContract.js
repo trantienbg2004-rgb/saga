@@ -200,3 +200,207 @@ export function evaluateV3ContentUiContract(story) {
     errors,
   }
 }
+
+const clampNum = (v, min, max) => Math.min(max, Math.max(min, v))
+const lerpNum = (a, b, t) => a + (b - a) * clampNum(t, 0, 1)
+const round1 = (v) => Math.round(v * 10) / 10
+const round2 = (v) => Math.round(v * 100) / 100
+const round3 = (v) => Math.round(v * 1000) / 1000
+
+/**
+ * Computes chrome dimensions strictly from (width, appHeight, mode) so chrome
+ * never oscillates with .page-surface height.
+ */
+export function computeAdaptiveReaderChrome({ width, appHeight, mode = 'portrait' } = {}) {
+  const w = Math.max(240, Number(width) || 390)
+  const h = Math.max(240, Number(appHeight) || 844)
+
+  if (mode === 'scroll-fallback') {
+    return { navH: 44, topbarH: 30, pagerH: 36, sidePad: 10 }
+  }
+  if (mode === 'compact-landscape') {
+    return { navH: 60, topbarH: 36, pagerH: 40, sidePad: 18 }
+  }
+  if (mode === 'desktop') {
+    return {
+      navH: 58,
+      topbarH: 42,
+      pagerH: 44,
+      sidePad: Math.round(clampNum(w * 0.04, 24, 48)),
+    }
+  }
+  if (w >= 768) {
+    return { navH: 58, topbarH: 42, pagerH: 44, sidePad: 24 }
+  }
+  const tNav = clampNum((w - 315) / 70, 0, 1) * clampNum((h - 555) / 160, 0, 1)
+  const tTop = clampNum((h - 568) / 140, 0, 1)
+  const tPag = clampNum((h - 568) / 120, 0, 1)
+  const tPad = clampNum((w - 320) / 110, 0, 1)
+  return {
+    navH: Math.round(lerpNum(44, 58, tNav)),
+    topbarH: Math.round(lerpNum(30, 40, tTop)),
+    pagerH: Math.round(lerpNum(36, 44, tPag)),
+    sidePad: Math.round(lerpNum(8, 20, tPad)),
+  }
+}
+
+/**
+ * Unified continuous adaptive layout calculator driven strictly by viewport/stage
+ * dimensions and mode — never by CEFR level, page index, or story text.
+ */
+export function computeAdaptiveReaderLayout({
+  width,
+  appHeight,
+  availHeight,
+  stageWidth,
+  mode = 'portrait',
+} = {}) {
+  const w = Math.max(240, Number(width) || 390)
+  const h = Math.max(240, Number(appHeight) || 844)
+  const chrome = computeAdaptiveReaderChrome({ width: w, appHeight: h, mode })
+  const avH = Math.max(
+    180,
+    Number(availHeight) || (mode === 'compact-landscape'
+      ? h - (chrome.topbarH + 6) - (chrome.pagerH + 2) - 12
+      : h - chrome.navH - (chrome.topbarH + 6) - (chrome.pagerH + 2) - 4)
+  )
+  const stW = Math.max(200, Number(stageWidth) || (Math.min(w, 640) - chrome.sidePad * 2 - 8))
+
+  if (mode === 'scroll-fallback') {
+    return {
+      ...chrome,
+      titleSize: 17,
+      titleLineHeight: 1.18,
+      bodySize: 15,
+      bodyLineHeight: 1.45,
+      captionSize: 11.5,
+      captionLineHeight: 1.24,
+      padTop: 4,
+      titleGap: 4,
+      captionGap: 4,
+      mediaGap: 6,
+      bottomClearance: 10,
+      photoMaxH: 120,
+      mediaMaxH: 156,
+      fitStatus: 'too-short',
+    }
+  }
+
+  if (mode === 'compact-landscape') {
+    const bodySize = round2(clampNum(w * 0.019, 15, 16.5))
+    const titleSize = round2(clampNum(w * 0.022, 17, 20))
+    const photoMaxH = Math.round(clampNum(avH - 42, 140, 270))
+    return {
+      ...chrome,
+      titleSize,
+      titleLineHeight: 1.22,
+      bodySize,
+      bodyLineHeight: 1.48,
+      captionSize: 12.5,
+      captionLineHeight: 1.3,
+      padTop: 4,
+      titleGap: 6,
+      captionGap: 6,
+      mediaGap: 0,
+      bottomClearance: 10,
+      photoMaxH,
+      mediaMaxH: Math.round(avH),
+      fitStatus: 'fit',
+    }
+  }
+
+  if (mode === 'desktop') {
+    const bodySize = round2(clampNum(w * 0.0135, 17.5, 19))
+    const titleSize = round2(clampNum(w * 0.021, 24, 28))
+    const photoMaxH = Math.round(clampNum(avH * 0.58, 260, 420))
+    return {
+      ...chrome,
+      titleSize,
+      titleLineHeight: 1.22,
+      bodySize,
+      bodyLineHeight: 1.6,
+      captionSize: 13.5,
+      captionLineHeight: 1.36,
+      padTop: 8,
+      titleGap: 10,
+      captionGap: 8,
+      mediaGap: 10,
+      bottomClearance: 16,
+      photoMaxH,
+      mediaMaxH: Math.round(photoMaxH + 46),
+      fitStatus: 'fit',
+    }
+  }
+
+  if (w >= 768) {
+    const photoMaxH = Math.round(clampNum(avH * 0.44, 240, 400))
+    return {
+      ...chrome,
+      titleSize: 25,
+      titleLineHeight: 1.22,
+      bodySize: 18,
+      bodyLineHeight: 1.58,
+      captionSize: 13.5,
+      captionLineHeight: 1.35,
+      padTop: 14,
+      titleGap: 12,
+      captionGap: 6,
+      mediaGap: 14,
+      bottomClearance: 16,
+      photoMaxH,
+      mediaMaxH: Math.round(photoMaxH + 46),
+      fitStatus: 'fit',
+    }
+  }
+
+  // Portrait phone: continuous bilinear interpolation + vertical budget
+  const sW = clampNum((w - 320) / 110, 0, 1)
+  const sH = clampNum((avH - 420) / 340, 0, 1)
+  const sHCurve = Math.pow(sH, 0.5)
+  const sShort = clampNum((420 - avH) / 85, 0, 1)
+
+  const rawBody = lerpNum(16.0, 19.35, 0.68 * sW + 0.32 * sH)
+  const bodySize = round2(Math.max(15, Math.min(rawBody, lerpNum(15.8, 19.35, sHCurve)) - 0.8 * sShort))
+  const bodyLineHeight = round3(Math.max(1.45, lerpNum(1.45, 1.56, sH) - 0.01 * sShort))
+  const rawTitle = lerpNum(18.0, 26.2, 0.56 * sW + 0.44 * sH)
+  const titleSize = round2(Math.min(rawTitle, lerpNum(18.6, 26.2, sHCurve)) - 1.5 * sShort)
+  const titleLineHeight = round3(lerpNum(1.15, 1.22, sH))
+  const captionSize = round2(lerpNum(11.8, 14.2, 0.60 * sW + 0.40 * sH) - 0.8 * sShort)
+  const captionLineHeight = round3(lerpNum(1.24, 1.36, sH))
+
+  const padTop = round1(lerpNum(6.5, 14, sH))
+  const titleGap = round1(lerpNum(2, 12, sH))
+  const captionGap = round1(lerpNum(3, 6, sH))
+  const mediaGap = round1(lerpNum(4, 14, sH))
+  const bottomClearance = round1(lerpNum(14, 20, sH))
+
+  const estTitleH = 2 * titleSize * titleLineHeight
+  const estCaptionH = 1.35 * captionSize * captionLineHeight + captionGap
+  const charsPerLine = Math.max(24, stW / (bodySize * 0.51))
+  const worstLines = Math.min(9, 285 / charsPerLine + 0.8)
+  const estBodyH = worstLines * bodySize * bodyLineHeight
+  const rawPhotoH = avH - estTitleH - estCaptionH - estBodyH - padTop - titleGap - mediaGap - bottomClearance
+  const photoFloor = Math.round(lerpNum(96, 150, clampNum((avH - 395) / 48, 0, 1)))
+  const photoCeil = Math.min(Math.round(avH * 0.54), 420)
+  const fitStatus = (rawPhotoH < Math.min(photoFloor, 132) || avH < 395) ? 'too-short' : 'fit'
+  const photoMaxH = Math.round(clampNum(rawPhotoH, photoFloor, Math.max(photoFloor, photoCeil)))
+  const mediaMaxH = Math.round(photoMaxH + Math.ceil(2 * captionSize * captionLineHeight) + captionGap + 4)
+
+  return {
+    ...chrome,
+    titleSize,
+    titleLineHeight,
+    bodySize,
+    bodyLineHeight,
+    captionSize,
+    captionLineHeight,
+    padTop,
+    titleGap,
+    captionGap,
+    mediaGap,
+    bottomClearance,
+    photoMaxH,
+    mediaMaxH,
+    fitStatus,
+  }
+}

@@ -11,6 +11,8 @@ import {
   V3_CAPTION_BOUNDS,
   V3_LEVEL_BUDGETS,
   V3_VIEWPORT_TYPOGRAPHY,
+  computeAdaptiveReaderChrome,
+  computeAdaptiveReaderLayout,
   countVisibleGraphemes,
   evaluateV3ContentUiContract,
 } from '../../src/lib/v3ContentUiContract.js'
@@ -140,4 +142,33 @@ test('runSharedPublishGate accepts legal V3 candidate and rejects over-limit V3 
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }
+})
+
+test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and 568..932 heights without abrupt jumps', () => {
+  for (const w of [320, 360, 390, 430]) {
+    let prev = null
+    for (let h = 568; h <= 932; h++) {
+      const cur = computeAdaptiveReaderLayout({ width: w, appHeight: h, mode: 'portrait' })
+      assert.ok(cur.bodySize >= 15, `${w}x${h} bodySize=${cur.bodySize}`)
+      assert.ok(cur.bodyLineHeight >= 1.45, `${w}x${h} bodyLH=${cur.bodyLineHeight}`)
+      assert.equal(cur.fitStatus, 'fit', `${w}x${h} should fit`)
+      assert.ok(cur.photoMaxH >= 150, `${w}x${h} photoMaxH=${cur.photoMaxH}`)
+      if (prev) {
+        assert.ok(Math.abs(cur.bodySize - prev.bodySize) <= 0.05, `${w}x${h} body jump`)
+        assert.ok(Math.abs(cur.titleSize - prev.titleSize) <= 0.05, `${w}x${h} title jump`)
+        assert.ok(Math.abs(cur.photoMaxH - prev.photoMaxH) <= 2, `${w}x${h} photoMaxH jump`)
+      }
+      prev = cur
+    }
+  }
+
+  const shortPhone = computeAdaptiveReaderLayout({ width: 320, appHeight: 460, mode: 'portrait' })
+  assert.equal(shortPhone.fitStatus, 'too-short')
+  assert.ok(shortPhone.bodySize >= 15)
+  assert.ok(shortPhone.bodyLineHeight >= 1.45)
+
+  const chromeSmall = computeAdaptiveReaderChrome({ width: 320, appHeight: 568, mode: 'portrait' })
+  const chromeLarge = computeAdaptiveReaderChrome({ width: 430, appHeight: 932, mode: 'portrait' })
+  assert.ok(chromeLarge.navH >= chromeSmall.navH)
+  assert.ok(chromeLarge.pagerH >= chromeSmall.pagerH)
 })
