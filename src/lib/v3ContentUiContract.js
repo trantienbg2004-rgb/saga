@@ -356,14 +356,15 @@ export function computeAdaptiveReaderLayout({
   // Portrait phone: continuous bilinear interpolation + vertical budget
   const sW = clampNum((w - 320) / 110, 0, 1)
   const sH = clampNum((avH - 420) / 340, 0, 1)
-  const sHCurve = Math.pow(sH, 0.5)
+  const sHCurve = sH * (1.35 - 0.35 * sH)
   const sShort = clampNum((420 - avH) / 85, 0, 1)
+  const sBig = sW * sW * sW * sH
 
-  const rawBody = lerpNum(16.0, 19.35, 0.68 * sW + 0.32 * sH)
-  const bodySize = round2(Math.max(15, Math.min(rawBody, lerpNum(15.8, 19.35, sHCurve)) - 0.8 * sShort))
-  const bodyLineHeight = round3(Math.max(1.45, lerpNum(1.45, 1.56, sH) - 0.01 * sShort))
-  const rawTitle = lerpNum(18.0, 26.2, 0.56 * sW + 0.44 * sH)
-  const titleSize = round2(Math.min(rawTitle, lerpNum(18.6, 26.2, sHCurve)) - 1.5 * sShort)
+  const rawBody = lerpNum(16.0, 19.35, 0.68 * sW + 0.32 * sH) + 1.05 * sBig
+  const bodySize = round2(Math.max(15, Math.min(rawBody, lerpNum(15.8, 20.4, sHCurve)) - 0.8 * sShort))
+  const bodyLineHeight = round3(Math.max(1.45, lerpNum(1.45, 1.56, sH) + 0.02 * sBig - 0.01 * sShort))
+  const rawTitle = lerpNum(18.0, 26.2, 0.56 * sW + 0.44 * sH) + 1.3 * sBig
+  const titleSize = round2(Math.min(rawTitle, lerpNum(18.6, 27.5, sHCurve)) - 1.5 * sShort)
   const titleLineHeight = round3(lerpNum(1.15, 1.22, sH))
   const captionSize = round2(lerpNum(11.8, 14.2, 0.60 * sW + 0.40 * sH) - 0.8 * sShort)
   const captionLineHeight = round3(lerpNum(1.24, 1.36, sH))
