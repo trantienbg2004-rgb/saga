@@ -112,6 +112,7 @@ export function analyzeRgbaPixels(rgba,width,height){
  const borderBandX=Math.max(1,Math.floor(width*0.06))
  const borderBandY=Math.max(1,Math.floor(height*0.06))
  let borderCount=0,whiteBorderCount=0,whiteTotalCount=0,darkBorderCount=0,darkTotalCount=0,transparentCount=0
+ let paperPixelCount=0,lowSatCount=0,inkTransitionCount=0,interiorSampleCount=0
  const buckets=new Map()
  const borderBuckets=new Map()
 
@@ -123,6 +124,18 @@ export function analyzeRgbaPixels(rgba,width,height){
    const isTransparent=a<32
    const isWhite=isTransparent||(r>=240&&g>=240&&b>=240)
    const isDark=!isTransparent&&r<=26&&g<=26&&b<=26
+   const spread=Math.max(r,g,b)-Math.min(r,g,b)
+   if(!isTransparent){
+    if(spread<=24)lowSatCount++
+    if(r>=195&&g>=185&&b>=165&&spread<=38)paperPixelCount++
+   }
+   if(!isBorderY&&x>=borderBandX&&x<width-borderBandX&&x+1<width){
+    interiorSampleCount++
+    const ni=(y*width+x+1)*4
+    const lum=(r+g+b)/3
+    const nLum=(rgba[ni]+rgba[ni+1]+rgba[ni+2])/3
+    if(Math.abs(lum-nLum)>75)inkTransitionCount++
+   }
    if(isTransparent)transparentCount++
    if(isWhite)whiteTotalCount++
    if(isDark)darkTotalCount++
@@ -142,6 +155,9 @@ export function analyzeRgbaPixels(rgba,width,height){
  const darkBorderRatio=borderCount?darkBorderCount/borderCount:0
  const darkTotalRatio=darkTotalCount/total
  const transparentRatio=transparentCount/total
+ const paperRatio=paperPixelCount/total
+ const lowSatRatio=lowSatCount/total
+ const inkTransitionRatio=interiorSampleCount?inkTransitionCount/interiorSampleCount:0
  let maxBucket=0,entropy=0
  for(const count of buckets.values()){
   if(count>maxBucket)maxBucket=count
@@ -160,6 +176,8 @@ export function analyzeRgbaPixels(rgba,width,height){
  let ok=true
  if(transparentRatio>=0.10){
   ok=false;reason=`pixel:transparent-graphic(${transparentRatio.toFixed(2)})`
+ }else if(paperRatio>=0.62&&lowSatRatio>=0.85&&inkTransitionRatio>=0.14&&entropy<4.4){
+  ok=false;reason=`pixel:text-document-scan(paper=${paperRatio.toFixed(2)},ink=${inkTransitionRatio.toFixed(2)})`
  }else if(whiteBorderRatio>=0.72&&whiteTotalRatio>=0.42){
   ok=false;reason=`pixel:white-bg-diagram(border=${whiteBorderRatio.toFixed(2)},total=${whiteTotalRatio.toFixed(2)})`
  }else if(darkBorderRatio>=0.78&&darkTotalRatio>=0.50&&entropy<3.4){
@@ -230,20 +248,28 @@ export async function createBrowserPixelDecoder(){
  }
 }
 
-export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=null,timeoutMs=8000}={}){
+export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=null,timeoutMs=8000,bufferCache=null}={}){
  if(!url||typeof fetchImpl!=='function')return {ok:false,reason:'pixel:missing-url'}
  try{
-  const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
-  let res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-  if(res?.status===429){
-   await new Promise(r=>setTimeout(r,1200))
-   res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+  let buf=null,mime='image/jpeg'
+  const cached=bufferCache instanceof Map?bufferCache.get(url):null
+  if(cached&&cached.buf){
+   buf=cached.buf
+   mime=cached.mime||mime
+  }else{
+   const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
+   let res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429){
+    await new Promise(r=>setTimeout(r,1200))
+    res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   }
+   if(!res?.ok)return {ok:false,reason:`pixel:http-${res?.status||0}`}
+   mime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()||'image/jpeg'
+   if(mime.includes('svg'))return {ok:false,reason:'pixel:svg-disallowed'}
+   buf=Buffer.from(await res.arrayBuffer())
+   if(!buf.byteLength)return {ok:false,reason:'pixel:empty-buffer'}
+   if(bufferCache instanceof Map)bufferCache.set(url,{buf,mime})
   }
-  if(!res?.ok)return {ok:false,reason:`pixel:http-${res?.status||0}`}
-  const mime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()||'image/jpeg'
-  if(mime.includes('svg'))return {ok:false,reason:'pixel:svg-disallowed'}
-  const buf=Buffer.from(await res.arrayBuffer())
-  if(!buf.byteLength)return {ok:false,reason:'pixel:empty-buffer'}
   const png=mime==='image/png'?decodePngRgba(buf):null
   if(png)return analyzeRgbaPixels(png.rgba,png.width,png.height)
   if(browserDecoder){

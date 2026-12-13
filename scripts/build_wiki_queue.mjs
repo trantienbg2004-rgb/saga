@@ -10,8 +10,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
-import {readWikiCatalog} from './wiki/catalog.mjs'
+import {canonicalStoryKey,readWikiCatalog} from './wiki/catalog.mjs'
 import {wikiJson} from './wiki/source.mjs'
+import {fetchOpenSourceCandidates} from './wiki/openSources.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -38,7 +39,7 @@ const VITAL4_PAGES=[
 
 /** Fallback/supplemental categories per topic if Vital4 ever yields fewer than targetPerTopic. */
 const GOOD_ARTICLE_CATEGORIES={
- Politics:['Political_history','Political_movements','Elections'],
+ Politics:['Political_history','Political_movements','Elections','Featured_articles'],
  Economy:['Economic_history','Economic_crises','Trade_routes'],
  'Conflict & Security':['Wars','Military_history','Peace_treaties'],
  Society:['Social_movements','Human_rights','Education'],
@@ -123,6 +124,32 @@ export function normalizeTitleKey(title){
  return String(title||'').trim().toLowerCase().replace(/_/g,' ').replace(/\s+/g,' ')
 }
 
+const LIKELY_NON_PHOTO_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
+const LIKELY_NON_PHOTO_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|red[\s_-]*pog|blue[\s_-]*pog|collage|infographic)(?:$|[\s_\-/.0-9])/i
+
+/** Estimate count of likely real embedded photos from MediaWiki prop=images metadata. */
+export function countLikelyPhotoFiles(images=[]){
+ if(!Array.isArray(images))return 0
+ let count=0
+ for(const img of images){
+  const title=String(typeof img==='string'?img:(img?.title||'')).trim()
+  if(!title)continue
+  const clean=title.replace(/^File:/i,'')
+  if(LIKELY_NON_PHOTO_EXT.test(clean)||LIKELY_NON_PHOTO_NAME.test(clean))continue
+  count++
+ }
+ return count
+}
+
+/** Score candidate readiness for 100% photo-backed 5-7 card publishing. */
+export function computeCandidateReadinessScore({embeddedPhotoEstimate=0,hasLeadImage=false,pageLength=0,rankBoost=0,views=0}={}){
+ const photoScore=Math.min(40,Math.max(0,Number(embeddedPhotoEstimate)||0)*5)+(hasLeadImage?10:0)
+ const len=Number(pageLength)||0
+ const lengthScore=(len>=12000&&len<=180000)?15:(len>=7000?8:0)
+ const viewScore=views>0?Math.min(12,Math.round(Math.log10(Number(views)+1)*2)):0
+ return Math.round(photoScore+lengthScore+(Number(rankBoost)||0)+viewScore)
+}
+
 async function fetchVital4Candidates({fetchImpl=fetch,spacingMs=250}={}){
  const all=[]
  for(const spec of VITAL4_PAGES){
@@ -199,19 +226,23 @@ async function fetchPageviewsCandidates({days=4,fetchImpl=fetch,spacingMs=250}={
   for(const [k,v] of Object.entries({
    action:'query',format:'json',formatversion:'2',redirects:'1',
    titles:batch.map(x=>x.title).join('|'),
-   prop:'info|pageimages|description|categories|pageprops',
-   inprop:'url',piprop:'name',cllimit:'20',clshow:'!hidden',ppprop:'disambiguation'
+   prop:'info|pageimages|images|description|categories|pageprops',
+   inprop:'url',piprop:'name',imlimit:'max',cllimit:'20',clshow:'!hidden',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
    const data=await wikiJson(u.href,{fetchImpl,spacingMs})
    const viewMap=new Map(batch.map(x=>[normalizeTitleKey(x.title),x.views]))
    for(const page of data?.query?.pages||[]){
     if(page.missing||page.ns!==0||page.pageprops?.disambiguation!==undefined)continue
-    if(Number(page.length||0)<7500||!page.pageimage)continue
+    const pageLength=Number(page.length||0)
+    if(pageLength<7500)continue
     if(isSkippedTitle(page.title))continue
     const cats=(page.categories||[]).map(c=>c.title.replace(/^Category:/,''))
     const topic=classifyTrendingArticle(page.title,page.description||'',cats)
     if(!topic)continue
+    const embeddedPhotoEstimate=countLikelyPhotoFiles(page.images||[])
+    const hasLeadImage=!!page.pageimage
+    const views=viewMap.get(normalizeTitleKey(page.title))||0
     classified.push({
      title:page.title,
      pageId:page.pageid,
@@ -219,9 +250,11 @@ async function fetchPageviewsCandidates({days=4,fetchImpl=fetch,spacingMs=250}={
      source:'pageviews',
      priority:2,
      rankBoost:15,
-     views:viewMap.get(normalizeTitleKey(page.title))||0,
-     pageLength:page.length,
-     hasLeadImage:true,
+     views,
+     pageLength,
+     hasLeadImage,
+     embeddedPhotoEstimate,
+     readinessScore:computeCandidateReadinessScore({embeddedPhotoEstimate,hasLeadImage,pageLength,rankBoost:15,views}),
      sourceUrl:page.fullurl||`https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g,'_'))}`
     })
    }
@@ -243,8 +276,8 @@ async function enrichCandidates(candidates,{fetchImpl=fetch,spacingMs=250}={}){
   for(const [k,v] of Object.entries({
    action:'query',format:'json',formatversion:'2',redirects:'1',
    titles:batch.map(c=>c.title).join('|'),
-   prop:'info|pageimages|pageprops',
-   inprop:'url',piprop:'name',ppprop:'disambiguation'
+   prop:'info|pageimages|images|pageprops',
+   inprop:'url',piprop:'name',imlimit:'max',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
    const data=await wikiJson(u.href,{fetchImpl,spacingMs})
@@ -258,12 +291,22 @@ async function enrichCandidates(candidates,{fetchImpl=fetch,spacingMs=250}={}){
     const key=normalizeTitleKey(page.title)
     const orig=metaByKey.get(key)||metaByKey.get(redirectToFrom.get(key))||metaByKey.get(normToFrom.get(key))
     if(!orig)continue
+    const embeddedPhotoEstimate=countLikelyPhotoFiles(page.images||[])
+    const hasLeadImage=!!page.pageimage
     enriched.push({
      ...orig,
      title:page.title,
      pageId:page.pageid,
      pageLength:len,
-     hasLeadImage:!!page.pageimage,
+     hasLeadImage,
+     embeddedPhotoEstimate,
+     readinessScore:computeCandidateReadinessScore({
+      embeddedPhotoEstimate,
+      hasLeadImage,
+      pageLength:len,
+      rankBoost:orig.rankBoost||0,
+      views:orig.views||0
+     }),
      sourceUrl:page.fullurl||`https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g,'_'))}`
     })
    }
@@ -283,19 +326,23 @@ export function buildBalancedQueue({
  now=new Date()
 }={}){
  const publishedPageIds=new Set(publishedStories.map(s=>s.sourcePageId).filter(Number.isSafeInteger))
+ const publishedSourceKeys=new Set(publishedStories.map(canonicalStoryKey).filter(Boolean))
  const publishedTitles=new Set(publishedStories.flatMap(s=>[normalizeTitleKey(s.sourceTitle),normalizeTitleKey(s.title)]).filter(Boolean))
 
  const preserved=[]
  const seenPageIds=new Set(publishedPageIds)
+ const seenSourceKeys=new Set(publishedSourceKeys)
  const seenTitles=new Set(publishedTitles)
 
  for(const item of existingQueue?.items||[]){
   if(!WIKI_TOPICS.includes(item?.topic))continue
   const titleKey=normalizeTitleKey(item.title)
-  const isPublishedInCatalog=(Number.isSafeInteger(item.pageId)&&publishedPageIds.has(item.pageId))||publishedTitles.has(titleKey)
+  const itemKey=item.sourceOrigin&&item.sourceOrigin!=='wikipedia'?`open:${item.sourceOrigin}:${item.sourceId||item.sourceUrl||''}`:''
+  const isPublishedInCatalog=(Number.isSafeInteger(item.pageId)&&publishedPageIds.has(item.pageId))||(itemKey&&publishedSourceKeys.has(itemKey))||publishedTitles.has(titleKey)
   const status=isPublishedInCatalog?'published':(item.status||'pending')
   if(seenTitles.has(titleKey)&&!isPublishedInCatalog)continue
   if(Number.isSafeInteger(item.pageId))seenPageIds.add(item.pageId)
+  if(itemKey)seenSourceKeys.add(itemKey)
   seenTitles.add(titleKey)
   preserved.push({...item,status})
  }
@@ -305,13 +352,15 @@ export function buildBalancedQueue({
   if(item.status==='pending')pendingByTopic[item.topic]=(pendingByTopic[item.topic]||0)+1
  }
 
- // Group incoming candidates by topic, prioritizing: hasLeadImage -> priority 1 FA/GA/Vital -> priority 2 high-views
+ // Group incoming candidates by topic, prioritizing: readinessScore (image richness) -> priority 1 FA/GA/Vital -> priority 2 high-views
  const buckets=new Map(WIKI_TOPICS.map(t=>[t,[]]))
  for(const cand of incomingCandidates){
   if(!WIKI_TOPICS.includes(cand?.topic))continue
   const key=normalizeTitleKey(cand.title)
+  const candKey=cand.sourceOrigin&&cand.sourceOrigin!=='wikipedia'?`open:${cand.sourceOrigin}:${cand.sourceId||cand.sourceUrl||''}`:''
   if(!key||seenTitles.has(key))continue
   if(Number.isSafeInteger(cand.pageId)&&seenPageIds.has(cand.pageId))continue
+  if(candKey&&seenSourceKeys.has(candKey))continue
   buckets.get(cand.topic).push(cand)
  }
 
@@ -321,14 +370,16 @@ export function buildBalancedQueue({
   const need=Math.max(0,targetPerTopic-(pendingByTopic[topic]||0))
   if(need===0)continue
   const pool=buckets.get(topic)
-  // Interleave Priority 1 (Vital/GA) and Priority 2 (Trending Pageviews, up to 20% of topic slots)
+  // Interleave Priority 1 (Vital/GA/Open) and Priority 2 (Trending Pageviews, up to 20% of topic slots)
   const p1=pool.filter(c=>c.priority===1).sort((a,b)=>
+   ((b.readinessScore||0)-(a.readinessScore||0))||
+   ((b.embeddedPhotoEstimate||0)-(a.embeddedPhotoEstimate||0))||
    (Number(!!b.hasLeadImage)-Number(!!a.hasLeadImage))||
    ((b.rankBoost||0)-(a.rankBoost||0))||
    ((b.pageLength||0)-(a.pageLength||0))||
    a.title.localeCompare(b.title)
   )
-  const p2=pool.filter(c=>c.priority===2).sort((a,b)=>(b.views||0)-(a.views||0))
+  const p2=pool.filter(c=>c.priority===2).sort((a,b)=>((b.readinessScore||0)-(a.readinessScore||0))||((b.views||0)-(a.views||0)))
   const trendingCap=Math.min(p2.length,Math.max(5,Math.floor(need*0.18)))
   const ordered=[...p2.slice(0,trendingCap),...p1,...p2.slice(trendingCap)]
 
@@ -336,17 +387,22 @@ export function buildBalancedQueue({
   for(const cand of ordered){
    if(taken>=need)break
    const key=normalizeTitleKey(cand.title)
-   if(seenTitles.has(key)||(Number.isSafeInteger(cand.pageId)&&seenPageIds.has(cand.pageId)))continue
+   const candKey=cand.sourceOrigin&&cand.sourceOrigin!=='wikipedia'?`open:${cand.sourceOrigin}:${cand.sourceId||cand.sourceUrl||''}`:''
+   if(seenTitles.has(key)||(Number.isSafeInteger(cand.pageId)&&seenPageIds.has(cand.pageId))||(candKey&&seenSourceKeys.has(candKey)))continue
    seenTitles.add(key)
    if(Number.isSafeInteger(cand.pageId))seenPageIds.add(cand.pageId)
+   if(candKey)seenSourceKeys.add(candKey)
    added.push({
     title:cand.title,
     pageId:cand.pageId||null,
+    ...(cand.sourceOrigin&&cand.sourceOrigin!=='wikipedia'?{sourceOrigin:cand.sourceOrigin,sourceId:cand.sourceId}:{}),
     topic,
     source:cand.source||'vital4',
     priority:cand.priority||1,
     sourceUrl:cand.sourceUrl||`https://en.wikipedia.org/wiki/${encodeURIComponent(cand.title.replace(/ /g,'_'))}`,
     hasLeadImage:!!cand.hasLeadImage,
+    ...(Number.isFinite(cand.embeddedPhotoEstimate)?{embeddedPhotoEstimate:cand.embeddedPhotoEstimate}:{}),
+    ...(Number.isFinite(cand.readinessScore)?{readinessScore:cand.readinessScore}:{}),
     ...(cand.views?{views:cand.views}:{}),
     status:'pending',
     addedAt
@@ -376,11 +432,40 @@ export function buildBalancedQueue({
  }
 }
 
+async function fetchRelatedLinkCandidates(publishedStories=[],{fetchImpl=fetch,spacingMs=250,limit=100}={}){
+ const seeds=publishedStories.filter(s=>s?.sourceTitle&&Number.isSafeInteger(s?.sourcePageId)).slice(-6)
+ if(!seeds.length)return []
+ const raw=[]
+ const seen=new Set()
+ for(const seed of seeds){
+  if(raw.length>=limit)break
+  const u=new URL(WIKI_API)
+  for(const [k,v] of Object.entries({
+   action:'query',format:'json',formatversion:'2',
+   titles:seed.sourceTitle,prop:'links',plnamespace:'0',pllimit:'40'
+  }))u.searchParams.set(k,v)
+  try{
+   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   for(const page of data?.query?.pages||[]){
+    for(const link of page.links||[]){
+     const title=String(link?.title||'').trim()
+     if(!title||isSkippedTitle(title)||seen.has(title.toLowerCase()))continue
+     seen.add(title.toLowerCase())
+     raw.push({title,topic:seed.category||'History & Geography',source:'related_links',priority:1,rankBoost:12})
+     if(raw.length>=limit)break
+    }
+   }
+  }catch{}
+ }
+ return raw
+}
+
 export async function runBuildWikiQueue({
  root=ROOT,
  queueFile=DEFAULT_QUEUE_FILE,
  targetPerTopic=160,
  minPending=0,
+ includeOpenSources=false,
  fetchImpl=fetch,
  spacingMs=200
 }={}){
@@ -452,10 +537,17 @@ export async function runBuildWikiQueue({
  const trendingP2=await fetchPageviewsCandidates({days:4,fetchImpl,spacingMs})
  console.log(`[queue] Classified ${trendingP2.length} trending Pageviews articles.`)
 
+ const relatedRaw=enrichedP1.length<WIKI_TOPICS.length*Math.ceil(targetPerTopic*0.5)
+  ?await enrichCandidates(await fetchRelatedLinkCandidates(catalog.stories,{fetchImpl,spacingMs}),{fetchImpl,spacingMs})
+  :[]
+ const openCandidates=includeOpenSources
+  ?await fetchOpenSourceCandidates({fetchImpl,spacingMs})
+  :[]
+
  const queue=buildBalancedQueue({
   existingQueue,
   publishedStories:catalog.stories,
-  incomingCandidates:[...enrichedP1,...trendingP2],
+  incomingCandidates:[...enrichedP1,...trendingP2,...relatedRaw,...openCandidates],
   targetPerTopic
  })
 
@@ -473,10 +565,11 @@ export async function runBuildWikiQueue({
 }
 
 function parseArgs(argv){
- const opts={targetPerTopic:160,minPending:0,queueFile:DEFAULT_QUEUE_FILE}
+ const opts={targetPerTopic:160,minPending:0,includeOpenSources:false,queueFile:DEFAULT_QUEUE_FILE}
  for(const arg of argv){
   if(arg.startsWith('--target-per-topic='))opts.targetPerTopic=Math.max(10,Number(arg.split('=')[1])||160)
   if(arg.startsWith('--min-pending='))opts.minPending=Math.max(0,Number(arg.split('=')[1])||0)
+  if(arg==='--include-open-sources')opts.includeOpenSources=true
   if(arg.startsWith('--queue-file='))opts.queueFile=path.resolve(arg.split('=')[1])
  }
  return opts

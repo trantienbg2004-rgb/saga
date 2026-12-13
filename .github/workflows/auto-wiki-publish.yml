@@ -64,15 +64,24 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
-      - name: Top up Wikipedia candidate queue if low
+      - name: Cache SAGA Engine V2 media, vision, glossary, editorial, and prepared pool
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: data/engine-cache
+          key: saga-engine-cache-v2-${{ github.run_id }}
+          restore-keys: |
+            saga-engine-cache-v2-
+
+      - name: Top up Wikipedia & open-knowledge candidate queue if low
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         env:
           FORCE_REBUILD: ${{ (inputs.rebuild_queue == true || github.event.inputs.rebuild_queue == 'true') && 'true' || 'false' }}
         run: |
           if [ "$FORCE_REBUILD" = "true" ] || [ ! -f data/wiki_queue.json ]; then
-            node scripts/build_wiki_queue.mjs --target-per-topic=160
+            node scripts/build_wiki_queue.mjs --target-per-topic=160 --include-open-sources
           else
-            node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=200
+            node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=200 --include-open-sources
           fi
 
       - name: Install Chromium for pixel diagram detector and editorial measurement
@@ -80,6 +89,11 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run build
+
+      - name: Prepare image-verified article pool (0 AI calls)
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        run: node scripts/prepare_wiki_pool.mjs --target=40 --max-scan=80 --include-open-sources
 
       - name: Publish Wikipedia batch with Gemini Flash-Lite
         id: publish
@@ -95,10 +109,12 @@ jobs:
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
+          SAGA_EDITORIAL_MODE: 'auto'
+          SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
           SAGA_PAGE_CONTRACT: '0'
           SAGA_STRICT_FILL: '0'
-          SAGA_PUBLISH_CONCURRENCY: '1'
+          SAGA_PUBLISH_CONCURRENCY: 'auto'
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}

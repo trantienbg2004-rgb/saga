@@ -1,0 +1,650 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { createHash } from 'node:crypto'
+
+import {
+  buildBalancedQueue,
+  computeCandidateReadinessScore,
+  countLikelyPhotoFiles,
+} from '../build_wiki_queue.mjs'
+import { createEngineCache } from '../wiki/engineCache.mjs'
+import { OPEN_KNOWLEDGE_SOURCES, parseOpenSourceArticleHtml } from '../wiki/openSources.mjs'
+import {
+  appendWikiStories,
+  canonicalStoryKey,
+  makeWikiStory,
+  readWikiCatalog,
+  validateWikiStory,
+} from '../wiki/catalog.mjs'
+import { isApprovedPhotoOrigin, validateStoryContract } from '../lib/storyContract.mjs'
+import { analyzeRgbaPixels, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
+import {
+  collectTwoTierArticlePhotos,
+  filterPhotosWithVision,
+  preselectCardPhotos,
+} from '../wiki/batch-media.mjs'
+import { runPreparePool } from '../wiki/preparePool.mjs'
+import {
+  buildMicroGlossaryDeltaPrompt,
+  cacheValidatedGlossaryEntries,
+  hydrateGlossaryDeterministic,
+} from '../wiki/glossaryHydrator.mjs'
+import {
+  applyPagePatchRepair,
+  generateLoreCardsV2SinglePass,
+  resolveAutoSchedulePlan,
+  runPublishWikiBatch,
+} from '../publish_wiki_batch.mjs'
+import { createLLMRouter } from '../lib/llmRouter.mjs'
+
+const sha256 = text => createHash('sha256').update(String(text || '')).digest('hex')
+const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
+
+function makeSamplePages(level, { shortP2 = false } = {}) {
+  const texts = {
+    'A1-A2': [
+      'Warm wind moves over the green hills every morning. Farmers watch the bright blue sky early. They plant young rice in the wet soil. Clean water helps the small green plants grow very fast every spring week on the farm.',
+      'Small wooden boats carry fresh fruit down the wide river. Children walk along the stone road to school every day. Their teacher opens the old door at eight. Everyone reads a short story before lunch at noon in the hall.',
+      'Dark gray clouds gather above the tall mountain ridge now. Cool rain falls across the dry green fields for two hours. The cold water runs into small round pools. Birds sit quietly under the wide green leaves all day long.',
+      'At night, families share warm soup near the bright wood fire. People talk about the good harvest from this warm week. Small insects sing outside the open window. Soon the quiet village sleeps safely under bright stars.',
+      'Before dawn, fishermen check their wet wooden nets on shore. The morning air feels cool and clean near the wide bay. Bright stars fade slowly above the quiet water. Two small boats push off into the morning light now.',
+    ],
+    'B1-B2': [
+      'Seasonal winds carry warm moisture across the central valley every spring while local farmers monitor weather reports before heavy storms arrive in April. Careful timing protects young crops from dangerous river floods each year.',
+      'River barges transport harvested grain and structural timber toward coastal markets each morning while skilled engineers inspect stone bridges along the main trade route. Steady maintenance keeps regional trade moving smoothly.',
+      'Whenever dense clouds gather around the northern mountain ridge, sudden afternoon rainfall cools the dry plains and quickly refills underground stone reservoirs beneath farms. Nearby towns rely on this steady water supply.',
+      'During evening meetings, community leaders compare seasonal water measurements and adjust local irrigation rules so downstream villages retain steady reserves throughout dry months. Fair rules prevent local conflict every year.',
+      'Before sunrise, coastal crews repair weathered fishing boats along the harbor wall while workers inspect thick ropes and painted hulls under bright work lamps. They track shifting tides carefully across the sheltered bay.',
+    ],
+    'C1-C2': [
+      'Seasonal atmospheric currents transport substantial oceanic moisture across the inland basin each spring. Consequently, agricultural planners calibrate planting schedules weeks before intense monsoon systems arrive across coastal plains.',
+      'Commercial barges convey harvested grain and structural timber toward busy coastal distribution hubs daily. Meanwhile, civil engineers routinely inspect masonry stone bridges erected during earlier industrial periods for safety.',
+      'Whenever dense cloud formations accumulate along the northern ridge, afternoon rainfall replenishes subterranean aquifers rapidly. Furthermore, cooler coastal air moderates surface evaporation across arid farmland throughout summer.',
+      'During evening consultations, regional administrators evaluate detailed hydrological measurements and adjust allocation rules. Therefore, downstream settlements retain reliable water reserves throughout dry seasons without shortage.',
+      'Before daybreak, maritime crews refurbish weathered timber vessels along the outer stone breakwater. Observers simultaneously document subtle tidal anomalies across the sheltered estuary prior to scheduled vessel departure.',
+    ],
+  }
+  const caps = ['Morning mist over green valley', 'Wooden river boats at sunrise', 'Mountain rain clouds gathering', 'Evening village water meeting', 'Coastal harbor before dawn']
+  return texts[level].map((t, idx) => ({
+    text: (shortP2 && level === 'A1-A2' && idx === 1) ? 'Boats carry fruit on the river.' : t,
+    caption: caps[idx],
+    imageId: `IMG_${idx}`,
+    evidenceIds: [`P${(idx % 3) + 1}`],
+  }))
+}
+
+function makeSamplePhotos(count = 5, originType = 'wikipedia-embedded') {
+  return Array.from({ length: count }, (_, i) => {
+    const isNasa = originType === 'nasa-public-domain'
+    const url = isNasa
+      ? `https://eoimages.gsfc.nasa.gov/images/sample_${i}.jpg`
+      : `https://upload.wikimedia.org/wikipedia/commons/sample_${i}.jpg`
+    const pageUrl = isNasa
+      ? `https://science.nasa.gov/earth/sample-${i}`
+      : `https://commons.wikimedia.org/wiki/File:Sample_Photo_${i}.jpg`
+    return {
+      imageId: `IMG_${i}`,
+      url,
+      fileTitle: isNasa ? `nasa-earth:photo_${i}` : `File:Sample_Photo_${i}.jpg`,
+      caption: `Sample landscape photo ${i + 1}`,
+      wikiCaption: `Sample landscape photo ${i + 1}`,
+      sectionIndex: i === 0 ? 0 : i,
+      sectionHeading: i === 0 ? 'Lead' : `Section ${i}`,
+      mime: 'image/jpeg',
+      width: 960,
+      height: 640,
+      originType,
+      provenance: {
+        credit: isNasa ? 'NASA Earth Observatory (Public Domain)' : 'Wikimedia Contributor',
+        license: isNasa ? 'Public Domain (US Government)' : 'CC BY-SA 4.0',
+        licenseUrl: isNasa ? 'https://creativecommons.org/publicdomain/mark/1.0/' : 'https://creativecommons.org/licenses/by-sa/4.0/',
+        imagePageUrl: pageUrl,
+        sourceImageUrl: isNasa ? 'https://science.nasa.gov/earth/test-mission' : 'https://en.wikipedia.org/wiki/Sample_Topic',
+        sourceRevisionUrl: isNasa ? 'https://science.nasa.gov/earth/test-mission' : 'https://en.wikipedia.org/w/index.php?oldid=9001',
+        originType,
+      },
+    }
+  })
+}
+
+function makeSampleGlossary() {
+  return [
+    { surface: 'hydrological', lemma: 'hydrological', type: 'word', pos: 'adj', ipa: '/ˌhaɪdrəˈlɒdʒɪkəl/', vi_context: 'thủy văn', en_def: 'About water on Earth.', cefr: 'C1' },
+    { surface: 'subterranean', lemma: 'subterranean', type: 'word', pos: 'adj', ipa: '/ˌsʌbtəˈreɪniən/', vi_context: 'dưới lòng đất', en_def: 'Under the ground.', cefr: 'C1' },
+    { surface: 'aquifers', lemma: 'aquifer', type: 'word', pos: 'noun', ipa: '/ˈækwɪfər/', vi_context: 'tầng chứa nước', en_def: 'Rock under the ground that holds water.', cefr: 'C1' },
+    { surface: 'recalibrate', lemma: 'recalibrate', type: 'word', pos: 'verb', ipa: '/riːˈkælɪbreɪt/', vi_context: 'hiệu chỉnh lại', en_def: 'To change and set again.', cefr: 'C1' },
+    { surface: 'estuary', lemma: 'estuary', type: 'word', pos: 'noun', ipa: '/ˈestʃueri/', vi_context: 'cửa sông', en_def: 'Where a river meets the sea.', cefr: 'C1' },
+    { surface: 'breakwater', lemma: 'breakwater', type: 'word', pos: 'noun', ipa: '/ˈbreɪkwɔːtər/', vi_context: 'đê chắn sóng', en_def: 'A strong wall in water near land.', cefr: 'C1' },
+    { surface: 'refurbish', lemma: 'refurbish', type: 'word', pos: 'verb', ipa: '/ˌriːˈfɜːbɪʃ/', vi_context: 'tân trang', en_def: 'To clean and fix old things.', cefr: 'C1' },
+    { surface: 'convective', lemma: 'convective', type: 'word', pos: 'adj', ipa: '/kənˈvektɪv/', vi_context: 'đối lưu', en_def: 'Moving heat up through air.', cefr: 'C2' },
+    { surface: 'anomalies', lemma: 'anomaly', type: 'word', pos: 'noun', ipa: '/əˈnɒməli/', vi_context: 'sự bất thường', en_def: 'Something not usual or normal.', cefr: 'C1' },
+    { surface: 'monsoon', lemma: 'monsoon', type: 'word', pos: 'noun', ipa: '/mɒnˈsuːn/', vi_context: 'gió mùa', en_def: 'A strong season rain wind.', cefr: 'C1' },
+    { surface: 'coastal', lemma: 'coastal', type: 'word', pos: 'adj', ipa: '/ˈkəʊstəl/', vi_context: 'ven biển', en_def: 'Near the sea.', cefr: 'B2' },
+    { surface: 'reservoirs', lemma: 'reservoir', type: 'word', pos: 'noun', ipa: '/ˈrezəvwɑːr/', vi_context: 'hồ chứa', en_def: 'A large lake made to hold water.', cefr: 'C1' },
+    { surface: 'irrigation', lemma: 'irrigation', type: 'word', pos: 'noun', ipa: '/ˌɪrɪˈɡeɪʃən/', vi_context: 'tưới tiêu', en_def: 'Bringing water to dry farm land.', cefr: 'C1' },
+    { surface: 'evaporation', lemma: 'evaporation', type: 'word', pos: 'noun', ipa: '/ɪˌvæpəˈreɪʃən/', vi_context: 'sự bay hơi', en_def: 'Water turning into air gas.', cefr: 'C1' },
+    { surface: 'daybreak', lemma: 'daybreak', type: 'word', pos: 'noun', ipa: '/ˈdeɪbreɪk/', vi_context: 'bình minh', en_def: 'First light in the morning.', cefr: 'C1' },
+    { surface: 'oceanic', lemma: 'oceanic', type: 'word', pos: 'adj', ipa: '/ˌəʊʃiˈænɪk/', vi_context: 'thuộc đại dương', en_def: 'About the big sea.', cefr: 'C1' },
+    { surface: 'planners', lemma: 'planner', type: 'word', pos: 'noun', ipa: '/ˈplænər/', vi_context: 'người lập kế hoạch', en_def: 'A person who makes plans.', cefr: 'C1' },
+    { surface: 'inland', lemma: 'inland', type: 'word', pos: 'adv', ipa: '/ˈɪnlənd/', vi_context: 'nội địa', en_def: 'Away from the sea.', cefr: 'C1' },
+    { surface: 'atmospheric', lemma: 'atmospheric', type: 'word', pos: 'adj', ipa: '/ˌætməsˈferɪk/', vi_context: 'khí quyển', en_def: 'About the air around Earth.', cefr: 'C1' },
+    { surface: 'allocation', lemma: 'allocation', type: 'word', pos: 'noun', ipa: '/ˌæləˈkeɪʃən/', vi_context: 'sự phân bổ', en_def: 'Sharing an amount of something.', cefr: 'C1' },
+    { surface: 'masonry', lemma: 'masonry', type: 'word', pos: 'noun', ipa: '/ˈmeɪsənri/', vi_context: 'công trình đá', en_def: 'Stone work built by hand.', cefr: 'C1' },
+    { surface: 'replenishes', lemma: 'replenish', type: 'word', pos: 'verb', ipa: '/rɪˈplenɪʃ/', vi_context: 'bổ sung lại', en_def: 'To fill something up again.', cefr: 'C1' },
+    { surface: 'arid', lemma: 'arid', type: 'word', pos: 'adj', ipa: '/ˈærɪd/', vi_context: 'khô cằn', en_def: 'Very dry with little rain.', cefr: 'C1' },
+    { surface: 'maritime', lemma: 'maritime', type: 'word', pos: 'adj', ipa: '/ˈmærɪtaɪm/', vi_context: 'hàng hải', en_def: 'About ships and the sea.', cefr: 'C1' },
+  ]
+}
+
+test('1. Image-first queue estimation and readiness scoring prioritizes photo-rich candidates', () => {
+  const est = countLikelyPhotoFiles([
+    { title: 'File:Amazon_basin_logo.svg' },
+    { title: 'File:Blank_map_South_America.png' },
+    { title: 'File:Amazon_River_sunset.jpg' },
+    { title: 'File:Manaus_aerial_view.jpg' },
+    { title: 'File:Rainforest_canopy.webp' },
+  ])
+  assert.equal(est, 3)
+
+  const low = computeCandidateReadinessScore({ embeddedPhotoEstimate: 1, hasLeadImage: false, pageLength: 8000, rankBoost: 10 })
+  const high = computeCandidateReadinessScore({ embeddedPhotoEstimate: 7, hasLeadImage: true, pageLength: 28000, rankBoost: 30 })
+  assert.ok(high > low)
+
+  const q = buildBalancedQueue({
+    incomingCandidates: [
+      { title: 'Low Photo Topic', pageId: 11, topic: 'Environment', priority: 1, hasLeadImage: false, embeddedPhotoEstimate: 1, readinessScore: 15 },
+      { title: 'High Photo Topic', pageId: 12, topic: 'Environment', priority: 1, hasLeadImage: true, embeddedPhotoEstimate: 8, readinessScore: 85 },
+    ],
+    targetPerTopic: 10,
+  })
+  const envPending = q.items.filter(i => i.topic === 'Environment')
+  assert.equal(envPending[0].title, 'High Photo Topic')
+  assert.equal(envPending[0].embeddedPhotoEstimate, 8)
+  assert.equal(envPending[0].readinessScore, 85)
+})
+
+test('2. Open-knowledge source adapters validate NASA/USGS PD and reject third-party notices fail-closed', () => {
+  const nasaCfg = OPEN_KNOWLEDGE_SOURCES.find(s => s.id === 'nasa-earth')
+  const validHtml = `<html><body><main><h1>Glacier Retreat in Patagonia</h1>
+    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/patagonia.jpg" width="1200" height="800" alt="Patagonia icefield" /><figcaption>Satellite view of Southern Patagonian Ice Field.</figcaption></figure>
+    <p>${'Satellite observations reveal long-term changes across mountain glaciers in southern Patagonia over the past four decades of field measurement. '.repeat(5)}</p>
+    <p>${'Researchers track ice thickness and meltwater lakes using optical instruments and radar altimetry aboard multiple Earth observation spacecraft. '.repeat(5)}</p>
+    <p>${'Regional weather patterns continue to influence snow accumulation along high-elevation ridges throughout the southern hemisphere winter season. '.repeat(5)}</p>
+  </main></body></html>`
+  const parsed = parseOpenSourceArticleHtml(validHtml, {
+    sourceConfig: nasaCfg,
+    url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
+  })
+  assert.equal(parsed.sourceOrigin, 'nasa-earth')
+  assert.equal(parsed.pageId, null)
+  assert.equal(parsed.sourceRevisionId, null)
+  assert.match(parsed.sourceContentHash, /^[a-f0-9]{64}$/)
+  assert.equal(parsed.preverifiedPhotos.length, 1)
+  assert.equal(parsed.preverifiedPhotos[0].originType, 'nasa-public-domain')
+
+  const thirdPartyHtml = validHtml.replace('Satellite view', 'Photo credit: Reuters / Getty Images')
+  assert.throws(() => parseOpenSourceArticleHtml(thirdPartyHtml, {
+    sourceConfig: nasaCfg,
+    url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
+  }), /third-party rights notice/)
+})
+
+test('3. Catalog accepts genuine open-source provenance and rejects spoofed Wikipedia IDs', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-open-cat-'))
+  try {
+    const photos = makeSamplePhotos(5, 'nasa-public-domain')
+    const sourceUrl = 'https://science.nasa.gov/earth/test-mission'
+    const sourceContentHash = sha256('NASA test article body')
+    const source = {
+      pageId: null,
+      sourceOrigin: 'nasa-earth',
+      sourceId: 'abc123def4567890',
+      sourceContentHash,
+      sourceVersion: `sha256:${sourceContentHash.slice(0, 12)}`,
+      sourceTitle: 'Patagonia Icefield Mission',
+      sourceUrl,
+      sourceName: 'NASA Earth Observatory',
+      publisher: 'NASA Earth Observatory',
+      sourceRevisionId: null,
+      sourceRevisionUrl: sourceUrl,
+      sourceRetrievedAt: '2026-12-13T00:00:00.000Z',
+      textLicense: 'Public Domain (US Government)',
+      textLicenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
+      attribution: 'Adapted from NASA Earth Observatory, US Government Public Domain work.',
+    }
+    const evidence = [1, 2, 3].map(i => ({ id: `P${i}`, hash: sha256(`Evidence ${i}`), excerpt: `Evidence ${i} excerpt` }))
+    const draft = {
+      readerLayoutVersion: 4,
+      cardFloorVersion: 2,
+      editorialProfile: 'lore-cards-v3',
+      variants: Object.fromEntries(LEVELS.map(lvl => [lvl, {
+        headline: `${lvl} Patagonia Ice Survey`,
+        pages: makeSamplePages(lvl).map((p, idx) => ({
+          ...p,
+          image: photos[idx].url,
+          imageWidth: 960,
+          imageHeight: 640,
+          imageProvenance: {
+            ...photos[idx].provenance,
+            evidence: {
+              sourceId: source.sourceId,
+              sourceContentHash: source.sourceContentHash,
+              fileTitle: photos[idx].fileTitle,
+              pageIndex: idx,
+            },
+          },
+        })),
+      }])),
+    }
+    const story = makeWikiStory({ source, topic: 'Environment', draft, photos, evidence })
+    assert.equal(story.id, 'saga-open:nasa-earth:abc123def4567890')
+    assert.equal(story.sourcePageId, null)
+    assert.equal(validateWikiStory(story).accepted, true)
+    assert.equal(validateStoryContract(story, { requirePhotoDimensions: true }).ok, true)
+    assert.equal(isApprovedPhotoOrigin(photos[0].url, photos[0].provenance), true)
+
+    // Spoofing Wikipedia pageId/revisionId on an open-source story MUST fail closed
+    const spoofed = structuredClone(story)
+    spoofed.sourcePageId = 999999
+    spoofed.sourceRevisionUrl = 'https://en.wikipedia.org/w/index.php?oldid=12345'
+    const spoofGate = validateWikiStory(spoofed)
+    assert.equal(spoofGate.accepted, false)
+    assert.ok(spoofGate.errors.includes('spoofed-wikipedia-identity'))
+
+    await appendWikiStories(tmpDir, [story])
+    const cat = await readWikiCatalog(tmpDir)
+    assert.equal(cat.stories.length, 1)
+    assert.equal(canonicalStoryKey(cat.stories[0]), 'open:nasa-earth:abc123def4567890')
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('4. EngineCache TTL/persistence, pixel text-scan detector, and Vision buffer reuse + cache', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-cache-'))
+  try {
+    let now = 1_000_000
+    const cache = createEngineCache({ cacheDir: tmpDir, ttlMs: 5000, nowFn: () => now })
+    cache.set('glossary', 'estuary', { lemma: 'estuary', en: 'Where a river meets the sea.', vi: 'cửa sông' })
+    cache.flush()
+
+    const reloaded = createEngineCache({ cacheDir: tmpDir, ttlMs: 5000, nowFn: () => now })
+    assert.equal(reloaded.get('glossary', 'estuary').vi, 'cửa sông')
+    now += 6000
+    assert.equal(reloaded.get('glossary', 'estuary'), null)
+
+    // Synthetic bright-paper + dark-ink striped scan image -> detected as text document scan
+    const w = 64, h = 64
+    const rgba = new Uint8Array(w * h * 4)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4
+        const ink = (y >= 8 && y < 56 && x >= 8 && x < 56 && y % 3 === 0 && x % 2 === 0)
+        const v = ink ? 30 : 235
+        rgba[i] = v; rgba[i + 1] = v - 5; rgba[i + 2] = v - 12; rgba[i + 3] = 255
+      }
+    }
+    const pxRes = analyzeRgbaPixels(rgba, w, h)
+    assert.equal(pxRes.ok, false)
+    assert.match(pxRes.reason, /^pixel:text-document-scan/)
+
+    // Buffer reuse: inspectImageUrlPixels populates bufferCache so filterPhotosWithVision makes 0 duplicate HTTP fetches
+    let httpFetches = 0
+    const mockPng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+    const mockFetch = async () => {
+      httpFetches++
+      return {
+        ok: true,
+        status: 200,
+        headers: new Map([['content-type', 'image/jpeg']]),
+        arrayBuffer: async () => mockPng,
+      }
+    }
+    const bufferCache = new Map()
+    const photos = makeSamplePhotos(2)
+    await inspectImageUrlPixels(photos[0].url, { fetchImpl: mockFetch, bufferCache })
+    await inspectImageUrlPixels(photos[1].url, { fetchImpl: mockFetch, bufferCache })
+    assert.equal(httpFetches, 2)
+
+    let visionCalls = 0
+    const vCache = createEngineCache({ cacheDir: path.join(tmpDir, 'v') })
+    const v1 = await filterPhotosWithVision(photos, {
+      source: { sourceTitle: 'Sample River' },
+      topic: 'Environment',
+      fetchImpl: mockFetch,
+      bufferCache,
+      cache: vCache,
+      callVision: async () => {
+        visionCalls++
+        return {
+          decisions: photos.map(p => ({ imageId: p.imageId, keep: true, score: 5, rejectType: 'none', reason: 'clean' })),
+        }
+      },
+    })
+    assert.equal(httpFetches, 2, 'Zero duplicate downloads when bufferCache is warm')
+    assert.equal(visionCalls, 1)
+    assert.equal(v1.photos.length, 2)
+
+    // Repeat with warm vision cache -> 0 Vision calls and 0 downloads
+    const v2 = await filterPhotosWithVision(photos, {
+      source: { sourceTitle: 'Sample River' },
+      topic: 'Environment',
+      fetchImpl: mockFetch,
+      cache: vCache,
+      callVision: async () => {
+        visionCalls++
+        return { decisions: [] }
+      },
+    })
+    assert.equal(visionCalls, 1)
+    assert.equal(v2.photos.length, 2)
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('5. collectTwoTierArticlePhotos stops early without calling Commons/Openverse when Tier 1 suffices', async () => {
+  let commonsQueries = 0
+  const photos = makeSamplePhotos(7)
+  const source = {
+    sourceTitle: 'Sample River',
+    sourceUrl: 'https://en.wikipedia.org/wiki/Sample_River',
+    sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=9001',
+    sections: photos.map((p, i) => ({
+      sectionIndex: i,
+      heading: i === 0 ? 'Lead' : `Section ${i}`,
+      paragraphs: ['Sample paragraph with enough words to represent a valid section.'],
+      embeddedImages: [{ fileTitle: p.fileTitle, caption: p.caption, wikiCaption: p.wikiCaption, alt: p.caption, position: i }],
+    })),
+    figures: [],
+  }
+  const fetchImpl = async url => {
+    const u = String(url)
+    if (u.includes('list=search') || u.includes('api.openverse.org')) commonsQueries++
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        query: {
+          pages: photos.map(p => ({
+            title: p.fileTitle,
+            imageinfo: [{
+              mime: 'image/jpeg',
+              width: 960,
+              height: 640,
+              thumburl: p.url,
+              descriptionurl: p.provenance.imagePageUrl,
+              extmetadata: {
+                LicenseShortName: { value: 'CC BY-SA 4.0' },
+                LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                Artist: { value: 'Wikimedia Author' },
+                ImageDescription: { value: 'Sample river landscape' },
+              },
+            }],
+          })),
+        },
+      }),
+    }
+  }
+  const res = await collectTwoTierArticlePhotos(source, { fetchImpl, spacingMs: 0, minPhotos: 5, targetPhotos: 7, stopBuffer: 2 })
+  assert.equal(res.tier1Count, 7)
+  assert.equal(res.tier2Count, 0)
+  assert.equal(res.tier3Count, 0)
+  assert.equal(commonsQueries, 0)
+})
+
+test('6. Decoupled preparePool populates ready pool with 0 AI calls and filters low-photo items', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prep-'))
+  try {
+    const queueFile = path.join(tmpDir, 'queue.json')
+    const poolFile = path.join(tmpDir, 'prepared_pool.json')
+    await fs.writeFile(queueFile, JSON.stringify({
+      version: 1,
+      items: [
+        { title: 'Low Photo Article', pageId: 101, topic: 'History & Geography', status: 'pending', readinessScore: 10 },
+        { title: 'Rich Photo Article', pageId: 102, topic: 'Environment', status: 'pending', readinessScore: 90 },
+      ],
+    }))
+    const photos = makeSamplePhotos(5)
+    const fetchPageImpl = async title => {
+      const isRich = title === 'Rich Photo Article'
+      const usePhotos = isRich ? photos : photos.slice(0, 2)
+      return {
+        pageId: isRich ? 102 : 101,
+        sourceTitle: title,
+        sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+        sourceRevisionId: 5001,
+        sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=5001',
+        sourceRetrievedAt: '2026-12-13T00:00:00.000Z',
+        textLicense: 'CC BY-SA 4.0',
+        textLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        sections: [
+          {
+            sectionIndex: 0,
+            heading: 'Lead',
+            paragraphs: [
+              'Warm atmospheric currents move moisture across the wide river basin during early spring while researchers inspect coastal monitoring stations along the bay. '.repeat(5),
+              'Regional engineers record seasonal water levels across dozens of reservoirs and maintain historic stone canals built along the valley floor. '.repeat(5),
+              'Community planners review weekly measurements from mountain stations and prepare seasonal irrigation schedules before dry weather arrives. '.repeat(5),
+            ],
+            embeddedImages: usePhotos.map((p, i) => ({ fileTitle: p.fileTitle, caption: p.caption, wikiCaption: p.wikiCaption, alt: p.caption, position: i })),
+          },
+        ],
+        figures: [],
+        paragraphs: [],
+        wordCount: 300,
+      }
+    }
+    const fetchImpl = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        query: {
+          pages: photos.map(p => ({
+            title: p.fileTitle,
+            imageinfo: [{
+              mime: 'image/jpeg',
+              width: 960,
+              height: 640,
+              thumburl: p.url,
+              descriptionurl: p.provenance.imagePageUrl,
+              extmetadata: {
+                LicenseShortName: { value: 'CC BY-SA 4.0' },
+                LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+                Artist: { value: 'Wikimedia Author' },
+                ImageDescription: { value: 'Sample photo' },
+              },
+            }],
+          })),
+        },
+      }),
+    })
+
+    const res = await runPreparePool({
+      root: tmpDir,
+      queueFile,
+      poolFile,
+      targetReady: 5,
+      maxScan: 10,
+      fetchImpl,
+      fetchPageImpl,
+      cache: createEngineCache({ cacheDir: path.join(tmpDir, 'cache') }),
+      skipPixel: true,
+    })
+    assert.equal(res.ready, 1)
+    assert.equal(res.skippedNoImage, 1)
+    const updatedQ = JSON.parse(await fs.readFile(queueFile, 'utf8'))
+    assert.equal(updatedQ.items.find(i => i.pageId === 101).status, 'skipped_no_lead_image')
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('7. Deterministic Glossary Hydrator resolves missing lemmas from cache and local dictionary', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-hyd-'))
+  try {
+    const cache = createEngineCache({ cacheDir: tmpDir })
+    cacheValidatedGlossaryEntries({
+      aquifer: { lemma: 'aquifer', ipa: '/ˈækwɪfər/', pos: 'noun', cefr: 'C1', en: 'Rock under the ground that holds water.', vi: 'tầng chứa nước' },
+    }, { sourceTitle: 'River Hydrology', cache })
+
+    const variants = Object.fromEntries(LEVELS.map(lvl => [lvl, { headline: `${lvl} River Story`, pages: makeSamplePages(lvl) }]))
+    const res = await hydrateGlossaryDeterministic({
+      variants,
+      sourceTitle: 'River Hydrology',
+      existingGlossary: {},
+      cache,
+    })
+    assert.ok(res.hydratedFromCache >= 1)
+    assert.ok(res.glossary.aquifer)
+    const micro = buildMicroGlossaryDeltaPrompt({
+      sourceTitle: 'River Hydrology',
+      variants,
+      missingLemmas: ['hydrological', 'estuary'],
+      nonA1B1Definitions: [],
+    })
+    assert.ok(micro.length < 700, `Micro-delta glossary prompt must stay compact (${micro.length} chars)`)
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5+ down to 1-2', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-sp-'))
+  try {
+    const cache = createEngineCache({ cacheDir: tmpDir })
+    for (const g of makeSampleGlossary()) {
+      cache.set('glossary', g.lemma, { lemma: g.lemma, ipa: g.ipa, pos: g.pos, cefr: g.cefr, en: g.en_def, vi: g.vi_context })
+    }
+    const photos = makeSamplePhotos(6)
+    const pre = preselectCardPhotos(photos, { minCards: 5, maxCards: 6 })
+    assert.equal(pre.length, 6)
+
+    const source = {
+      pageId: 777,
+      sourceTitle: 'Valley Water Cycle',
+      sourceUrl: 'https://en.wikipedia.org/wiki/Valley_Water_Cycle',
+      sourceRevisionId: 888,
+      sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=888',
+    }
+    const evidence = [
+      { id: 'P1', sectionIndex: 0, heading: 'Lead', text: 'Seasonal winds carry warm moisture across the central valley every spring.' },
+      { id: 'P2', sectionIndex: 1, heading: 'Transport', text: 'River barges carry grain and timber toward coastal markets each morning.' },
+      { id: 'P3', sectionIndex: 2, heading: 'Hydrology', text: 'Afternoon mountain rainfall refills underground stone reservoirs.' },
+    ]
+
+    const rolesSeen = []
+    const res = await generateLoreCardsV2SinglePass({
+      source,
+      topic: 'Environment',
+      evidence,
+      verifiedPhotos: photos.slice(0, 5),
+      cache,
+      invokeGemini: async (prompt, { role }) => {
+        rolesSeen.push(role)
+        if (role === 'single_pass') {
+          return {
+            model: 'gemini:gemini-3.5-flash-lite',
+            draft: {
+              factSheet: {
+                mainSubject: 'Valley Water Cycle',
+                coreFacts: evidence.map((e, i) => ({ id: `F${i + 1}`, fact: e.text, evidenceIds: [e.id] })),
+              },
+              variants: {
+                'A1-A2': { headline: 'How Rain Feeds Quiet Green Valleys', pages: makeSamplePages('A1-A2', { shortP2: true }) },
+                'B1-B2': { headline: 'Why Mountain Rain Keeps River Farms Alive', pages: makeSamplePages('B1-B2') },
+                'C1-C2': { headline: 'How Seasonal Rain Refills Valley Reserves', pages: makeSamplePages('C1-C2') },
+              },
+              glossary: makeSampleGlossary().slice(0, 5),
+            },
+          }
+        }
+        if (role === 'page_patch') {
+          assert.ok(!prompt.includes('pageIndex=0'), 'Surgical page patch must NOT include passing page 0')
+          assert.ok(prompt.includes('pageIndex=1'), 'Surgical page patch must target failing page 1 only')
+          const fixedP2 = makeSamplePages('A1-A2')[1]
+          return {
+            model: 'gemini:gemini-3.5-flash-lite',
+            draft: { pages: [{ pageIndex: 1, text: fixedP2.text, caption: fixedP2.caption, evidenceIds: fixedP2.evidenceIds }] },
+          }
+        }
+        throw Error(`Unexpected role ${role}`)
+      },
+    })
+    assert.equal(res.ok, true)
+    assert.deepEqual(rolesSeen, ['single_pass', 'page_patch'])
+    assert.equal(res.geminiCalls, 2)
+
+    const patched = applyPagePatchRepair({ headline: 'Old', pages: makeSamplePages('A1-A2', { shortP2: true }) }, {
+      pages: [{ pageIndex: 1, text: makeSamplePages('A1-A2')[1].text, evidenceIds: ['P2'] }],
+    }, photos.slice(0, 5))
+    assert.equal(patched.pages[1].text, makeSamplePages('A1-A2')[1].text)
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('9. llmRouter tracks input/output/total tokens by role and reports hasHighOutputRoute()', async () => {
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'test-gem-key-123456', GROQ_API_KEY: 'test-groq-key-123456' },
+    geminiModels: ['gemini-3.5-flash-lite'],
+    groqModels: ['openai/gpt-oss-120b'],
+    waitImpl: async () => {},
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      headers: new Map(),
+      text: async () => JSON.stringify({
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ok: true }) } }],
+        usage: { prompt_tokens: 1200, completion_tokens: 800, total_tokens: 2000 },
+      }),
+    }),
+    callGeminiImpl: async () => ({
+      draft: { ok: true },
+      usage: { promptTokenCount: 1200, candidatesTokenCount: 800, totalTokenCount: 2000 },
+    }),
+  })
+  assert.equal(router.hasHighOutputRoute(), true)
+  await router.invoke('Hello world', { role: 'single_pass' })
+  const t = router.getTokenStats()
+  assert.equal(t.inputTokens, 1200)
+  assert.equal(t.outputTokens, 800)
+  assert.equal(t.totalTokens, 2000)
+  assert.equal(t.byRole.single_pass.calls, 1)
+  assert.equal(t.byRole.single_pass.totalTokens, 2000)
+})
+
+test('10. Adaptive autopilot schedule and maxZeroSuccessStreak safety stop work cleanly', async () => {
+  const adaptivePlan = resolveAutoSchedulePlan({ catalogTotal: 2500, eventName: 'schedule', adaptive: true })
+  assert.equal(adaptivePlan.shouldRun, true)
+  assert.equal(adaptivePlan.phase, 'ADAPTIVE')
+  assert.ok(adaptivePlan.maxArticles >= 50)
+
+  const legacyPlan = resolveAutoSchedulePlan({ catalogTotal: 2500, eventName: 'schedule', adaptive: false, now: new Date('2026-12-13T13:00:00Z') })
+  assert.equal(legacyPlan.shouldRun, false)
+
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-streak-'))
+  try {
+    const queueFile = path.join(tmpDir, 'queue.json')
+    await fs.writeFile(queueFile, JSON.stringify({
+      version: 1,
+      items: Array.from({ length: 10 }, (_, i) => ({ title: `Broken ${i}`, pageId: 900 + i, topic: 'Environment', status: 'pending' })),
+    }))
+    const res = await runPublishWikiBatch({
+      root: tmpDir,
+      queueFile,
+      dryRun: true,
+      maxArticles: 10,
+      maxCandidates: 10,
+      maxZeroSuccessStreak: 2,
+      fetchPageImpl: async () => { throw Error('Simulated upstream parse error') },
+    })
+    assert.equal(res.scannedCount, 2)
+    assert.equal(res.stopReason, 'safety_streak_limit')
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+})

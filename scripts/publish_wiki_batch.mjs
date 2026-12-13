@@ -16,14 +16,19 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
-import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
-import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
-import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
+import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
+import {CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
+import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
+import {createEngineCache} from './wiki/engineCache.mjs'
+import {buildMicroGlossaryDeltaPrompt,cacheValidatedGlossaryEntries,hydrateGlossaryDeterministic} from './wiki/glossaryHydrator.mjs'
+import {loadPreparedPool,savePreparedPool} from './wiki/preparePool.mjs'
 import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mjs'
+export {validateBatchDictionaryPreflight}
 import {runSharedPublishGate} from './lib/sharedPublishGate.mjs'
 import {verifyCandidateBindingBeforeWrite} from './lib/stagedLayoutGate.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
-import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
+import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 import {createLLMRouter} from './lib/llmRouter.mjs'
@@ -71,6 +76,8 @@ export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
+export const LORE_CARDS_V3_MIN_PHOTOS=5
+export const EDITORIAL_PROMPT_VERSION='v2-compact-1'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -261,7 +268,8 @@ export function resolveAutoSchedulePlan({
  explicitMaxArticles=null,
  now=new Date(),
  bootstrapThreshold=BOOTSTRAP_THRESHOLD,
- growthThreshold=GROWTH_THRESHOLD
+ growthThreshold=GROWTH_THRESHOLD,
+ adaptive=process.env.SAGA_AUTOPILOT_ADAPTIVE==='1'
 }={}){
  const utcHour=now instanceof Date?now.getUTCHours():new Date(now).getUTCHours()
  const slotUtcHour=resolveCronSlotUtcHour(utcHour)
@@ -280,6 +288,19 @@ export function resolveAutoSchedulePlan({
    slotUtcHour,
    activeSlots:CRON_SLOTS,
    reason:'manual-override'
+  }
+ }
+
+ if(adaptive){
+  return {
+   shouldRun:true,
+   phase:'ADAPTIVE',
+   stage:'adaptive',
+   maxArticles:60,
+   maxCandidates:140,
+   slotUtcHour,
+   activeSlots:CRON_SLOTS,
+   reason:'adaptive-quota-driven'
   }
  }
 
@@ -483,6 +504,54 @@ const SINGLE_LEVEL_ARTICLE_SCHEMA=simplifyEditorialSchema({
   glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA}
  },
  required:['headline','pages','glossary']
+})
+export const SINGLE_PASS_SCHEMA=simplifyEditorialSchema({
+ type:'object',
+ properties:{
+  factSheet:{
+   type:'object',
+   properties:{
+    mainSubject:{type:'string'},
+    coreFacts:{type:'array',items:FACT_ITEM_SCHEMA},
+    caveatsOrUncertainty:{type:'array',items:{type:'string'}}
+   },
+   required:['mainSubject','coreFacts']
+  },
+  variants:{
+   type:'object',
+   properties:Object.fromEntries(LEVELS.map(level=>[level,{
+    type:'object',
+    properties:{
+     headline:{type:'string'},
+     pages:{type:'array',items:PAGE_SCHEMA}
+    },
+    required:['headline','pages']
+   }])),
+   required:LEVELS
+  },
+  glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA}
+ },
+ required:['factSheet','variants']
+})
+export const PAGE_PATCH_SCHEMA=simplifyEditorialSchema({
+ type:'object',
+ properties:{
+  headline:{type:'string'},
+  pages:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     pageIndex:{type:'integer'},
+     text:{type:'string'},
+     caption:{type:'string'},
+     evidenceIds:{type:'array',items:{type:'string'}}
+    },
+    required:['pageIndex','text','evidenceIds']
+   }
+  }
+ },
+ required:['pages']
 })
 // Page Contract v1: same story shape plus `focus` words on every page.
 export const CONTRACT_STORY_SCHEMA=simplifyEditorialSchema({...BATCH_STORY_SCHEMA,properties:{...BATCH_STORY_SCHEMA.properties,
@@ -904,7 +973,7 @@ export function trimWikipediaEvidence(source,{targetMinWords=1200,targetMaxWords
  * Build a balanced round-robin candidate schedule across the 10 topics,
  * prioritizing topics with the fewest published articles in public/wiki-reader/.
  */
-export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),includeSkippedQuality=false}={}){
+export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),usedSourceKeys=new Set(),includeSkippedQuality=false}={}){
  const orderedTopics=[...WIKI_TOPICS].sort((a,b)=>(byTopic[a]||0)-(byTopic[b]||0)||a.localeCompare(b))
  const buckets=new Map(orderedTopics.map(topic=>[topic,[]]))
  for(const item of queueItems||[]){
@@ -914,11 +983,15 @@ export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(
   if(!eligible)continue
   if(!WIKI_TOPICS.includes(item.topic))continue
   if(Number.isSafeInteger(item.pageId)&&usedPageIds.has(item.pageId))continue
+  const sKey=canonicalStoryKey({sourcePageId:item.pageId,sourceOrigin:item.sourceOrigin,sourceId:item.sourceId,sourceUrl:item.sourceUrl})
+  if(sKey&&usedSourceKeys.has(sKey))continue
   buckets.get(item.topic).push(item)
  }
  for(const list of buckets.values()){
   list.sort((a,b)=>
    (includeSkippedQuality?(Number(b.status==='skipped_quality')-Number(a.status==='skipped_quality')):0)||
+   ((b.readinessScore||0)-(a.readinessScore||0))||
+   ((b.embeddedPhotoEstimate||0)-(a.embeddedPhotoEstimate||0))||
    (Number(!!b.hasLeadImage)-Number(!!a.hasLeadImage))||
    ((a.priority??1)-(b.priority??1))||
    ((b.views||0)-(a.views||0))
@@ -1631,6 +1704,119 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   'SOURCE PASSAGES (evidence IDs are authoritative)',
   passages
  ].join('\n')
+}
+
+export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhotos=[]){
+ const passages=formatCompactSourcePassages(evidence,3000)
+ const slotGuide=lockedPhotos.map((p,idx)=>`- Card ${idx+1} (pageIndex=${idx}, imageId=${p.imageId}): ${p.fileTitle} | "${String(p.wikiCaption||p.caption||'').slice(0,110)}"`).join('\n')
+ const tA=CEFR_ABSOLUTE_THRESHOLDS['A1-A2'],tB=CEFR_ABSOLUTE_THRESHOLDS['B1-B2'],tC=CEFR_ABSOLUTE_THRESHOLDS['C1-C2']
+ return [
+  `Write ALL 3 CEFR levels (A1-A2, B1-B2, C1-C2) for "${source.sourceTitle}" (${topic}) in ONE JSON object. Return pure JSON only.`,
+  '',
+  'LOCKED CARDS (EXACTLY '+lockedPhotos.length+' cards/level, keep exact imageId order):',
+  slotGuide,
+  '',
+  'LEVEL PROFILES (distinct headlines, distinct depth, same verified facts):',
+  `- A1-A2: simple everyday English (<= ${tA.maxC1PlusTypesPct}% C1+/OOV, <= ${tA.maxC1PerPage} C1+/page, avg <= ${tA.maxAvgSentenceLength}w/sent, max ${tA.maxSingleSentenceLength}w/sent, >= ${tA.minA1A2TypesPct}% A1-A2, Difficulty <= ${tA.maxDifficulty}).`,
+  `- B1-B2: clear intermediate flow (<= ${tB.maxC1PlusTypesPct}% C1+/OOV, <= ${tB.maxC1PerPage} C1+/page, avg <= ${tB.maxAvgSentenceLength}w/sent, max ${tB.maxSingleSentenceLength}w/sent, >= ${tB.minA1ToB2TypesPct}% A1-B2, Difficulty ${tB.minDifficulty}-${tB.maxDifficulty}).`,
+  `- C1-C2: Economist-style precision (>= ${tC.minB2PlusTypesPct}% B2+, avg >= ${tC.minAvgSentenceLength}w/sent, max ${tC.maxSingleSentenceLength}w/sent, <= ${tC.maxC2OrUnlistedPerPage} C2/OOV/page, <= ${tC.maxSemicolonSentencesPerPage} semicolon/page, Difficulty >= ${tC.minDifficulty}).`,
+  '',
+  'HARD RULES:',
+  `- Headlines: 3 distinct Title Case hooks, 5-11 words, <= ${HEADLINE_MAX_CHARS} chars, NO colon lists, never repeat "${source.sourceTitle}".`,
+  `- Card body: ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars (~3 sentences; floor ${LORE_CARDS_CHAR_BOUNDS.min}, last >= ${LORE_CARDS_CHAR_BOUNDS.lastMin}, ceiling ${LORE_CARDS_CHAR_BOUNDS.max}). No "X is a..." opener on Card 1; no filler closers (${BANNED_FILLER_CLOSERS.slice(0,2).join(' | ')}).`,
+  `- Captions: <= ${CAPTION_MAX_CHARS} chars, complete phrase matching each locked photo.`,
+  '- factSheet: 5-10 concise facts (F1..Fn) with evidenceIds and hasUncertainty=true where disputed/estimated.',
+  '- glossary: ONE shared array covering C1+/OOV words across all 3 levels (en_def using ONLY A1-B1 words + natural Vietnamese vi_context).',
+  '',
+  'SOURCE PASSAGES (cite valid P1..Pn evidenceIds on every page & fact):',
+  passages
+ ].join('\n')
+}
+
+export function identifySingleLevelPatchTargets(level,variant,levelErrors=[],absGate=null){
+ const pages=Array.isArray(variant?.pages)?variant.pages:[]
+ const errs=Array.isArray(levelErrors)?levelErrors.map(String):[]
+ if(!pages.length||errs.some(e=>/page count must be|missing variant|Cross-level/i.test(e))){
+  return {usePatch:false,fixHeadline:true,failingPageIndexes:pages.map((_,i)=>i)}
+ }
+ const pageSet=new Set()
+ let fixHeadline=false
+ for(const e of errs){
+  if(/headline|H1/i.test(e))fixHeadline=true
+  const m=e.match(/\bpage\s+(\d+)\b/i)
+  if(m){
+   const idx=Number(m[1])-1
+   if(idx>=0&&idx<pages.length)pageSet.add(idx)
+  }
+ }
+ const mLvl=absGate?.metrics?.[level]
+ if(mLvl){
+  if(errs.some(e=>/maxC1PerPage/i.test(e))){
+   for(const d of mLvl.pageC1Details||[])if(d.page>=1&&d.page<=pages.length)pageSet.add(d.page-1)
+  }
+  if(errs.some(e=>/maxC2OrUnlistedPerPage/i.test(e))){
+   for(const d of mLvl.pageC2Details||[])if(d.page>=1&&d.page<=pages.length)pageSet.add(d.page-1)
+  }
+  if(errs.some(e=>/maxSemicolonSentencesPerPage/i.test(e))){
+   for(const d of mLvl.pageSemiDetails||[])if(d.page>=1&&d.page<=pages.length)pageSet.add(d.page-1)
+  }
+ }
+ const failingPageIndexes=[...pageSet].sort((a,b)=>a-b)
+ const maxPatchPages=Math.max(2,Math.floor(pages.length/2))
+ const usePatch=(fixHeadline||failingPageIndexes.length>0)&&failingPageIndexes.length<=maxPatchPages
+ return {usePatch,fixHeadline,failingPageIndexes}
+}
+
+export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,variant,targets,levelErrors=[]){
+ const pages=variant?.pages||[]
+ const citedIds=new Set()
+ const pageLines=[]
+ for(const idx of targets.failingPageIndexes||[]){
+  const p=pages[idx]
+  if(!p)continue
+  for(const id of p.evidenceIds||[])citedIds.add(id)
+  const text=String(p.text||'').replace(/\s+/g,' ').trim()
+  const minLen=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
+  const delta=text.length<minLen?`+${minLen-text.length} to +${LORE_CARDS_CHAR_BOUNDS.targetMax-text.length}`:(text.length>LORE_CARDS_CHAR_BOUNDS.max?`-${text.length-LORE_CARDS_CHAR_BOUNDS.targetMax}`:'0')
+  const lock=lockedOutline?.[idx]||{}
+  pageLines.push(`pageIndex=${idx} (len=${text.length}, target=${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax}, delta=${delta}, photo="${lock.wikiCaption||lock.fileTitle||''}"):\n  text="${text}"\n  caption="${p.caption||''}"\n  evidenceIds=${JSON.stringify(p.evidenceIds||['P1'])}`)
+ }
+ const relEvidence=(evidence||[]).filter(row=>citedIds.has(row.id))
+ const passageSlice=formatCompactSourcePassages(relEvidence.length?relEvidence:(evidence||[]).slice(0,3),1400)
+ return [
+  `Patch ONLY the failing fields of ${level} for "${source.sourceTitle}". Return JSON {headline?, pages:[{pageIndex, text, caption?, evidenceIds}]}.`,
+  'ERRORS:',
+  ...levelErrors.map((e,i)=>`${i+1}. ${e}`),
+  '',
+  levelProfileGuidance(level),
+  targets.fixHeadline?`\nCURRENT HEADLINE (fix <= ${HEADLINE_MAX_CHARS} chars, 5-11w, Title Case, no colon): "${variant?.headline||''}"`:'',
+  pageLines.length?'\nFAILING PAGES (return ONLY these pageIndex entries):\n'+pageLines.join('\n'):'\nReturn pages: [] (headline fix only).',
+  '',
+  'PASSAGES:',
+  passageSlice
+ ].filter(Boolean).join('\n')
+}
+
+export function applyPagePatchRepair(variant,patch,lockedOutline=[]){
+ const next=structuredClone(variant||{headline:'',pages:[]})
+ if(typeof patch?.headline==='string'&&patch.headline.trim()){
+  next.headline=patch.headline.trim()
+ }
+ if(Array.isArray(patch?.pages)&&Array.isArray(next.pages)){
+  for(const patched of patch.pages){
+   const idx=Number(patched?.pageIndex)
+   if(!Number.isInteger(idx)||idx<0||idx>=next.pages.length)continue
+   const prev=next.pages[idx]||{}
+   next.pages[idx]={
+    ...prev,
+    text:typeof patched.text==='string'&&patched.text.trim()?patched.text:prev.text,
+    caption:typeof patched.caption==='string'&&patched.caption.trim()?patched.caption:prev.caption,
+    evidenceIds:Array.isArray(patched.evidenceIds)&&patched.evidenceIds.length?patched.evidenceIds:prev.evidenceIds,
+    imageId:lockedOutline?.[idx]?.imageId||prev.imageId||null
+   }
+  }
+ }
+ return next
 }
 
 export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,failedVariant,levelErrors=[]){
@@ -3157,6 +3343,301 @@ export function unwrapSingleLevelPayload(raw,level){
  return raw
 }
 
+function synthesizeBlueprintFromSinglePass(raw,lockedOutline,evidence){
+ const rawFacts=Array.isArray(raw?.factSheet?.coreFacts)?raw.factSheet.coreFacts:[]
+ const fallbackEvId=evidence?.[0]?.id||'P1'
+ const coreFacts=rawFacts.length
+  ?rawFacts.map((f,i)=>({
+    id:String(f?.id||`F${i+1}`).trim()||`F${i+1}`,
+    fact:String(f?.fact||'').trim(),
+    evidenceIds:Array.isArray(f?.evidenceIds)&&f.evidenceIds.length?f.evidenceIds:[fallbackEvId],
+    hasUncertainty:Boolean(f?.hasUncertainty)
+   }))
+  :[
+   {id:'F1',fact:'Core subject fact.',evidenceIds:[evidence?.[0]?.id||fallbackEvId],hasUncertainty:false},
+   {id:'F2',fact:'Secondary subject fact.',evidenceIds:[evidence?.[1]?.id||fallbackEvId],hasUncertainty:false}
+  ]
+ const levelPlans={}
+ const levelFactSets=[]
+ for(const level of LEVELS){
+  const pages=Array.isArray(raw?.variants?.[level]?.pages)?raw.variants[level].pages:[]
+  const cited=new Set(pages.flatMap(p=>Array.isArray(p?.evidenceIds)?p.evidenceIds:[]))
+  const matchedIds=coreFacts
+   .filter(f=>f.evidenceIds.some(id=>cited.has(id)))
+   .map(f=>f.id)
+   .slice(0,8)
+  const selectedFactIds=matchedIds.length>=2?matchedIds:coreFacts.slice(0,Math.min(4,coreFacts.length)).map(f=>f.id)
+  levelFactSets.push(new Set(selectedFactIds))
+  levelPlans[level]={
+   readerObjective:`${level} adaptation`,
+   selectedFactIds,
+   depthNotes:`${level} depth`
+  }
+ }
+ const common=[...levelFactSets[0]].filter(id=>levelFactSets[1].has(id)&&levelFactSets[2].has(id))
+ const sharedCoreFactIds=(common.length>=2?common:coreFacts.slice(0,2).map(f=>f.id)).slice(0,4)
+ for(const level of LEVELS){
+  const set=new Set(levelPlans[level].selectedFactIds)
+  for(const id of sharedCoreFactIds)set.add(id)
+  levelPlans[level].selectedFactIds=[...set].slice(0,10)
+ }
+ return {
+  factSheet:{
+   mainSubject:String(raw?.factSheet?.mainSubject||'').trim(),
+   coreFacts,
+   caveatsOrUncertainty:Array.isArray(raw?.factSheet?.caveatsOrUncertainty)?raw.factSheet.caveatsOrUncertainty:[]
+  },
+  outline:lockedOutline.map((op,idx)=>({
+   pageIndex:idx,
+   focus:op.focus||op.wikiCaption||`Card ${idx+1}`,
+   factIds:coreFacts.slice(idx%coreFacts.length,(idx%coreFacts.length)+1).map(f=>f.id),
+   imageId:op.imageId,
+   imageReason:op.imageReason||op.wikiCaption||''
+  })),
+  levelPlans,
+  sharedCoreFactIds
+ }
+}
+
+async function repairAndHydrateLoreCardsDraft({
+ source,
+ evidence,
+ verifiedPhotos,
+ blueprint,
+ lockedOutline,
+ variants,
+ baseGlossary={},
+ baseInflections={},
+ basePhrases=[],
+ invokeGemini,
+ minRetryBudgetMs=20_000,
+ maxRepairsPerLevel=2,
+ preferPagePatch=true,
+ cache=null,
+ modelsUsed=new Set(),
+}){
+ let geminiCalls=0
+ const glossaryState={
+  glossary:structuredClone(baseGlossary||{}),
+  inflections:structuredClone(baseInflections||{}),
+  phrases:Array.isArray(basePhrases)?[...basePhrases]:[]
+ }
+ const evalDraft=async()=>{
+  const rawDraft={
+   factSheet:blueprint.factSheet,
+   outline:lockedOutline.map(({pageIndex,focus,imageId,imageReason})=>({pageIndex,focus,imageId,imageReason:imageReason||focus||''})),
+   levelPlans:blueprint.levelPlans,
+   sharedCoreFactIds:blueprint.sharedCoreFactIds,
+   variants
+  }
+  const normalized=normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhotos})
+  const hyd=await hydrateGlossaryDeterministic({
+   variants:normalized.variants,
+   sourceTitle:source.sourceTitle,
+   existingGlossary:glossaryState.glossary,
+   existingInflections:glossaryState.inflections,
+   existingPhrases:glossaryState.phrases,
+   cache
+  })
+  glossaryState.glossary=hyd.glossary
+  glossaryState.inflections=hyd.inflections
+  glossaryState.phrases=hyd.phrases
+  normalized.glossary=hyd.glossary
+  normalized.glossaryInflections=hyd.inflections
+  normalized.glossaryPhrases=hyd.phrases
+  const quality=validateArticleQuality(normalized,source.sourceTitle,{
+   source,
+   evidence,
+   loreCardsV2:true,
+   enforceC1C2Ceiling:true,
+   enforceAbsoluteCEFR:true,
+   enforceGlossaryTier1:true
+  })
+  return {normalizedDraft:normalized,quality,hydration:hyd}
+ }
+
+ let {normalizedDraft,quality,hydration}=await evalDraft()
+ const collectLevelTextErrors=(q,level)=>[...new Set((q?.errors||[]).filter(e=>{
+  const s=String(e)
+  if(/^Missing Tier 1 glossary entry/i.test(s))return false
+  if(s.startsWith(level))return true
+  if(level==='B1-B2'&&s.startsWith('Difficulty gap B-A'))return true
+  if(level==='C1-C2'&&s.startsWith('Difficulty gap C-B'))return true
+  return false
+ }))]
+
+ for(const level of LEVELS){
+  let lvlErrs=collectLevelTextErrors(quality,level)
+  let attempts=0
+  while(lvlErrs.length>0&&attempts<maxRepairsPerLevel){
+   attempts++
+   const prevCount=lvlErrs.length
+   const targets=preferPagePatch
+    ?identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],lvlErrs,quality.absGate)
+    :{usePatch:false}
+   if(targets.usePatch){
+    const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
+    const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:1600})
+    geminiCalls++
+    if(patchRes?.model)modelsUsed.add(patchRes.model)
+    variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
+   }else{
+    const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
+     headline:normalizedDraft.variants[level]?.headline||'',
+     pages:normalizedDraft.variants[level]?.pages||[],
+     glossary:[]
+    },lvlErrs)
+    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'repair'})
+    geminiCalls++
+    if(repRes?.model)modelsUsed.add(repRes.model)
+    const repaired=unwrapSingleLevelPayload(repRes?.draft||{},level)
+    if(Array.isArray(repaired.pages)&&repaired.pages.length===lockedOutline.length){
+     variants[level]={
+      headline:repaired.headline||variants[level].headline,
+      pages:repaired.pages.map((p,idx)=>({...p,imageId:lockedOutline[idx]?.imageId||p?.imageId||null}))
+     }
+     if(Array.isArray(repaired.glossary)){
+      const extra=normalizeStoryGlossary({entries:repaired.glossary})
+      Object.assign(glossaryState.glossary,extra.glossary)
+      Object.assign(glossaryState.inflections,extra.inflections)
+     }
+    }
+   }
+   const next=await evalDraft()
+   normalizedDraft=next.normalizedDraft
+   quality=next.quality
+   hydration=next.hydration
+   lvlErrs=collectLevelTextErrors(quality,level)
+   // Monotonic repair guard: abort level repairs early if error count did not drop
+   if(lvlErrs.length>=prevCount)break
+  }
+ }
+
+ if(!hydration.ok){
+  const fillPrompt=buildMicroGlossaryDeltaPrompt({
+   sourceTitle:source.sourceTitle,
+   variants:normalizedDraft.variants,
+   missingLemmas:hydration.remainingMissing,
+   nonA1B1Definitions:hydration.remainingNonSimple
+  })
+  const gRes=await invokeGemini(fillPrompt,{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA,role:'glossary',maxOutputTokens:1200})
+  geminiCalls++
+  if(gRes?.model)modelsUsed.add(gRes.model)
+  const delta=normalizeStoryGlossary(gRes?.draft||{})
+  const badSet=new Set((hydration.remainingNonSimple||[]).map(d=>d.lemma))
+  for(const bad of badSet)delete glossaryState.glossary[bad]
+  Object.assign(glossaryState.glossary,delta.glossary)
+  Object.assign(glossaryState.inflections,delta.inflections)
+  if(delta.phrases?.length)glossaryState.phrases=[...glossaryState.phrases,...delta.phrases]
+  const afterG=await evalDraft()
+  normalizedDraft=afterG.normalizedDraft
+  quality=afterG.quality
+ }
+
+ if(quality.ok){
+  cacheValidatedGlossaryEntries(normalizedDraft.glossary,{sourceTitle:source.sourceTitle,cache})
+ }
+
+ return {
+  ok:quality.ok,
+  normalizedDraft,
+  quality,
+  geminiCalls,
+  modelsUsed:[...modelsUsed],
+  hydratedFromCache:hydration.hydratedFromCache||0,
+  hydratedFromDict:hydration.hydratedFromDict||0
+ }
+}
+
+export async function generateLoreCardsV2SinglePass({
+ source,
+ topic,
+ evidence,
+ verifiedPhotos=[],
+ usedImages=new Set(),
+ invokeGemini,
+ minRetryBudgetMs=20_000,
+ maxRepairsPerLevel=2,
+ minCards=LORE_CARDS_V3_MIN_PHOTOS,
+ cache=null
+}={}){
+ let geminiCalls=0
+ const modelsUsed=new Set()
+ const lockedPhotos=preselectCardPhotos(verifiedPhotos,{minCards,maxCards:6,usedImages})
+ if(!lockedPhotos){
+  return {
+   ok:false,
+   geminiCalls:0,
+   modelsUsed:[],
+   photoFailure:`insufficient-unique-photos(<${minCards})`,
+   normalizedDraft:null,
+   quality:{ok:false,errors:[`insufficient-unique-photos(<${minCards})`]}
+  }
+ }
+
+ const lockedOutline=lockedPhotos.map((p,idx)=>({
+  pageIndex:idx,
+  imageId:p.imageId,
+  wikiCaption:p.wikiCaption||p.caption||'',
+  fileTitle:p.fileTitle||'',
+  focus:p.wikiCaption||p.sectionHeading||`Card ${idx+1}`,
+  imageReason:p.sectionHeading||'Lead'
+ }))
+
+ const prompt=buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhotos)
+ const spRes=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_PASS_SCHEMA,role:'single_pass'})
+ geminiCalls++
+ if(spRes?.model)modelsUsed.add(spRes.model)
+ const raw=spRes?.draft||{}
+
+ const incompleteStructure=LEVELS.some(level=>{
+  const pages=raw?.variants?.[level]?.pages
+  return !Array.isArray(pages)||pages.length!==lockedPhotos.length
+ })
+ if(incompleteStructure){
+  return {
+   ok:false,
+   incompleteStructure:true,
+   geminiCalls,
+   modelsUsed:[...modelsUsed],
+   normalizedDraft:null,
+   quality:{ok:false,errors:[`Single-pass returned incomplete variant pages (expected ${lockedPhotos.length} cards/level)`]}
+  }
+ }
+
+ const variants=Object.fromEntries(LEVELS.map(level=>{
+  const v=raw.variants[level]
+  return [level,{
+   headline:String(v?.headline||''),
+   pages:v.pages.map((p,idx)=>({...p,imageId:lockedPhotos[idx].imageId}))
+  }]
+ }))
+
+ const blueprint=synthesizeBlueprintFromSinglePass(raw,lockedOutline,evidence)
+ const baseGlossaryRaw=Array.isArray(raw.glossary)?normalizeStoryGlossary({entries:raw.glossary}):{glossary:{},inflections:{},phrases:[]}
+ const repairOutcome=await repairAndHydrateLoreCardsDraft({
+  source,
+  evidence,
+  verifiedPhotos:lockedPhotos,
+  blueprint,
+  lockedOutline,
+  variants,
+  baseGlossary:baseGlossaryRaw.glossary,
+  baseInflections:baseGlossaryRaw.inflections,
+  basePhrases:baseGlossaryRaw.phrases,
+  invokeGemini,
+  minRetryBudgetMs,
+  maxRepairsPerLevel,
+  cache,
+  modelsUsed
+ })
+
+ return {
+  ...repairOutcome,
+  geminiCalls:geminiCalls+repairOutcome.geminiCalls
+ }
+}
+
 export async function generateLoreCardsV2ThreeStep({
  source,
  topic,
@@ -3165,7 +3646,8 @@ export async function generateLoreCardsV2ThreeStep({
  usedImages=new Set(),
  invokeGemini,
  minRetryBudgetMs=20_000,
- maxRepairsPerLevel=2
+ maxRepairsPerLevel=2,
+ cache=null
 }={}){
  let geminiCalls=0
  const modelsUsed=new Set()
@@ -3241,123 +3723,28 @@ export async function generateLoreCardsV2ThreeStep({
   perLevelGlossaries[level]=Array.isArray(rawLvl.glossary)?rawLvl.glossary:[]
  }
 
- const assembleDraft=()=>{
-  const mergedGlossary=mergeLevelGlossaries(perLevelGlossaries)
-  const rawDraft={
-   factSheet:blueprint.factSheet,
-   outline:lockedOutline.map(({pageIndex,focus,imageId,imageReason})=>({pageIndex,focus,imageId,imageReason:imageReason||focus||''})),
-   levelPlans:blueprint.levelPlans,
-   sharedCoreFactIds:blueprint.sharedCoreFactIds,
-   variants,
-   glossary:mergedGlossary.glossary,
-   glossaryInflections:mergedGlossary.inflections,
-   glossaryPhrases:mergedGlossary.phrases
-  }
-  const normalized=normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhotos})
-  normalized.glossary=mergedGlossary.glossary
-  normalized.glossaryInflections=mergedGlossary.inflections
-  normalized.glossaryPhrases=mergedGlossary.phrases
-  return normalized
- }
-
- let normalizedDraft=assembleDraft()
- let quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
+ const mergedGlossary=mergeLevelGlossaries(perLevelGlossaries)
+ const repairOutcome=await repairAndHydrateLoreCardsDraft({
   source,
   evidence,
-  loreCardsV2:true,
-  enforceC1C2Ceiling:true,
-  enforceAbsoluteCEFR:true,
-  enforceGlossaryTier1:true
+  verifiedPhotos,
+  blueprint,
+  lockedOutline,
+  variants,
+  baseGlossary:mergedGlossary.glossary,
+  baseInflections:mergedGlossary.inflections,
+  basePhrases:mergedGlossary.phrases,
+  invokeGemini,
+  minRetryBudgetMs,
+  maxRepairsPerLevel,
+  preferPagePatch:Boolean(cache),
+  cache,
+  modelsUsed
  })
 
- // Step 3: Independent per-level deterministic repair (max 2 repairs per failing level)
- if(!quality.ok){
-  for(const level of LEVELS){
-   const collectLevelErrors=q=>{
-    return [...new Set((q?.errors||[]).filter(e=>{
-     const s=String(e)
-     if(s.startsWith(level))return true
-     if(level==='B1-B2'&&s.startsWith('Difficulty gap B-A'))return true
-     if(level==='C1-C2'&&s.startsWith('Difficulty gap C-B'))return true
-     return false
-    }))]
-   }
-   let lvlErrs=collectLevelErrors(quality)
-   let attempts=0
-   while(lvlErrs.length>0&&attempts<maxRepairsPerLevel){
-    attempts++
-    const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
-     headline:normalizedDraft.variants[level]?.headline||'',
-     pages:normalizedDraft.variants[level]?.pages||[],
-     glossary:perLevelGlossaries[level]||[]
-    },lvlErrs)
-    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'repair'})
-    geminiCalls++
-    if(repRes?.model)modelsUsed.add(repRes.model)
-    const repaired=repRes?.draft||{}
-    if(Array.isArray(repaired.pages)&&repaired.pages.length===lockedOutline.length){
-     variants[level]={
-      headline:repaired.headline||variants[level].headline,
-      pages:repaired.pages.map((p,idx)=>({...p,imageId:lockedOutline[idx]?.imageId||p?.imageId||null}))
-     }
-     if(Array.isArray(repaired.glossary))perLevelGlossaries[level]=repaired.glossary
-    }
-    normalizedDraft=assembleDraft()
-    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
-     source,
-     evidence,
-     loreCardsV2:true,
-     enforceC1C2Ceiling:true,
-     enforceAbsoluteCEFR:true,
-     enforceGlossaryTier1:true
-    })
-    lvlErrs=collectLevelErrors(quality)
-   }
-  }
- }
-
- // Step 3b: Deterministic Tier 1 glossary fill (exact missing C1+/OOV lemmas or non-A1-B1 definitions)
- let gCheck=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle})
- let glossaryAttempts=0
- while(!gCheck.ok&&glossaryAttempts<2){
-  glossaryAttempts++
-  const badList=gCheck.nonA1B1Definitions.map(d=>`${d.lemma} (uses ${d.badWords.join(', ')})`)
-  const fillPrompt=[
-   `Fix ONLY the Tier 1 learner glossary for "${source.sourceTitle}". Return pure JSON matching {entries, inflections, phrases}.`,
-   gCheck.missingLemmas.length?`- REQUIRED MISSING LEMMAS (add every single one): ${gCheck.missingLemmas.join(', ')}`:'',
-   badList.length?`- REWRITE THESE DEFINITIONS USING ONLY A1-B1 ENGLISH WORDS: ${badList.join('; ')}`:'',
-   '- Every entry MUST have: lemma, ipa, pos, cefr, en (ONLY simple A1-A2/B1 words; NEVER use B2+ words like "version", "fighting", "concept", "method", "system", "process" — use "way", "kind", "thing", "war", "idea", "plan"), vi (natural Vietnamese).',
-   '',
-   'ARTICLE CONTEXT:',
-   LEVELS.map(l=>`${l}: ${(normalizedDraft.variants[l]?.pages||[]).map(p=>p.text).join(' ')}`).join('\n')
-  ].filter(Boolean).join('\n')
-  const gRes=await invokeGemini(fillPrompt,{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA})
-  geminiCalls++
-  if(gRes?.model)modelsUsed.add(gRes.model)
-  const gEntries=Array.isArray(gRes?.draft?.entries)?gRes.draft.entries:[]
-  const badSet=new Set(gCheck.nonA1B1Definitions.map(d=>d.lemma))
-  for(const lvl of LEVELS){
-   perLevelGlossaries[lvl]=(perLevelGlossaries[lvl]||[]).filter(it=>!badSet.has(String(it?.lemma||'').toLowerCase()))
-  }
-  perLevelGlossaries['C1-C2']=[...(perLevelGlossaries['C1-C2']||[]),...gEntries]
-  normalizedDraft=assembleDraft()
-  quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
-   source,
-   evidence,
-   loreCardsV2:true,
-   enforceC1C2Ceiling:true,
-   enforceAbsoluteCEFR:true,
-   enforceGlossaryTier1:true
-  })
-  gCheck=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle})
- }
-
  return {
-  ok:quality.ok,
-  normalizedDraft,
-  quality,
-  geminiCalls,
-  modelsUsed:[...modelsUsed]
+  ...repairOutcome,
+  geminiCalls:geminiCalls+repairOutcome.geminiCalls
  }
 }
 
@@ -3542,12 +3929,17 @@ export async function runPublishWikiBatch({
  collectPhotosImpl=null,
  callGeminiImpl=callGeminiFlashLite,
  renderGateFn=undefined,
- progressRef=null
+ progressRef=null,
+ editorialMode=process.env.SAGA_EDITORIAL_MODE||'auto',
+ engineCache=undefined,
+ preparedPoolFile=undefined,
+ maxZeroSuccessStreak=18
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
  const effectiveLoreCardsV2=Boolean(loreCardsV2)
  const effectiveEditorialRhythm=Boolean(!effectiveLoreCardsV2&&(editorialRhythm||rewriteOutdated))
  const resolvedCollectPhotosImpl=collectPhotosImpl||(effectiveLoreCardsV2?collectTwoTierArticlePhotos:collectVerifiedArticlePhotos)
+ const effectiveMinPhotos=effectiveLoreCardsV2?LORE_CARDS_V3_MIN_PHOTOS:LORE_CARDS_PAGE_BOUNDS.min
  // Page Contract v1 needs the line-based copyfit meter (it has applyFixes).
  const effectivePageContract=Boolean(pageContract&&!dryRun&&typeof editorialMeter?.applyFixes==='function')
  const effectiveMaxRepairRounds=maxRepairRounds!==null&&maxRepairRounds!==undefined&&Number.isFinite(Number(maxRepairRounds))&&Number(maxRepairRounds)>=0
@@ -3648,13 +4040,18 @@ export async function runPublishWikiBatch({
  const visionFallbacks=process.env.SAGA_VISION_FALLBACK_MODELS||DEFAULT_VISION_FALLBACK_MODELS
  const visionModelChain=resolveGeminiModelChain({model:visionModel,fallbackModels:visionFallbacks})
  const visionKeyState=ensureKeyState({...keyState,activeIndex:0,preferredModel:null,lastModelTried:null})
- const sourceUsedPageIds=new Set(sourceCatalog.stories.map(s=>s.sourcePageId))
- const targetUsedPageIds=new Set(targetCatalog.stories.map(s=>s.sourcePageId))
+ const sourceUsedPageIds=new Set(sourceCatalog.stories.map(s=>s.sourcePageId).filter(Number.isSafeInteger))
+ const targetUsedPageIds=new Set(targetCatalog.stories.map(s=>s.sourcePageId).filter(Number.isSafeInteger))
  const usedPageIds=new Set([...sourceUsedPageIds,...targetUsedPageIds])
+ const usedSourceKeys=new Set([...sourceCatalog.stories,...targetCatalog.stories].map(canonicalStoryKey).filter(Boolean))
  const usedImages=new Set(
   (isIsolatedPilot?targetCatalog.stories:sourceCatalog.stories).flatMap(s=>s.pages.flatMap(p=>[p.image,p.imageProvenance?.imagePageUrl]).filter(Boolean))
  )
  const byTopic=sourceCatalog.manifest?.byTopic||Object.fromEntries(WIKI_TOPICS.map(t=>[t,0]))
+ const activeCache=engineCache!==undefined
+  ?engineCache
+  :((!dryRun&&callGeminiImpl===callGeminiFlashLite&&fetchPageImpl===fetchWikipediaParsePage)?createEngineCache():null)
+ const bufferCache=new Map()
 
  // Idempotent crash recovery: reconcile any queue item already committed to the catalog (normal production mode only)
  let queueDirty=false
@@ -3674,6 +4071,11 @@ export async function runPublishWikiBatch({
   :[]
  const explicitTitleSet=new Set(explicitTitles.map(t=>t.toLowerCase()))
  const explicitPageIdSet=new Set(explicitPageIds)
+ const resolvedPoolFile=preparedPoolFile!==undefined
+  ?preparedPoolFile
+  :((!dryRun&&!effectiveRegenerateExisting&&!explicitTitles.length&&!explicitPageIds.length&&fetchPageImpl===fetchWikipediaParsePage&&collectPhotosImpl===null)
+   ?path.join(resolvedRoot,'data','engine-cache','prepared_pool.json')
+   :null)
 
  const initialOutdatedStories=selectOutdatedWikiStories(sourceCatalog.stories,{includeOldV3})
  const initialOutdatedCount=initialOutdatedStories.length
@@ -3705,7 +4107,30 @@ export async function runPublishWikiBatch({
    .filter(item=>Number.isSafeInteger(item?.pageId)&&explicitPageIdSet.has(item.pageId)&&!targetUsedPageIds.has(item.pageId))
    .map(item=>({...item,_explicit:true}))
  }else{
-  schedule=buildRoundRobinOrder(queue.items,{byTopic,usedPageIds,includeSkippedQuality:retrySkippedQuality})
+  schedule=buildRoundRobinOrder(queue.items,{byTopic,usedPageIds,usedSourceKeys,includeSkippedQuality:retrySkippedQuality})
+ }
+
+ let preparedPool=null
+ if(resolvedPoolFile){
+  preparedPool=await loadPreparedPool(resolvedPoolFile)
+  const readyPackets=(preparedPool.items||[]).filter(pkt=>{
+   if(!pkt?.key||usedSourceKeys.has(pkt.key))return false
+   const photos=(pkt.verifiedPhotos||[]).filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
+   return photos.length>=effectiveMinPhotos
+  })
+  if(readyPackets.length){
+   const prepKeys=new Set(readyPackets.map(p=>p.key))
+   const prepItems=readyPackets.map(pkt=>({
+    ...pkt.item,
+    _preparedPacket:pkt,
+    _poolKey:pkt.key
+   }))
+   const remainingSchedule=schedule.filter(it=>{
+    const k=canonicalStoryKey({sourcePageId:it.pageId,sourceOrigin:it.sourceOrigin,sourceId:it.sourceId,sourceUrl:it.sourceUrl})
+    return !k||!prepKeys.has(k)
+   })
+   schedule=[...prepItems,...remainingSchedule]
+  }
  }
 
  const modelChain=resolveGeminiModelChain({model,fallbackModels})
@@ -3717,8 +4142,11 @@ export async function runPublishWikiBatch({
   ?schedule.length
   :Math.min(schedule.length,configuredScanCap)
 
- const effectiveConcurrency=Math.max(1,Math.min(8,Math.floor(Number(concurrency)||1)))
- console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, concurrency=${effectiveConcurrency}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
+ const resolvedConcurrencyRaw=String(concurrency||'1').trim().toLowerCase()==='auto'
+  ?Math.min(3,Math.max(1,routerSummary.total||resolvedKeys.length||1))
+  :Number(concurrency)
+ const effectiveConcurrency=Math.max(1,Math.min(8,Math.floor(resolvedConcurrencyRaw||1)))
+ console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}, editorialMode=${editorialMode}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, concurrency=${effectiveConcurrency}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
 
  const generatedStories=[]
  const publishedItems=[]
@@ -3726,6 +4154,14 @@ export async function runPublishWikiBatch({
  const skippedNoLeadImage=[]
  const skippedQuality=[]
  let totalGeminiCalls=0
+ let sourceRequests=0
+ let preparedPoolHits=0
+ let editorialCacheHits=0
+ let singlePassUsed=0
+ let threeStepFallback=0
+ let zeroSuccessStreak=0
+ let streakStopped=false
+ const consumedPoolKeys=new Set()
  const reportStories=[]
  const transientErrors=[]
  const qualityErrorHistogram={}
@@ -3890,12 +4326,40 @@ export async function runPublishWikiBatch({
   const prevQueueStatus=item.status
   try{
    console.log(`[batch] (${generatedStories.length+1}/${targetPublished}) Checking [${item.topic}] "${item.title}"...`)
-   const source=await fetchPageImpl(item.title,{fetchImpl,spacingMs:250})
+   let source=null
+   let trimmed=null
+   let verifiedPhotos=[]
+   let mediaCheck={photos:[],rejected:[]}
+   let visionRejected=[]
+   let candidateUsedImages=item._explicit?new Set():usedImages
 
-   if(!item._explicit&&!item._regenerate&&usedPageIds.has(source.pageId)){
+   if(item._preparedPacket){
+    preparedPoolHits++
+    consumedPoolKeys.add(item._poolKey)
+    source=item._preparedPacket.source
+    trimmed=item._preparedPacket.trimmed
+    verifiedPhotos=(item._preparedPacket.verifiedPhotos||[])
+     .filter(p=>p?.url&&!candidateUsedImages.has(p.url)&&!candidateUsedImages.has(p?.provenance?.imagePageUrl))
+     .map((p,i)=>({...p,imageId:`IMG_${i}`}))
+   }else{
+    sourceRequests++
+    const isOpenItem=Boolean(item?.sourceOrigin&&item.sourceOrigin!=='wikipedia')
+    source=isOpenItem
+     ?await fetchOpenSourceArticle(item,{fetchImpl})
+     :await fetchPageImpl(item.title,{fetchImpl,spacingMs:250})
+   }
+
+   const itemCanonicalKey=canonicalStoryKey({
+    sourcePageId:source.pageId,
+    sourceOrigin:source.sourceOrigin,
+    sourceId:source.sourceId,
+    sourceUrl:source.sourceUrl
+   })
+
+   if(!item._explicit&&!item._regenerate&&((Number.isSafeInteger(source.pageId)&&usedPageIds.has(source.pageId))||(itemCanonicalKey&&usedSourceKeys.has(itemCanonicalKey)))){
     await withCommitLock(async()=>{
      item.status='published'
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      queueDirty=true
      await checkpointQueue()
     })
@@ -3903,33 +4367,49 @@ export async function runPublishWikiBatch({
    }
 
    // Exclude existing story's own images during opt-in regeneration so it can reuse its own verified Wikipedia images
-   let candidateUsedImages=item._explicit?new Set():usedImages
    if(item._regenerate&&item._existingStory){
     const ownImages=new Set(item._existingStory.pages.flatMap(p=>[p.image,p.imageProvenance?.imagePageUrl]).filter(Boolean))
     candidateUsedImages=new Set([...usedImages].filter(u=>!ownImages.has(u)))
    }
 
-   // Cover / Three-Tier Photo Gate + Mathematical Pixel Diagram Filter (deterministic before Gemini vision)
-   const mediaCheck=await resolvedCollectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
-   let verifiedPhotos=mediaCheck.photos||[]
-   if(effectiveLoreCardsV2&&!dryRun&&fetchImpl===fetch&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
-    const decoder=await getPixelDecoder()
-    const pxKept=[]
-    for(const ph of verifiedPhotos){
-     const px=await inspectImageUrlPixels(ph.url,{fetchImpl,browserDecoder:decoder})
-     if(px.ok)pxKept.push(ph)
-     else console.log(`[batch]   -> Pixel diagram gate rejected ${ph.fileTitle}: ${px.reason}`)
+   if(!item._preparedPacket){
+    // Cover / Three-Tier Photo Gate + Mathematical Pixel Diagram Filter (deterministic before Gemini vision)
+    sourceRequests++
+    mediaCheck=await resolvedCollectPhotosImpl(source,{
+     usedImages:candidateUsedImages,
+     fetchImpl,
+     spacingMs:250,
+     ...(effectiveLoreCardsV2?{minPhotos:effectiveMinPhotos,targetPhotos:effectiveMinPhotos+2,cache:activeCache}:{})
+    })
+    verifiedPhotos=mediaCheck.photos||[]
+    if(effectiveLoreCardsV2&&!dryRun&&fetchImpl===fetch&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
+     const decoder=await getPixelDecoder()
+     const pxKept=[]
+     for(const ph of verifiedPhotos){
+      const pxCached=activeCache?.get?.('media',`px:${ph.url}`)
+      let px=pxCached
+      if(!px){
+       px=await inspectImageUrlPixels(ph.url,{fetchImpl,browserDecoder:decoder,bufferCache})
+       if(px&&px.reason!=='pixel:skipped-no-decoder'){
+        activeCache?.set?.('media',`px:${ph.url}`,{ok:px.ok,reason:px.reason})
+       }
+      }
+      if(px.ok)pxKept.push(ph)
+      else console.log(`[batch]   -> Pixel diagram gate rejected ${ph.fileTitle}: ${px.reason}`)
+     }
+     verifiedPhotos=pxKept.map((p,i)=>({...p,imageId:`IMG_${i}`}))
     }
-    verifiedPhotos=pxKept.map((p,i)=>({...p,imageId:`IMG_${i}`}))
    }
-   let visionRejected=[]
-   if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=LORE_CARDS_PAGE_BOUNDS.min){
+
+   if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=effectiveMinPhotos){
     const visionRes=await filterPhotosWithVision(verifiedPhotos,{
      source,
      topic:item.topic,
      fetchImpl,
+     cache:activeCache,
+     bufferCache,
      callVision:async(prompt,schema,extraParts)=>{
-      const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState})
+      const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
       consecutiveInfraFailures=0
       return res.draft
      }
@@ -3957,12 +4437,12 @@ export async function runPublishWikiBatch({
     ?Boolean(mediaCheck.hasCoverPhoto)
     :(leadPhotos.length>0||Boolean(mainSubjectFallbackPhoto))
 
-   if(effectiveLoreCardsV2&&verifiedPhotos.length<LORE_CARDS_PAGE_BOUNDS.min){
+   if(effectiveLoreCardsV2&&verifiedPhotos.length<effectiveMinPhotos){
     const skipReason=visionRejected.length?'vision_filtered_under_5':'insufficient_photos'
-    console.log(`[batch]   -> SKIPPED_INSUFFICIENT_PHOTOS (${skipReason}; need >= ${LORE_CARDS_PAGE_BOUNDS.min} relevant open-license photos; got ${verifiedPhotos.length} [tier1=${mediaCheck.tier1Count??verifiedPhotos.length}, tier2=${mediaCheck.tier2Count??0}], rejected=${(mediaCheck.rejected||[]).length+visionRejected.length}).`)
+    console.log(`[batch]   -> SKIPPED_INSUFFICIENT_PHOTOS (${skipReason}; need >= ${effectiveMinPhotos} relevant open-license photos; got ${verifiedPhotos.length} [tier1=${mediaCheck.tier1Count??verifiedPhotos.length}, tier2=${mediaCheck.tier2Count??0}], rejected=${(mediaCheck.rejected||[]).length+visionRejected.length}).`)
     if(!item._regenerate){
      item.status='skipped_no_lead_image'
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      item.checkedAt=new Date().toISOString()
      queueDirty=true
      await withCommitLock(checkpointQueue)
@@ -3976,7 +4456,7 @@ export async function runPublishWikiBatch({
     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (0 valid commercial-safe lead or main-subject cover photos; bodyPhotos=${verifiedPhotos.length}, rejected=${(mediaCheck.rejected||[]).length}).`)
     if(!item._regenerate){
      item.status='skipped_no_lead_image'
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      item.checkedAt=new Date().toISOString()
      queueDirty=true
      await withCommitLock(checkpointQueue)
@@ -3986,7 +4466,7 @@ export async function runPublishWikiBatch({
     return
    }
 
-   const trimmed=trimWikipediaEvidence(source,{targetMinWords:1200,targetMaxWords:1500})
+   if(!trimmed)trimmed=trimWikipediaEvidence(source,{targetMinWords:1200,targetMaxWords:1500})
 
    let normalizedDraft
    let quality
@@ -3996,29 +4476,82 @@ export async function runPublishWikiBatch({
    const generationModelsUsed=new Set()
    let usedModel=dryRun?'dry-run':(keyState.preferredModel||modelChain[0])
    let articleGeminiCalls=0
-   if(dryRun){
+   const sourceVersionToken=source.sourceRevisionId||source.sourceContentHash||''
+   const editorialCacheKey=itemCanonicalKey?sha256(`${itemCanonicalKey}|${sourceVersionToken}|${EDITORIAL_PROMPT_VERSION}|${effectiveMinPhotos}`):''
+   const cachedEditorial=(!dryRun&&!item._regenerate&&activeCache&&editorialCacheKey)?activeCache.get('editorial',editorialCacheKey):null
+   let usedEditorialCache=false
+   if(cachedEditorial?.normalizedDraft){
+    const cachedQuality=validateArticleQuality(cachedEditorial.normalizedDraft,source.sourceTitle,{
+     source,
+     evidence:trimmed.evidence,
+     loreCardsV2:effectiveLoreCardsV2,
+     enforceC1C2Ceiling:true,
+     enforceAbsoluteCEFR:true,
+     enforceGlossaryTier1:true
+    })
+    const cachedImgs=(cachedEditorial.normalizedDraft.variants?.['B1-B2']?.pages||[]).map(p=>p.image||p.imageId).filter(Boolean)
+    const imgsValid=cachedImgs.every(tok=>{
+     const ph=verifiedPhotos.find(v=>v.imageId===tok||v.url===tok)
+     return Boolean(ph&&!candidateUsedImages.has(ph.url)&&!candidateUsedImages.has(ph?.provenance?.imagePageUrl))
+    })
+    if(cachedQuality.ok&&imgsValid){
+     normalizedDraft=cachedEditorial.normalizedDraft
+     quality=cachedQuality
+     usedModel=cachedEditorial.modelsUsed?.[0]||usedModel
+     editorialCacheHits++
+     usedEditorialCache=true
+     console.log(`[batch]   -> Editorial cache HIT (${editorialCacheKey.slice(0,10)}): 0 AI calls.`)
+    }
+   }
+
+   if(usedEditorialCache){
+    // Cache hit satisfied draft & quality without calling LLM
+   }else if(dryRun){
     normalizedDraft=normalizeDraftForCatalog(makeDryRunDraft(source,trimmed.evidence,verifiedPhotos),{source,evidence:trimmed.evidence,verifiedPhotos})
     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
    }else if(effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
-    const threeStep=await generateLoreCardsV2ThreeStep({
-     source,
-     topic:item.topic,
-     evidence:trimmed.evidence,
-     verifiedPhotos,
-     usedImages:candidateUsedImages,
-     invokeGemini:invokeGeminiWithDelay,
-     minRetryBudgetMs,
-     maxRepairsPerLevel:3
-    })
+    const canSinglePass=editorialMode==='single-pass'||(editorialMode==='auto'&&(!useMultiProviderRouter||llmRouter.hasHighOutputRoute()))
+    let stepOutcome=null
+    if(canSinglePass){
+     singlePassUsed++
+     stepOutcome=await generateLoreCardsV2SinglePass({
+      source,
+      topic:item.topic,
+      evidence:trimmed.evidence,
+      verifiedPhotos,
+      usedImages:candidateUsedImages,
+      invokeGemini:invokeGeminiWithDelay,
+      minRetryBudgetMs,
+      maxRepairsPerLevel:2,
+      minCards:effectiveMinPhotos,
+      cache:activeCache
+     })
+     articleGeminiCalls+=stepOutcome.geminiCalls||0
+    }
+    if(!stepOutcome||(stepOutcome.incompleteStructure&&editorialMode==='auto')){
+     threeStepFallback++
+     const threeStep=await generateLoreCardsV2ThreeStep({
+      source,
+      topic:item.topic,
+      evidence:trimmed.evidence,
+      verifiedPhotos,
+      usedImages:candidateUsedImages,
+      invokeGemini:invokeGeminiWithDelay,
+      minRetryBudgetMs,
+      maxRepairsPerLevel:2,
+      cache:activeCache
+     })
+     articleGeminiCalls+=threeStep.geminiCalls||0
+     stepOutcome={...threeStep,geminiCalls:articleGeminiCalls}
+    }
     consecutiveInfraFailures=0
-    articleGeminiCalls=threeStep.geminiCalls||0
-    for(const m of threeStep.modelsUsed||[])generationModelsUsed.add(m)
-    usedModel=(threeStep.modelsUsed||[])[0]||usedModel
-    if(threeStep.photoFailure){
-     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (${threeStep.photoFailure}).`)
+    for(const m of stepOutcome.modelsUsed||[])generationModelsUsed.add(m)
+    usedModel=(stepOutcome.modelsUsed||[])[0]||usedModel
+    if(stepOutcome.photoFailure){
+     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (${stepOutcome.photoFailure}).`)
      if(!item._regenerate){
       item.status='skipped_no_lead_image'
-      item.pageId=source.pageId
+      if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
       item.checkedAt=new Date().toISOString()
       queueDirty=true
       await withCommitLock(checkpointQueue)
@@ -4027,10 +4560,13 @@ export async function runPublishWikiBatch({
      skippedNoImage.push(item.title)
      return
     }
-    normalizedDraft=threeStep.normalizedDraft
-    quality=threeStep.quality
+    normalizedDraft=stepOutcome.normalizedDraft
+    quality=stepOutcome.quality
     totalGeminiCalls+=articleGeminiCalls
-    console.log(`[batch]   -> 3-step LoreCardsV2: calls=${articleGeminiCalls}, ok=${quality.ok}${quality.ok?'':', errors='+quality.errors.slice(0,3).join(' | ')}`)
+    if(quality?.ok&&activeCache&&editorialCacheKey&&!item._regenerate){
+     activeCache.set('editorial',editorialCacheKey,{normalizedDraft,modelsUsed:[...generationModelsUsed]})
+    }
+    console.log(`[batch]   -> ${canSinglePass&&!threeStepFallback?'Single-Pass':'3-step'} LoreCardsV2: calls=${articleGeminiCalls}, ok=${quality.ok}${quality.ok?'':', errors='+quality.errors.slice(0,3).join(' | ')}`)
    }else{
     const prompt=buildBatchPrompt(source,item.topic,trimmed.evidence,verifiedPhotos,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,pageContract:effectivePageContract,loreCardsV2:effectiveLoreCardsV2})
     const firstRes=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema:effectivePageContract?CONTRACT_STORY_SCHEMA:effectiveEditorialRhythm?ADAPTIVE_STORY_SCHEMA:BATCH_STORY_SCHEMA})
@@ -4166,7 +4702,7 @@ export async function runPublishWikiBatch({
     })
     if(!item._regenerate){
      item.status='skipped_quality'
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      item.qualityErrors=quality.errors.slice(0,5)
      item.checkedAt=new Date().toISOString()
      queueDirty=true
@@ -4191,6 +4727,8 @@ export async function runPublishWikiBatch({
      }
     }
     skippedQuality.push(item.title)
+    zeroSuccessStreak++
+    if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
     return
    }
 
@@ -4358,9 +4896,9 @@ export async function runPublishWikiBatch({
      stopDispatch=true
      return
     }
-    if(!item._explicit&&!item._regenerate&&usedPageIds.has(source.pageId)){
+    if(!item._explicit&&!item._regenerate&&((Number.isSafeInteger(source.pageId)&&usedPageIds.has(source.pageId))||(itemCanonicalKey&&usedSourceKeys.has(itemCanonicalKey)))){
      item.status='published'
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      queueDirty=true
      await checkpointQueue()
      return
@@ -4391,19 +4929,22 @@ export async function runPublishWikiBatch({
 
     // Track used IDs/images across this batch
     if(!item._explicit){
-     usedPageIds.add(source.pageId)
+     if(Number.isSafeInteger(source.pageId))usedPageIds.add(source.pageId)
+     if(itemCanonicalKey)usedSourceKeys.add(itemCanonicalKey)
      for(const p of assigned.photos){
       usedImages.add(p.url)
       usedImages.add(p.provenance.imagePageUrl)
      }
     }
 
+    zeroSuccessStreak=0
     generatedStories.push(story)
     publishedItems.push(item)
     reportStories.push({
      title:story.title,
      category:story.category,
      sourcePageId:story.sourcePageId,
+     ...(isOpenSourceStory(story)?{sourceOrigin:story.sourceOrigin,sourceId:story.sourceId}:{}),
      ok:true,
      geminiCalls:articleGeminiCalls,
      cefrOk:Boolean(quality?.absGate?.ok),
@@ -4412,7 +4953,7 @@ export async function runPublishWikiBatch({
      glossary:story.glossary||{}
     })
     if(!item._regenerate){
-     item.pageId=source.pageId
+     if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
      item.sourceUrl=source.sourceUrl
      item.status='published'
      item.publishedAt=story.publishedAt
@@ -4449,6 +4990,8 @@ export async function runPublishWikiBatch({
    }
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
+   zeroSuccessStreak++
+   if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
 
    const isInfraErr=isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err)||err?.kind==='mixed_failover_failure'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported)
    if(isInfraErr){
@@ -4508,6 +5051,11 @@ export async function runPublishWikiBatch({
   await Promise.all(Array.from({length:workerCount},()=>workerLoop()))
  }finally{
   if(pixelDecoder)await pixelDecoder.close().catch(()=>{})
+  if(activeCache)activeCache.flush()
+  if(preparedPool&&consumedPoolKeys.size&&resolvedPoolFile){
+   preparedPool.items=(preparedPool.items||[]).filter(pkt=>!consumedPoolKeys.has(pkt?.key))
+   await savePreparedPool(resolvedPoolFile,preparedPool).catch(()=>{})
+  }
  }
 
  if(canMutateQueue&&queueDirty){
@@ -4524,9 +5072,12 @@ export async function runPublishWikiBatch({
  }
 
  const routerStats=llmRouter.getStats()
+ const tokenStats=routerStats.tokens||{inputTokens:0,outputTokens:0,totalTokens:0,byRole:{}}
+ const cacheStats=activeCache?activeCache.getStats():{}
+ const avgTokensPerPublished=generatedStories.length?Math.round(tokenStats.totalTokens/generatedStories.length):0
  if(!dryRun){
   const fmtStats=(p)=>{const s=routerStats.providers[p];return `${p}=${s.success}/${s.calls} (429=${s.errors429??s.rateLimit429}, 5xx=${s.errors5xx??0}, 4xx=${s.errors4xx??0}, other=${s.errorsOther??0})`}
-  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}.`)
+  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}, tokens=${tokenStats.totalTokens} (in=${tokenStats.inputTokens}, out=${tokenStats.outputTokens}, avg/pub=${avgTokensPerPublished}), poolHits=${preparedPoolHits}, cacheHits=${editorialCacheHits}.`)
   if(rewriteOutdated){
    console.log(`[batch] Rewrite summary (${isIsolatedPilot?`isolated -> ${writeRoot}`:'production'}): rewritten=${replacedInCatalog}, skipped_or_failed=${failedCount} (no_lead=${skippedNoLeadImage.length}, quality=${skippedQuality.length}, errors=${transientErrors.length}), remaining_outdated=${remainingOutdatedCount} (catalog total: ${catalogTotal}).`)
   }else{
@@ -4545,6 +5096,8 @@ export async function runPublishWikiBatch({
   stopReason='budget_exhausted'
  }else if(wikimediaStopped){
   stopReason='wikimedia_throttled'
+ }else if(streakStopped){
+  stopReason='safety_streak_limit'
  }else if(generatedStories.length>0){
   stopReason='completed'
  }else if(transientErrors.length>0){
@@ -4567,10 +5120,19 @@ export async function runPublishWikiBatch({
   const payload={
    generatedAt:new Date().toISOString(),
    mode:rewriteOutdated?'rewrite':'new',
+   editorialMode,
+   singlePassUsed,
+   threeStepFallback,
+   preparedPoolHits,
+   editorialCacheHits,
+   sourceRequests,
    stopReason,
    elapsedSeconds:elapsedSeconds(),
    totalGeminiCalls,
    avgGeminiCallsPerArticle,
+   avgTokensPerPublished,
+   tokenStats,
+   cacheStats,
    generatedCount:generatedStories.length,
    rewrittenCount:replacedInCatalog,
    failedCount,
@@ -4590,13 +5152,23 @@ export async function runPublishWikiBatch({
   skippedBySchedule:false,
   phase:schedulePlan.phase,
   schedulePlan,
+  editorialMode,
+  singlePassUsed,
+  threeStepFallback,
+  preparedPoolHits,
+  editorialCacheHits,
+  sourceRequests,
   stopReason,
   hasValidChanges,
   infrastructureFailed,
   budgetStopped,
   quotaStopped,
+  streakStopped,
   totalGeminiCalls,
   avgGeminiCallsPerArticle,
+  avgTokensPerPublished,
+  tokenStats,
+  cacheStats,
   generatedCount:generatedStories.length,
   addedToCatalog,
   regeneratedCount:replacedInCatalog,

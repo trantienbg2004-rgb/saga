@@ -48,6 +48,8 @@ const MAX_WAIT_RECOVERY_ROUNDS = 4
 const GROQ_ROLE_MAX_TOKENS = Object.freeze({
   blueprint: 1200,
   single_level: 1800,
+  single_pass: 2400,
+  page_patch: 1600,
   generate: 1800,
   glossary: 1200,
   cefr_review: 2200,
@@ -558,10 +560,27 @@ export function createLLMRouter({
     errors5xx: 0,
     errors4xx: 0,
     errorsOther: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
   })
   const stats = {
     gemini: makeStat(),
     groq: makeStat(),
+  }
+  const byRole = new Map()
+  const ensureRoleStat = role => {
+    const r = String(role || 'generate')
+    if (!byRole.has(r)) byRole.set(r, { calls: 0, success: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 })
+    return byRole.get(r)
+  }
+  const extractTokenUsage = (usage, fallbackInput, fallbackOutput = 0) => {
+    const inTok = Number(usage?.promptTokenCount ?? usage?.prompt_tokens ?? fallbackInput) || 0
+    const outBase = Number(usage?.candidatesTokenCount ?? usage?.completion_tokens ?? fallbackOutput) || 0
+    const thinkTok = Number(usage?.thoughtsTokenCount ?? 0) || 0
+    const outTok = outBase + thinkTok
+    const totTok = Number(usage?.totalTokenCount ?? usage?.total_tokens ?? (inTok + outTok)) || (inTok + outTok)
+    return { inTok, outTok, totTok }
   }
 
   const routeId = (p, m, k) => `${p}::${m}::${k}`
@@ -804,6 +823,7 @@ export function createLLMRouter({
 
         while (true) {
           try {
+            ensureRoleStat(role).calls++
             const out = await invokeSingleRoute(route, prompt, {
               role,
               schema,
@@ -816,9 +836,19 @@ export function createLLMRouter({
               extraParts,
             })
             stats[route.provider].success++
+            const rStat = ensureRoleStat(role)
+            rStat.success++
+            const estOut = Math.ceil(String(out?.rawText || '').length / 3.5)
+            const { inTok, outTok, totTok } = extractTokenUsage(out?.usage, estInputTokens, estOut)
+            stats[route.provider].inputTokens += inTok
+            stats[route.provider].outputTokens += outTok
+            stats[route.provider].totalTokens += totTok
+            rStat.inputTokens += inTok
+            rStat.outputTokens += outTok
+            rStat.totalTokens += totTok
             model503Streaks.delete(modelId(route.provider, route.model))
             if (route.provider === 'groq') {
-              const usedTokens = Number(out?.usage?.total_tokens || 0) || estTotalForGroq
+              const usedTokens = totTok || estTotalForGroq
               recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
             }
             return out
@@ -965,11 +995,39 @@ export function createLLMRouter({
     return buildCandidateRoutes().length > 0
   }
 
+  function hasHighOutputRoute() {
+    if (!keysByProvider.gemini.length) return false
+    const nowMs = nowFn()
+    for (const model of modelsByProvider.gemini) {
+      if (permanentlyDeadModels.has(modelId('gemini', model))) continue
+      for (const kObj of keysByProvider.gemini) {
+        if (permanentlyDeadKeys.has(keyId('gemini', kObj.label))) continue
+        const rId = routeId('gemini', model, kObj.label)
+        if (unavailableRoutes.has(rId)) continue
+        const cdUntil = routeCooldownUntil.get(rId) || 0
+        if (cdUntil <= nowMs || (cdUntil - nowMs) <= MAX_WAIT_WHEN_ALL_COOLING_MS) return true
+      }
+    }
+    return false
+  }
+
   function getProviderSummary() {
     return {
       gemini: keysByProvider.gemini.length,
       groq: keysByProvider.groq.length,
       total: totalKeys,
+    }
+  }
+
+  function getTokenStats() {
+    const inputTokens = stats.gemini.inputTokens + stats.groq.inputTokens
+    const outputTokens = stats.gemini.outputTokens + stats.groq.outputTokens
+    const totalTokens = stats.gemini.totalTokens + stats.groq.totalTokens
+    return {
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      byRole: Object.fromEntries(byRole.entries()),
     }
   }
 
@@ -985,13 +1043,16 @@ export function createLLMRouter({
       totalCalls,
       totalSuccess,
       keyCounts: getProviderSummary(),
+      tokens: getTokenStats(),
     }
   }
 
   return {
     invoke,
     hasUsableRoute,
+    hasHighOutputRoute,
     getProviderSummary,
+    getTokenStats,
     getStats,
     keysByProvider: {
       gemini: keysByProvider.gemini.map(k => ({ label: k.label })),

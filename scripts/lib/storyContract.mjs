@@ -57,7 +57,7 @@ export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
 })
 
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
-const VALID_ORIGINS=new Set(['wikipedia-embedded','wikimedia-commons','openverse'])
+const VALID_ORIGINS=new Set(['wikipedia-embedded','wikimedia-commons','openverse','nasa-public-domain','noaa-public-domain','usgs-public-domain'])
 const nonempty=v=>typeof v==='string'&&v.trim().length>0
 export const countWords=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
 
@@ -67,6 +67,18 @@ export function isApprovedPhotoOrigin(imageUrl,provenance){
  if(origin&&!VALID_ORIGINS.has(origin))return false
  if(origin==='openverse'){
   return /^https:\/\//i.test(provenance?.imagePageUrl||'')
+ }
+ if(origin==='nasa-public-domain'){
+  return /^https:\/\/(?:science\.nasa\.gov|eoimages\.gsfc\.nasa\.gov|images-assets\.nasa\.gov|assets\.science\.nasa\.gov)\//i.test(imageUrl)&&
+   /^https:\/\/(?:[a-z0-9-]+\.)?nasa\.gov\//i.test(provenance?.imagePageUrl||'')
+ }
+ if(origin==='noaa-public-domain'){
+  return /^https:\/\/(?:[a-z0-9-]+\.)?(?:noaa\.gov|climate\.gov)\//i.test(imageUrl)&&
+   /^https:\/\/(?:[a-z0-9-]+\.)?(?:noaa\.gov|climate\.gov)\//i.test(provenance?.imagePageUrl||'')
+ }
+ if(origin==='usgs-public-domain'){
+  return /^https:\/\/(?:(?:[a-z0-9-]+\.)?usgs\.gov|d9-wret\.s3\.us-west-2\.amazonaws\.com)\//i.test(imageUrl)&&
+   /^https:\/\/(?:[a-z0-9-]+\.)?usgs\.gov\//i.test(provenance?.imagePageUrl||'')
  }
  return /^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(imageUrl)&&
   /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(provenance?.imagePageUrl||'')
