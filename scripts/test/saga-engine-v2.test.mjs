@@ -54,6 +54,7 @@ import {
   readerWordBudgetGuidance,
   selectLocalPatchChoices,
   nearLexicalPatchTargets,
+  planResidualPageChoices,
   generateLoreCardsV2SinglePass,
   identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
@@ -931,4 +932,19 @@ test('18. Narrow C-level lexical near miss targets only two pages', () => {
   assert.equal(targets.usePatch,true)
   assert.equal(targets.failingPageIndexes.length,2)
   assert.equal(targets.fixHeadline,false)
+})
+
+
+test('19. Final residual repair can choose either extreme of a parity mismatch and refuses broad errors', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Keep This Title',pages:makeSamplePages(level)}]))
+  const plan=planResidualPageChoices(variants,[
+    'Cross-level length parity gap on page 4: 22 chars (228/230/208); must be <= 20 chars',
+    'B1-B2 page 3: caption too long (11 words, 54 chars; aim 5-8 words, max 64 chars)'
+  ],null,'River Valley')
+  assert.ok(plan)
+  assert.deepEqual(plan.targetsByLevel['A1-A2'].failingPageIndexes,[3])
+  assert.deepEqual(plan.targetsByLevel['C1-C2'].failingPageIndexes,[3])
+  assert.deepEqual(plan.targetsByLevel['B1-B2'].failingPageIndexes,[3,2])
+  assert.equal(planResidualPageChoices(variants,['B1-B2 c1PlusTypesPct 27.5% > max 8%'],null),null)
+  assert.equal(planResidualPageChoices(variants,['B1-B2: selected core facts lack page citations: F1'],null),null)
 })

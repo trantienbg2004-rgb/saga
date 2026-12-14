@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-local-choice-4'
+export const EDITORIAL_PROMPT_VERSION='v3-residual-choice-5'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -2010,6 +2010,54 @@ export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle
  return {usePatch:true,fixHeadline:base.fixHeadline,failingPageIndexes:[...new Set([...base.failingPageIndexes,...ranked.slice(0,2).map(row=>row.i)])].sort((a,b)=>a-b)}
 }
 
+
+// Only spend a last request on a genuinely close draft. For a parity mismatch,
+// allow all three versions of that ONE page to propose a minimal correction:
+// the local gate search can retain two originals and choose the third, or choose
+// a small adjustment on the other extreme instead. Never retry a bad article
+// wholesale or use this path to weaken a factual, CEFR, or photo gate.
+export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
+ if(!Array.isArray(errors)||!errors.length||errors.length>5)return null
+ const targetsByLevel={},errorsByLevel={}
+ const add=(level,idx,error,headline=false)=>{
+  const t=targetsByLevel[level]||(targetsByLevel[level]={usePatch:true,fixHeadline:false,failingPageIndexes:[]})
+  const es=errorsByLevel[level]||(errorsByLevel[level]=[])
+  if(!es.includes(error))es.push(error)
+  if(headline)t.fixHeadline=true
+  if(Number.isInteger(idx)&&idx>=0&&idx<(variants[level]?.pages||[]).length&&!t.failingPageIndexes.includes(idx))t.failingPageIndexes.push(idx)
+ }
+ for(const issue of errors){
+  const e=String(issue)
+  const parity=e.match(/^Cross-level length parity gap on page (\d+): (\d+) chars/)
+  if(parity){
+   if(Number(parity[2])>42)return null
+   for(const level of LEVELS)add(level,Number(parity[1])-1,e)
+   continue
+  }
+  const level=LEVELS.find(l=>e.startsWith(l))
+  if(!level)return null
+  const page=e.match(/\bpage\s+(\d+)\b/i)
+  if(page&&/body is \d+ characters|Reader contract (?:words|chars|caption-chars)|caption too long|caption is truncated|length parity repair/i.test(e)){
+   add(level,Number(page[1])-1,e)
+   continue
+  }
+  if(/headline must be|headline too long|headline Reader contract|headline duplicates/i.test(e)){
+   add(level,null,e,true)
+   continue
+  }
+  if(level==='C1-C2'&&/b2PlusTypesPct/i.test(e)){
+   const target=nearLexicalPatchTargets(level,variants[level],[e],absGate,sourceTitle)
+   if(!target)return null
+   for(const i of target.failingPageIndexes)add(level,i,e)
+   continue
+  }
+  return null
+ }
+ const total=Object.values(targetsByLevel).reduce((n,t)=>n+t.failingPageIndexes.length+Number(t.fixHeadline),0)
+ if(total<1||total>7)return null
+ return {targetsByLevel,errorsByLevel}
+}
+
 // Patch several failing levels in one structured call, with evidence sent only once.
 // Targets are enforced by the patch application, not merely by the model prompt.
 export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,variants,targetsByLevel,errorsByLevel,blueprint={}){
@@ -3263,10 +3311,11 @@ const DANGLING_CAPTION_END_RE=/\b(?:a|an|the|of|in|on|at|to|for|by|with|from|int
 
 export function clampCaptionToLimit(rawCaption,maxChars=CAPTION_MAX_CHARS){
  const text=String(rawCaption||'').replace(/\s+/g,' ').trim()
- if(!text||text.length<=maxChars)return text
- // Only extract a complete clause/phrase if one fits <= maxChars; never mechanically slice mid-phrase.
- const complete=formatCompleteCaption(text,{maxChars,maxWords:10})
- if(complete&&complete.length<=maxChars&&!isTruncatedCaptionPhrase(complete))return complete
+ if(!text||(text.length<=maxChars&&wordCount(text)<=CAPTION_LIMITS.maxWords))return text
+ // The same complete-phrase formatting used at final photo assignment also
+ // handles the word ceiling before editorial repair; never cut through a word.
+ const complete=formatCompleteCaption(text,{maxChars,maxWords:CAPTION_LIMITS.maxWords})
+ if(complete&&complete.length<=maxChars&&wordCount(complete)<=CAPTION_LIMITS.maxWords&&!isTruncatedCaptionPhrase(complete))return complete
  return text
 }
 
@@ -3849,6 +3898,32 @@ async function repairAndHydrateLoreCardsDraft({
    }
   }
   if(!await retainImprovement(prev)&&attemptsByLevel[level]>=2)stalled.add(level)
+ }
+
+ // A bounded final micro-repair is justified only for residual local defects.
+ // Unlike a normal rewrite, ask for several small alternatives and keep the
+ // untouched pages as candidates. It can save an otherwise complete draft
+ // and avoids another full generation request.
+ if(preferCombinedPatch&&maxRepairsPerLevel>0&&textErrors(quality).length){
+  const plan=planResidualPageChoices(normalizedDraft.variants,textErrors(quality),quality.absGate,source.sourceTitle)
+  if(plan){
+   const prev=snapshot()
+   const {targetsByLevel,errorsByLevel}=plan
+   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+   const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)+
+    '\nFINAL MICRO-REPAIR: the draft is nearly finished. Keep its facts, sentence meanings and appropriate CEFR. Correct only the listed issues. For every requested body provide the primary and TWO different small natural rewrites under alternatives. Keep all complete sentences. For parity, use the actual otherLevelChars in each row; aim for 220-230 characters while meeting the word budget. For caption-only errors leave text and citations unchanged; return a short accurate complete phrase of 5-8 words. Never add filler or facts. The local editor chooses the best subset; no full-level rewrites.'
+   console.log('[editorial] Final bounded residual repair: '+textErrors(quality).join(' | '))
+   geminiCalls++
+   try{
+    const res=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema,role:'multi_level_patch',maxOutputTokens:8192})
+    if(res?.model)modelsUsed.add(res.model)
+    choosePatches(res?.draft?.variants||{},targetsByLevel)
+    await retainImprovement(prev)
+   }catch(err){
+    if(err?.kind!=='invalid_response'&&!err?.noUsableRoute)throw err
+    restore(prev)
+   }
+  }
  }
 
  if(!hydration.ok&&textErrors(quality).length===0){
