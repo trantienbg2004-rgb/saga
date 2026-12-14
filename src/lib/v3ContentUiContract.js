@@ -400,8 +400,29 @@ export function computeAdaptiveReaderLayout({
     captionGap,
     mediaGap,
     bottomClearance,
+    photoFloor,
+    photoCeil: Math.max(photoFloor, photoCeil),
     photoMaxH,
     mediaMaxH,
     fitStatus,
   }
+}
+
+/**
+ * Computes the shared per-page photo height budget from the tallest non-image
+ * content height across all three CEFR levels (A/B/C) on the same page.
+ */
+export function computeSharedPagePhotoMaxH({ availHeight, maxNonImageHeight, layout } = {}) {
+  if (!layout || !(availHeight > 0) || !(maxNonImageHeight > 0)) {
+    return layout?.photoMaxH || 220
+  }
+  const overhead = (layout.padTop || 0)
+    + (layout.titleGap || 0)
+    + (layout.captionGap || 0)
+    + (layout.mediaGap || 0)
+    + (layout.bottomClearance || 16)
+  const raw = Math.floor(availHeight - maxNonImageHeight - overhead)
+  const floor = layout.photoFloor ?? layout.photoMaxH ?? 120
+  const ceil = Math.max(floor, layout.photoCeil ?? layout.photoMaxH ?? 420)
+  return Math.round(clampNum(raw, floor, ceil))
 }
