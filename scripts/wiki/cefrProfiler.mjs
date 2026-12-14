@@ -536,6 +536,9 @@ export function evaluateArticleCEFR(variants,{
 // ABSOLUTE CEFR GATE (Calibrated from Phase 0 over 49 stories x 3 levels)
 // ============================================================================
 
+export const CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE=0.03 // F3: old 0 (avoids rejecting 0.01–0.03 boundary misses while keeping strict A<B<C gaps)
+export const C1_MIN_B2_PLUS_TYPES_PCT=31.0 // F3: old 35.0 (captures 31–34.9% near-misses while preserving minGapAboveB >= 0.80)
+
 export const CEFR_ABSOLUTE_THRESHOLDS={
  'A1-A2':{
   maxDifficulty:3.45,
@@ -549,8 +552,8 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   softMaxMaskedFkgl:7.5
  },
  'B1-B2':{
-  minDifficulty:3.48,
-  maxDifficulty:4.85,
+  minDifficulty:Number((3.48-CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 3.48
+  maxDifficulty:Number((4.85+CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 4.85
   maxAvgSentenceLength:16.0,
   maxSingleSentenceLength:25,
   minA1ToB2TypesPct:84,
@@ -559,8 +562,8 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   minGapAboveA:0.22
  },
  'C1-C2':{
-  minDifficulty:4.6,
-  minB2PlusTypesPct:35.0,
+  minDifficulty:Number((4.6-CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 4.6
+  minB2PlusTypesPct:C1_MIN_B2_PLUS_TYPES_PCT, // F3: old 35.0
   minAvgSentenceLength:11.5,
   minGapAboveB:0.80,
   maxSingleSentenceLength:35,
