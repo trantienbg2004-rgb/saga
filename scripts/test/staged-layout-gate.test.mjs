@@ -122,7 +122,7 @@ test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate 
 
   // Now inject severe text overflow on C1-C2 page 1 -> real Chromium MUST reject on BOTH portrait (390x844) and 2-col landscape (844x390)
   const overflowing = structuredClone(valid)
-  overflowing.levelVariants['C1-C2'].pages[0].text = 'Overflowing sentence one. '.repeat(28)
+  overflowing.levelVariants['C1-C2'].pages[0].text = 'Overflowing sentence one. '.repeat(38)
   const failRes = await verifyStagedCandidateLayout({
     root: ROOT,
     candidates: [overflowing],
