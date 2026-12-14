@@ -142,14 +142,12 @@ export function replaceDeletedSenseMap(uid, nextMap = {}) {
   }
 }
 
+import { safeLocalStorage } from '../lib/safeStorage.js'
+
 let cachedClient = undefined
 
 function getStorage() {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null
-  } catch {
-    return null
-  }
+  return safeLocalStorage()
 }
 
 export function isCloudConfigured(env = import.meta.env) {

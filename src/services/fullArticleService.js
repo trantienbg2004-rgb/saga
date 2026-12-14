@@ -1,3 +1,5 @@
+import { safeSessionStorage } from '../lib/safeStorage.js'
+
 const MEMORY_CACHE = new Map()
 const IN_FLIGHT = new Map()
 const SESSION_PREFIX = 'saga_full_article_v2:'
@@ -257,9 +259,10 @@ function makeCacheKey({ sourceTitle, sourcePageId } = {}) {
 }
 
 function readSessionCache(cacheKey) {
-  if (!cacheKey || typeof sessionStorage === 'undefined') return null
+  const store = safeSessionStorage()
+  if (!cacheKey || !store) return null
   try {
-    const raw = sessionStorage.getItem(SESSION_PREFIX + cacheKey)
+    const raw = store.getItem(SESSION_PREFIX + cacheKey)
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (parsed && Array.isArray(parsed.sections) && parsed.sections.length > 0) {
@@ -272,9 +275,10 @@ function readSessionCache(cacheKey) {
 }
 
 function writeSessionCache(cacheKey, value) {
-  if (!cacheKey || typeof sessionStorage === 'undefined') return
+  const store = safeSessionStorage()
+  if (!cacheKey || !store) return
   try {
-    sessionStorage.setItem(SESSION_PREFIX + cacheKey, JSON.stringify(value))
+    store.setItem(SESSION_PREFIX + cacheKey, JSON.stringify(value))
   } catch {
     // Ignore storage unavailability or quota errors
   }
@@ -283,14 +287,15 @@ function writeSessionCache(cacheKey, value) {
 export function clearFullArticleCache() {
   MEMORY_CACHE.clear()
   IN_FLIGHT.clear()
-  if (typeof sessionStorage !== 'undefined') {
+  const store = safeSessionStorage()
+  if (store) {
     try {
       const keysToRemove = []
-      for (let i = 0; i < sessionStorage.length; i += 1) {
-        const key = sessionStorage.key(i)
+      for (let i = 0; i < store.length; i += 1) {
+        const key = store.key(i)
         if (key && key.startsWith(SESSION_PREFIX)) keysToRemove.push(key)
       }
-      keysToRemove.forEach(k => sessionStorage.removeItem(k))
+      keysToRemove.forEach(k => store.removeItem(k))
     } catch {
       // Ignore
     }

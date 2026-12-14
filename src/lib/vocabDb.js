@@ -1,3 +1,5 @@
+import { safeLocalStorage } from './safeStorage.js'
+
 // Scalable IndexedDB Vocabulary Store (saga_vocab_db v1) with automatic
 // legacy localStorage migration, Vietnamese diacritic-insensitive search,
 // multi-facet filtering/grouping, preferences, and JSON/Anki CSV backup.
@@ -679,7 +681,7 @@ function idbTx(db, storeName, mode, fn) {
 
 export function createVocabStore({
   indexedDBImpl = typeof indexedDB === 'undefined' ? null : indexedDB,
-  storage = typeof localStorage === 'undefined' ? null : localStorage,
+  storage = safeLocalStorage(),
   fallbackDefinition = () => '',
 } = {}) {
   let dbPromise = null

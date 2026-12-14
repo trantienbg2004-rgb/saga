@@ -1,3 +1,5 @@
+import { safeLocalStorage } from './safeStorage.js'
+
 // SAGA 2-Tier Static Dictionary Engine (Tier 1: 0ms build-time contextual glossary,
 // Tier 2: lemmatized fallback with 500-entry localStorage LRU cache).
 
@@ -492,7 +494,7 @@ export function mergeDictionarySenses(tier1Entry, tier2Result, { maxSenses = 4 }
  * Persistent LRU cache (default 500 entries) backed by localStorage with safe fallback.
  */
 export function createDictionaryCache({
-  storage = typeof localStorage === 'undefined' ? null : localStorage,
+  storage = safeLocalStorage(),
   maxEntries = DEFAULT_MAX_ENTRIES,
   key = DEFAULT_CACHE_KEY,
 } = {}) {

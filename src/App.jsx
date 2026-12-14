@@ -6,6 +6,7 @@ import './App.css'
 import './styles/soft-tabs.css'
 import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
+import { safeLocalStorage } from './lib/safeStorage.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
@@ -854,7 +855,7 @@ const offlineMeaning = word => {
 
 const initialWords = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem('dailyLoreWords') || '[]')
+    const saved = JSON.parse(safeLocalStorage()?.getItem('dailyLoreWords') || '[]')
     return migrateSavedWords(saved, offlineMeaning)
   } catch { return [] }
 }
@@ -895,7 +896,7 @@ function maskEmail(email) {
 function App() {
   const [tab, setTab] = useState('read')
   const [storyIndex, setStoryIndex] = useState(0)
-  const [readingLevel, setReadingLevel] = useState(() => loadNewsLevel(typeof localStorage === 'undefined' ? null : localStorage))
+  const [readingLevel, setReadingLevel] = useState(() => loadNewsLevel(safeLocalStorage()))
   const [indicatorLevel, setIndicatorLevel] = useState(readingLevel)
   const [levelPhase, setLevelPhase] = useState('idle')
   const levelTargetRef = useRef(readingLevel)
@@ -1033,7 +1034,7 @@ function App() {
   const [prefs, setPrefs] = useState(() => {
     let savedTheme = DEFAULT_PREFERENCES.readingTheme
     try {
-      const stored = localStorage.getItem('sagaReadingTheme')
+      const stored = safeLocalStorage()?.getItem('sagaReadingTheme')
       if (stored && ['paper', 'ft', 'sepia', 'night'].includes(stored)) savedTheme = stored
     } catch { /* private mode */ }
     return { ...DEFAULT_PREFERENCES, readingTheme: savedTheme }
@@ -1055,7 +1056,7 @@ function App() {
   const [cloudSyncStatus, setCloudSyncStatus] = useState('idle')
   const [cloudAuthError, setCloudAuthError] = useState('')
   const [cloudPromptDismissed, setCloudPromptDismissed] = useState(() => {
-    try { return localStorage.getItem('sagaCloudPromptDismissedV1') === '1' } catch { return false }
+    try { return safeLocalStorage()?.getItem('sagaCloudPromptDismissedV1') === '1' } catch { return false }
   })
   const applyingRemoteRef = useRef(false)
   const skipCloudPushWordsRef = useRef(null)
@@ -1215,7 +1216,7 @@ function App() {
     const prevPageIndex = page
     readingLevelRef.current = level
     setReadingLevel(level)
-    try { localStorage.setItem(NEWS_LEVEL_KEY, level) } catch { /* private mode */ }
+    try { safeLocalStorage()?.setItem(NEWS_LEVEL_KEY, level) } catch { /* private mode */ }
     const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture')
     let targetPages = null
     const nextStories = stories.map((item, idx) => {
@@ -1512,7 +1513,7 @@ function App() {
   // 58-image feed and pretending those 58 stories are infinite.
   // Newly published chunks are checked automatically while the app is open.
   const BUFFER_TARGET = QUEUE_TARGET
-  const recommendationProfileRef = useRef(loadRecommendationProfile(typeof localStorage === 'undefined' ? null : localStorage))
+  const recommendationProfileRef = useRef(loadRecommendationProfile(safeLocalStorage()))
   const poolsRef = useRef([])
   const cursorRef = useRef(0)
   const doneRef = useRef(false)
@@ -1692,8 +1693,8 @@ function App() {
     const id = storyId(story)
     if (seenRef.current.has(id)) return
     seenRef.current.add(id)
-    persistReadMarker(historyDbRef.current, id, seenRef.current, localStorage, seenAtRef.current)
-    recommendationProfileRef.current = rememberReading(recommendationProfileRef.current, story, localStorage)
+    persistReadMarker(historyDbRef.current, id, seenRef.current, safeLocalStorage(), seenAtRef.current)
+    recommendationProfileRef.current = rememberReading(recommendationProfileRef.current, story, safeLocalStorage())
     if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
       pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
         ...readingProgressRef.current,
@@ -1979,7 +1980,7 @@ function App() {
 
   const dismissCloudPrompt = () => {
     setCloudPromptDismissed(true)
-    try { localStorage.setItem('sagaCloudPromptDismissedV1', '1') } catch { /* private mode */ }
+    try { safeLocalStorage()?.setItem('sagaCloudPromptDismissedV1', '1') } catch { /* private mode */ }
   }
 
   const canMutateActiveOwner = () => {
@@ -2819,11 +2820,11 @@ function App() {
       vocabStoreRef.current?.savePreference(key, value).catch(() => {})
     }
     if (key === 'readingTheme') {
-      try { localStorage.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
+      try { safeLocalStorage()?.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
     }
     if (key === 'defaultLevel') {
       const band = value === 'A' ? 'A1-A2' : value === 'C' ? 'C1-C2' : 'B1-B2'
-      try { localStorage.setItem(NEWS_LEVEL_KEY, band) } catch { /* private mode */ }
+      try { safeLocalStorage()?.setItem(NEWS_LEVEL_KEY, band) } catch { /* private mode */ }
       if (band !== levelTargetRef.current) changeReadingLevel(band)
     }
   }

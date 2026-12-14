@@ -1,3 +1,4 @@
+import { safeLocalStorage } from './safeStorage.js'
 import {
   mergePreferences,
   mergeReadingProgress,
@@ -60,7 +61,7 @@ export function createCloudSessionCoordinator({
   isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   onStatus = () => {},
   flushTimeoutMs = 4000,
-  storage = typeof localStorage === 'undefined' ? null : localStorage,
+  storage = safeLocalStorage(),
 } = {}) {
   let epoch = 0
   let activeUid = null
