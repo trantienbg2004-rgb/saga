@@ -11,6 +11,7 @@ import { source as horizonSource } from '../discover/sources/horizon.mjs'
 import { allowedHost, canonicalUrl, compact, rssField, wordCount } from '../discover/clean.mjs'
 import { rightsDecision } from '../discover/rights.mjs'
 import { CONTRACT_PHOTO_BOUNDS, isApprovedPhotoOrigin } from '../lib/storyContract.mjs'
+import { isUnsafePhotoMetadata } from './batch-media.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
 
 const UA = 'SAGA-Wiki/0.1 (https://saga.id.vn; https://github.com/trantienbg2004-rgb/daily-lore-english)'
@@ -305,7 +306,7 @@ export function parseOpenSourceArticleHtml(html, {
       const figureText = compact($el.is('figure') ? $el.text() : $el.parent().text())
       const caption = compact($el.is('figure') ? $el.find('figcaption').first().text() : '') || compact($img.attr('alt'))
       const imgAuditBlob = `${caption} ${figureText}`
-      if (!caption || BLOCKED_IMG_NAME.test(`${src} ${caption}`)) return
+      if (!caption || BLOCKED_IMG_NAME.test(`${src} ${caption}`) || isUnsafePhotoMetadata(imgAuditBlob)) return
       if (THIRD_PARTY_RE.test(imgAuditBlob) || THIRD_PARTY_CREDIT_RE.test(imgAuditBlob) || MIXED_CREDIT_RE.test(imgAuditBlob)) return
       if (!sourceConfig.imageProofRe || !sourceConfig.imageProofRe.test(imgAuditBlob)) return
       const originalCredit = caption.slice(0, 220)

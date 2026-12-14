@@ -35,6 +35,17 @@ const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arm
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
 const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art|multi-wavelength|spectral plot|collage of)\b/i
 const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye|facial[\s_-]*scarring|child[\s_-]*with[\s_-]*smallpox|smallpox[\s_-]*patient|disease[\s_-]*lesions?|medical[\s_-]*procedure|smallpox[\s_-]*and[\s_-]*cowpox)\b/i
+const BLOCKED_VIOLENCE_GORE=/\b(?:dead[\s_-]*bod(?:y|ies)|human[\s_-]*corpses?|beheading|decapitation|public[\s_-]*execution|execution[\s_-]*of|lynching|mutilat(?:ed|ion)|dismember(?:ed|ment)|torture[\s_-]*victim|massacre[\s_-]*victims?|war[\s_-]*casualties|dead[\s_-]*soldiers?|bloody[\s_-]*body|graphic[\s_-]*violence|self[\s_-]*harm|suicide[\s_-]*victim)\b/i
+const BLOCKED_SEXUAL_EXPLICIT=/\b(?:pornograph(?:y|ic)|explicit[\s_-]*sexual|sexual[\s_-]*intercourse|human[\s_-]*genitalia|(?:male|female)[\s_-]*genitalia|genital[\s_-]*anatomy|erotic[\s_-]*photograph(?:y|s)?|nude[\s_-]*photograph(?:y|s)?|bdsm|fetishism|nudism|naturism|full[\s_-]*frontal[\s_-]*nudity|category:nudity)\b/i
+const CLASSICAL_ART_EXEMPT=/\b(?:painting|sculpture|statue|fresco|marble|bronze|museum|renaissance|classical[\s_-]*art|antiquity|oil[\s_-]*on[\s_-]*canvas|engraving|relief)\b/i
+
+export function isUnsafePhotoMetadata(text){
+ const s=String(text||'')
+ if(!s)return false
+ if(BLOCKED_VIOLENCE_GORE.test(s))return true
+ if(BLOCKED_SEXUAL_EXPLICIT.test(s)&&!CLASSICAL_ART_EXEMPT.test(s))return true
+ return false
+}
 const CAPTION_ABBR_RE=/\b(?:c|ca|Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|No|Fig)\.|(?<![\p{L}])[A-Z]\./gu
 function hasUnbalancedDelimiters(text){
  const s=String(text||'')
@@ -130,8 +141,11 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
  if(/^true$/i.test(nonFreeFlag))return {ok:false,reason:'non-free-flag',fileTitle}
  if(BLOCKED_META.test(`${license} ${usageTerms} ${restrictions} ${categories}`))return {ok:false,reason:'blocked-rights-terms',fileTitle}
  if(BLOCKED_GRAPHIC_DESC.test(`${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))return {ok:false,reason:'blocked-graphic-description',fileTitle}
- if(BLOCKED_CLINICAL_GRAPHIC.test(`${fileTitle.replace(/^File:/i,'').replace(/_/g,' ')} ${objectName} ${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))
+ const safetyBlob=`${fileTitle.replace(/^File:/i,'').replace(/_/g,' ')} ${objectName} ${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`
+ if(BLOCKED_CLINICAL_GRAPHIC.test(safetyBlob))
   return {ok:false,reason:'blocked-clinical-graphic',fileTitle}
+ if(isUnsafePhotoMetadata(safetyBlob))
+  return {ok:false,reason:'blocked-unsafe-content',fileTitle}
  if(mime==='image/png'&&/\b(?:map|chart|graph|diagram|logo|flag|icon|screenshot|interface)\b/i.test(`${fileTitle} ${description} ${categories}`))
   return {ok:false,reason:'blocked-png-graphic',fileTitle}
 
@@ -967,7 +981,7 @@ export const VISION_FILTER_SCHEMA={
      imageId:{type:'string'},
      keep:{type:'boolean'},
      score:{type:'integer'},
-     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality']},
+     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality','unsafe_content']},
      reason:{type:'string'}
     },
     required:['imageId','keep','score','rejectType']
@@ -1082,6 +1096,7 @@ export async function filterPhotosWithVision(photos,{
    '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
    '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
+   '- "unsafe_content": graphic real-world violence, blood/gore, corpses, executions, torture, self-harm, or real sexual/explicit nude photography (keep classical art paintings/sculptures and non-graphic historical photos).',
    'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
   ].filter(Boolean).join('\n')
 
@@ -1181,8 +1196,13 @@ export async function searchOpenverseRelevantPhotos(source,{
   const fileTitle=`File:Openverse_${String(row?.id||photos.length).replace(/[^a-z0-9_-]/gi,'')}.jpg`
   if(!/^https:\/\//i.test(url)||!/^https:\/\//i.test(landing)){rejected.push({fileTitle,reason:'openverse:invalid-url'});continue}
   if(existingUrls.has(url)||existingUrls.has(landing)){rejected.push({fileTitle,reason:'openverse:already-used'});continue}
-  if(BLOCKED_EXT.test(url)||BLOCKED_FILE_NAME.test(title)||BLOCKED_GRAPHIC_DESC.test(title)||BLOCKED_CLINICAL_GRAPHIC.test(title)){
+  const tagText=(Array.isArray(row?.tags)?row.tags.map(t=>t?.name||''):[]).join(' ')
+  const metaText=`${title} ${tagText}`.trim()
+  if(BLOCKED_EXT.test(url)||BLOCKED_FILE_NAME.test(title)||BLOCKED_GRAPHIC_DESC.test(title)||BLOCKED_CLINICAL_GRAPHIC.test(metaText)){
    rejected.push({fileTitle,reason:'openverse:blocked-graphic'});continue
+  }
+  if(isUnsafePhotoMetadata(metaText)){
+   rejected.push({fileTitle,reason:'openverse:blocked-unsafe-content'});continue
   }
   if(width<MIN_PHOTO_WIDTH||height<MIN_PHOTO_HEIGHT){rejected.push({fileTitle,reason:`openverse:too-small:${width}x${height}`});continue}
   const ratio=width/height
@@ -1190,8 +1210,6 @@ export async function searchOpenverseRelevantPhotos(source,{
   const licName=lic==='cc0'?'CC0':lic==='pdm'?'Public Domain':/^by(?:-sa)?$/.test(lic)?`CC ${lic.toUpperCase()} ${ver||'4.0'}`:''
   const licUrl=canonicalLicenseUrl(licName,row?.license_url||'')
   if(!licName||!licUrl||!APPROVED_LICENSE_URL.test(licUrl)){rejected.push({fileTitle,reason:'openverse:unsupported-license'});continue}
-  const tagText=(Array.isArray(row?.tags)?row.tags.map(t=>t?.name||''):[]).join(' ')
-  const metaText=`${title} ${tagText}`.trim()
   const metaNorm=normalizePhrase(metaText)
   const metaTerms=normalizeTerms(metaText)
   const exact=metaNorm.includes(titlePhrase)

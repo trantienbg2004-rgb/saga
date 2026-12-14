@@ -5052,6 +5052,48 @@ export async function runPublishWikiBatch({
     if(visionRejected.length){
      console.log(`[batch]   -> Vision gatekeeper kept ${verifiedPhotos.length}, rejected ${visionRejected.length}: ${visionRejected.slice(0,4).map(r=>`${r.imageId||r.fileTitle}:${r.reason}`).join(', ')}`)
     }
+    // Single-pass replenishment if Vision dropped a viable article below minPhotos (avoids losing articles over 1-2 bad photos)
+    if(verifiedPhotos.length>0&&verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
+     const triedUrls=new Set([
+      ...candidateUsedImages,
+      ...(mediaCheck.photos||[]).slice(0,8).map(p=>p?.url).filter(Boolean),
+      ...(mediaCheck.photos||[]).slice(0,8).map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
+     ])
+     const surplus=(mediaCheck.photos||[]).slice(8).filter(p=>p?.url&&!triedUrls.has(p.url))
+     let extraCandidates=[...surplus]
+     if(verifiedPhotos.length+extraCandidates.length<effectiveMinPhotos){
+      const refill=await resolvedCollectPhotosImpl(source,{
+       usedImages:triedUrls,
+       fetchImpl,
+       spacingMs:250,
+       minPhotos:effectiveMinPhotos-verifiedPhotos.length,
+       targetPhotos:effectiveMinPhotos-verifiedPhotos.length+2,
+       cache:activeCache
+      })
+      for(const p of refill?.photos||[]){
+       if(p?.url&&!triedUrls.has(p.url)&&!extraCandidates.some(e=>e.url===p.url))extraCandidates.push(p)
+      }
+     }
+     if(verifiedPhotos.length+extraCandidates.length>=effectiveMinPhotos){
+      const refillVision=await filterPhotosWithVision(extraCandidates,{
+       source,
+       topic:item.topic,
+       fetchImpl,
+       cache:activeCache,
+       bufferCache,
+       callVision:async(prompt,schema,extraParts)=>{
+        const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
+        consecutiveInfraFailures=0
+        return res.draft
+       }
+      })
+      if(refillVision.photos?.length){
+       verifiedPhotos=[...verifiedPhotos,...refillVision.photos].map((p,idx)=>({...p,imageId:`IMG_${idx}`}))
+       console.log(`[batch]   -> Vision replenishment added ${refillVision.photos.length} clean photo(s) (total=${verifiedPhotos.length}).`)
+      }
+      if(refillVision.rejected?.length)visionRejected=[...visionRejected,...refillVision.rejected]
+     }
+    }
    }
    const leadPhotos=visionRejected.length
     ?verifiedPhotos.filter(p=>p.sectionIndex===0||p.isLeadImage)
