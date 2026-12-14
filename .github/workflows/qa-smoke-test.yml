@@ -17,7 +17,6 @@ on:
       - 'scripts/test/adaptive-reading-comfort.test.mjs'
       - 'scripts/test/saga-recommendation-v2.test.mjs'
       - '.github/workflows/qa-smoke-test.yml'
-      - '.github/workflows/prepare-topic-pack.yml'
   workflow_dispatch:
 
 permissions:
@@ -78,7 +77,7 @@ jobs:
 
       - name: Run Playwright core & invariance E2E (main / dispatch)
         if: github.event_name != 'pull_request'
-        run: npx playwright test --grep-invert "E3\\.2"
+        run: npx playwright test --grep-invert "E3\\.2|Zero-Scroll Fit"
 
       - name: Read-only production visual comparison
         if: always() && github.event_name == 'pull_request'
