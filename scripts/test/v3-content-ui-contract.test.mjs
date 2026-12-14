@@ -13,6 +13,7 @@ import {
   V3_VIEWPORT_TYPOGRAPHY,
   computeAdaptiveReaderChrome,
   computeAdaptiveReaderLayout,
+  computeSharedPagePhotoMaxH,
   countVisibleGraphemes,
   evaluateV3ContentUiContract,
 } from '../../src/lib/v3ContentUiContract.js'
@@ -171,4 +172,12 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
   const chromeLarge = computeAdaptiveReaderChrome({ width: 430, appHeight: 932, mode: 'portrait' })
   assert.ok(chromeLarge.navH >= chromeSmall.navH)
   assert.ok(chromeLarge.pagerH >= chromeSmall.pagerH)
+
+  const layout7Plus = computeAdaptiveReaderLayout({ width: 414, appHeight: 716, mode: 'portrait' })
+  const avail7Plus = 716 - layout7Plus.navH - (layout7Plus.topbarH + 6) - (layout7Plus.pagerH + 2) - 4
+  const shortPagePhotoH = computeSharedPagePhotoMaxH({ availHeight: avail7Plus, maxNonImageHeight: 220, layout: layout7Plus })
+  const densePagePhotoH = computeSharedPagePhotoMaxH({ availHeight: avail7Plus, maxNonImageHeight: 380, layout: layout7Plus })
+  assert.ok(shortPagePhotoH > layout7Plus.photoMaxH, `shorter page should expand photoMaxH (${shortPagePhotoH} > ${layout7Plus.photoMaxH})`)
+  assert.ok(shortPagePhotoH <= layout7Plus.photoCeil, `photoMaxH capped by photoCeil (${shortPagePhotoH} <= ${layout7Plus.photoCeil})`)
+  assert.equal(densePagePhotoH, layout7Plus.photoFloor, 'dense page respects photoFloor')
 })

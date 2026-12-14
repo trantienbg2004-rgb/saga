@@ -191,13 +191,13 @@
 
 /* ---- A4 & UI-4: FLUID MEDIA + PAPER-SEAMLESS STAGE (ZERO FRAMES/BORDERS/SHADOWS) + LOSSLESS CAPTION ---- */
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
-  --saga-photo-max-h: var(--saga-adaptive-photo-max-h, 260px);
+  --saga-photo-max-h: var(--saga-page-photo-max-h, var(--saga-adaptive-photo-max-h, 260px));
   flex: 0 0 auto;
   width: 100%;
   max-width: none;
   height: auto;
   min-height: 0;
-  max-height: var(--saga-vp-media-h);
+  max-height: var(--saga-page-media-max-h, var(--saga-vp-media-h));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -218,7 +218,7 @@
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px));
+  max-height: var(--saga-page-photo-max-h, var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px)));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -241,7 +241,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
   width: fit-content;
   height: auto;
   max-width: 100%;
-  max-height: var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px));
+  max-height: var(--saga-page-photo-max-h, var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px)));
   min-height: 0;
   line-height: 0;
   margin: 0 auto;
@@ -257,7 +257,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
   display: block;
   align-self: center;
   max-width: 100%;
-  max-height: var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px));
+  max-height: var(--saga-page-photo-max-h, var(--saga-adaptive-photo-max-h, var(--saga-photo-max-h, 260px)));
   width: auto;
   height: auto;
   object-fit: contain;

@@ -19,7 +19,7 @@ import { buildPreloadQueue, collectPreloadPlan, isDataSaverEnabled, startSequent
 import { createPaginationCache, makePaginationCacheKey } from './lib/paginationCache.js'
 import { prefetchFullArticle } from './services/fullArticleService.js'
 import { displayHeadline, preventHeadlineWidow, readerSection, shortCategoryLabel } from './lib/editorial.js'
-import { computeAdaptiveReaderChrome, computeAdaptiveReaderLayout } from './lib/v3ContentUiContract.js'
+import { computeAdaptiveReaderChrome, computeAdaptiveReaderLayout, computeSharedPagePhotoMaxH } from './lib/v3ContentUiContract.js'
 
 function getAppHeight() {
   if (typeof window === 'undefined') return 0
@@ -218,7 +218,8 @@ function fitPhoto(img) {
     const shell = media.closest('.app-shell')
     const mode = shell?.getAttribute('data-reader-mode') || 'portrait'
     const maxW = media.clientWidth
-    const cssMaxH = parseFloat(getComputedStyle(shell || media).getPropertyValue('--saga-adaptive-photo-max-h'))
+    const cssMaxH = parseFloat(getComputedStyle(media).getPropertyValue('--saga-page-photo-max-h'))
+      || parseFloat(getComputedStyle(shell || media).getPropertyValue('--saga-adaptive-photo-max-h'))
       || parseFloat(getComputedStyle(media).getPropertyValue('--saga-photo-max-h'))
       || 0
     const caption = media.querySelector('.lore-photo-caption')
@@ -232,6 +233,141 @@ function fitPhoto(img) {
       img.style.height = `${Math.round(natH * scale)}px`
     }
   }
+}
+
+const SHARED_PHOTO_BUDGET_CACHE = new Map()
+let sharedPhotoProbeEl = null
+
+function getSharedPhotoProbe() {
+  if (typeof document === 'undefined') return null
+  if (sharedPhotoProbeEl && sharedPhotoProbeEl.isConnected) return sharedPhotoProbeEl
+  const el = document.createElement('div')
+  el.setAttribute('data-saga-photo-probe', '1')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;z-index:-1;box-sizing:border-box;margin:0;padding:0;'
+  document.body.appendChild(el)
+  sharedPhotoProbeEl = el
+  return el
+}
+
+function measureSharedPagePhotoMaxH(surface, item, pageNumber, layoutState, fontVersion = 0) {
+  const { layout, availHeight, mode } = layoutState || {}
+  if (!surface || !item || !layout || mode !== 'portrait') return null
+  const media = surface.querySelector('.article-media:not(.article-media-empty)')
+  const h1 = surface.querySelector('h1')
+  const textEl = surface.querySelector('.article-text')
+  if (!media || !h1 || !textEl) return null
+
+  const h1W = Math.round(h1.clientWidth || surface.clientWidth || 0)
+  const capW = Math.round(media.clientWidth || surface.clientWidth || 0)
+  const textW = Math.round(textEl.clientWidth || surface.clientWidth || 0)
+  const surfaceH = Math.min(availHeight, Math.round(surface.clientHeight || availHeight))
+  if (!(h1W > 40 && textW > 40 && surfaceH > 120)) return null
+
+  const key = `${storyId(item)}|p${pageNumber}|hw${h1W}|cw${capW}|tw${textW}|sh${surfaceH}|t${layout.titleSize}/${layout.titleLineHeight}|c${layout.captionSize}/${layout.captionLineHeight}|b${layout.bodySize}/${layout.bodyLineHeight}|f${fontVersion}`
+  const cached = SHARED_PHOTO_BUDGET_CACHE.get(key)
+  if (cached) return cached
+
+  const probe = getSharedPhotoProbe()
+  if (!probe) return null
+
+  const h1Cs = getComputedStyle(h1)
+  const textCs = getComputedStyle(textEl)
+  const pEl = textEl.querySelector('.article-paragraph')
+  const pCs = pEl ? getComputedStyle(pEl) : textCs
+  const capEl = media.querySelector('.lore-photo-caption')
+  const capCs = capEl ? getComputedStyle(capEl) : null
+
+  const copyTypo = (node, cs, widthPx) => {
+    node.style.cssText = 'margin:0;padding:0;box-sizing:border-box;white-space:normal;'
+    node.style.width = `${widthPx}px`
+    node.style.fontFamily = cs.fontFamily
+    node.style.fontSize = cs.fontSize
+    node.style.fontWeight = cs.fontWeight
+    node.style.fontStyle = cs.fontStyle
+    node.style.lineHeight = cs.lineHeight
+    node.style.letterSpacing = cs.letterSpacing
+    node.style.wordSpacing = cs.wordSpacing
+    node.style.textTransform = cs.textTransform
+    node.style.overflowWrap = cs.overflowWrap || 'break-word'
+    node.style.wordBreak = cs.wordBreak || 'normal'
+  }
+
+  const levels = item.levelVariants ? NEWS_LEVELS : [null]
+  let maxNonImageH = 0
+  let maxCapH = 0
+
+  for (const lvl of levels) {
+    const v = lvl ? applyNewsLevel(item, lvl) : item
+    const pg = v?.pages?.[pageNumber] || v?.pages?.[0]
+    if (!pg) continue
+
+    const headline = preventHeadlineWidow(displayHeadline(v))
+    const capText = photoCaption({ image: pg.image, caption: pg.caption }) || photoLabel(pg) || ''
+    const cleanText = stripCitationMarkers(pg.text || '')
+    const blocks = splitParagraphs(cleanText)
+    const paras = blocks.length ? blocks : [cleanText]
+
+    probe.textContent = ''
+    const hNode = document.createElement('div')
+    copyTypo(hNode, h1Cs, h1W)
+    hNode.textContent = headline
+    probe.appendChild(hNode)
+
+    const cNode = document.createElement('div')
+    if (capCs) {
+      copyTypo(cNode, capCs, capW)
+    } else {
+      cNode.style.cssText = 'margin:0;padding:0;box-sizing:border-box;white-space:normal;font-style:italic;text-align:center;overflow-wrap:break-word;'
+      cNode.style.width = `${capW}px`
+      cNode.style.fontFamily = textCs.fontFamily
+      cNode.style.fontSize = `${layout.captionSize}px`
+      cNode.style.lineHeight = String(layout.captionLineHeight)
+    }
+    cNode.textContent = capText
+    probe.appendChild(cNode)
+
+    const bNode = document.createElement('div')
+    copyTypo(bNode, pCs, textW)
+    const pGap = parseFloat(pCs.marginBottom) || 0
+    paras.forEach((pText, idx) => {
+      const p = document.createElement('div')
+      p.textContent = pText
+      if (idx < paras.length - 1 && pGap > 0) p.style.marginBottom = `${pGap}px`
+      bNode.appendChild(p)
+    })
+    probe.appendChild(bNode)
+
+    const capH = capText ? cNode.getBoundingClientRect().height : 0
+    const nonImgH = hNode.getBoundingClientRect().height + capH + bNode.getBoundingClientRect().height
+    if (nonImgH > maxNonImageH) maxNonImageH = nonImgH
+    if (capH > maxCapH) maxCapH = capH
+  }
+  probe.textContent = ''
+
+  if (!(maxNonImageH > 0)) return null
+  const px = v => parseFloat(v) || 0
+  const surfaceCs = getComputedStyle(surface)
+  const headEl = surface.querySelector('.post-head')
+  const headCs = headEl ? getComputedStyle(headEl) : null
+  const cardEl = surface.querySelector('.reading-card')
+  const cardCs = cardEl ? getComputedStyle(cardEl) : null
+  const mediaCs = getComputedStyle(media)
+  const extraChromeH =
+    Math.max(0, px(surfaceCs.paddingTop) + px(surfaceCs.paddingBottom) - (layout.padTop || 0))
+    + (headCs ? px(headCs.paddingTop) + px(headCs.paddingBottom) + Math.max(0, px(headCs.marginBottom) - (layout.titleGap || 0)) : 0)
+    + (cardCs ? px(cardCs.paddingTop) + px(cardCs.paddingBottom) + px(cardCs.marginTop) + px(cardCs.marginBottom) : 0)
+    + Math.max(0, px(mediaCs.marginBottom) - (layout.mediaGap || 0))
+  const photoMaxH = computeSharedPagePhotoMaxH({
+    availHeight: surfaceH,
+    maxNonImageHeight: maxNonImageH + extraChromeH + 6,
+    layout,
+  })
+  const mediaMaxH = Math.round(photoMaxH + Math.ceil(maxCapH) + (layout.captionGap || 6) + 8)
+  const result = { photoMaxH, mediaMaxH }
+  if (SHARED_PHOTO_BUDGET_CACHE.size > 240) SHARED_PHOTO_BUDGET_CACHE.clear()
+  SHARED_PHOTO_BUDGET_CACHE.set(key, result)
+  return result
 }
 
 // V20: NEVER mount an <img> until pixels have loaded. A broken thumbnail
@@ -938,6 +1074,7 @@ function App() {
   const selectedRef = useRef(false)
   selectedRef.current = Boolean(selected)
   const appShellRef = useRef(null)
+  const adaptiveLayoutRef = useRef(null)
   const [appHeight, setAppHeight] = useState(() => getAppHeight())
   const debugLayoutEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debugLayout') === '1'
   const resolveReaderMode = () => {
@@ -1359,6 +1496,7 @@ function App() {
       const stageWidth = Math.max(200, Math.min(w, mode === 'desktop' ? 1120 : 640) - chrome.sidePad * 2 - 8)
 
       const layout = computeAdaptiveReaderLayout({ width: w, appHeight: h, availHeight, stageWidth, mode })
+      adaptiveLayoutRef.current = { layout, availHeight, mode }
       shell.style.setProperty('--saga-vp-title-size', `${layout.titleSize}px`)
       shell.style.setProperty('--saga-vp-title-lh', String(layout.titleLineHeight))
       shell.style.setProperty('--saga-vp-body-size', `${layout.bodySize}px`)
@@ -1406,6 +1544,14 @@ function App() {
         surface.style.removeProperty('--saga-fit-body-size')
         surface.style.removeProperty('--saga-fit-line-height')
         surface.style.removeProperty('--saga-dyn-photo-h')
+        const sharedBudget = measureSharedPagePhotoMaxH(surface, story, page, adaptiveLayoutRef.current, fontVersion)
+        if (sharedBudget) {
+          surface.style.setProperty('--saga-page-photo-max-h', `${sharedBudget.photoMaxH}px`)
+          surface.style.setProperty('--saga-page-media-max-h', `${sharedBudget.mediaMaxH}px`)
+        } else {
+          surface.style.removeProperty('--saga-page-photo-max-h')
+          surface.style.removeProperty('--saga-page-media-max-h')
+        }
       }
       const card = surface?.querySelector('.reading-card')
       const textEl = card?.querySelector('.article-text')
@@ -1436,7 +1582,7 @@ function App() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', fitActiveCard)
     }
-  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion, prefs.readingTheme, debugLayoutEnabled])
+  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion, prefs.readingTheme, debugLayoutEnabled, readerMode, appHeight])
 
 
   // D12: search BOTH verified reader pools rather than selecting a single
