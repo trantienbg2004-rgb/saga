@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 async function waitForReaderReady(page) {
   await page.waitForSelector('.story-layer:not(.outgoing) .article-text .word-token', { timeout: 20_000 })
   await page.waitForFunction(() => {
-    const img = document.querySelector('.story-layer:not(.outgoing) img.hero-photo')
+    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    if (!layer || layer.querySelector('.hero-media-loading')) return false
+    const img = layer.querySelector('img.hero-photo')
     return !img || (img.complete && img.naturalWidth > 0)
   }, { timeout: 15_000 }).catch(() => {})
   await page.waitForTimeout(250)
