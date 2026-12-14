@@ -1310,7 +1310,8 @@ export function preselectCardPhotos(verifiedPhotos,{minCards=5,maxCards=6,usedIm
   pickPhoto(p)
  }
  if(picked.length<minCards)return null
- return picked.map((p,idx)=>({...p,imageId:`IMG_${idx}`}))
+ // Retain the original verified-pool ID: the selected order may differ.
+ return picked.map(p=>({...p,imageId:p.imageId||`IMG_${verifiedPhotos.indexOf(p)}`}))
 }
 
 /**

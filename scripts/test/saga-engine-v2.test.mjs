@@ -52,6 +52,8 @@ import {
   buildCombinedPagePatchRepairPrompt,
   validateDraftReaderContract,
   readerWordBudgetGuidance,
+  selectLocalPatchChoices,
+  nearLexicalPatchTargets,
   generateLoreCardsV2SinglePass,
   identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
@@ -898,4 +900,35 @@ test('15. Reader preflight catches final UI word floors and caption limits befor
   assert.match(readerWordBudgetGuidance(),/A1-A2 30-58 words/)
   assert.match(readerWordBudgetGuidance(),/B1-B2 28-54 words/)
   assert.match(readerWordBudgetGuidance(),/C1-C2 24-50 words/)
+})
+
+
+test('16. Local choice search combines valid alternatives without touching passing fields', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Keep My Passing Title',pages:[{text:'old one',imageId:'IMG_5'},{text:'old two',imageId:'IMG_2'}]}]))
+  const patches={'A1-A2':{headline:'Unwanted',pages:[{pageIndex:0,text:'bad rewrite',alternatives:[{text:'right one'}]},{pageIndex:1,text:'bad rewrite',alternatives:[{text:'right two'}]}]}}
+  const targets={'A1-A2':{fixHeadline:false,failingPageIndexes:[0,1]}}
+  const selected=selectLocalPatchChoices(variants,patches,targets,[{imageId:'IMG_5'},{imageId:'IMG_2'}],v=>[v['A1-A2'].pages.filter((p,i)=>p.text!==['right one','right two'][i]).length])
+  assert.deepEqual(selected.variants['A1-A2'].pages.map(p=>p.text),['right one','right two'])
+  assert.equal(selected.variants['A1-A2'].headline,variants['A1-A2'].headline)
+  assert.equal(selected.variants['A1-A2'].pages[0].imageId,'IMG_5')
+  assert.deepEqual(selected.variants['B1-B2'],variants['B1-B2'])
+  assert.ok(selected.evaluations<=72)
+})
+
+test('17. Photo preselection keeps original binding after reordering', () => {
+  const photos=makeSamplePhotos(6)
+  for(const [idx,photo] of photos.entries()){photo.sectionIndex=idx+1;photo.isLeadImage=false}
+  photos[2].sectionIndex=0
+  const selected=preselectCardPhotos(photos,{minCards:5,maxCards:5})
+  assert.equal(selected[0].url,photos[2].url)
+  assert.equal(selected[0].imageId,photos[2].imageId)
+  for(const photo of selected)assert.equal(photo.url,photos.find(p=>p.imageId===photo.imageId).url)
+})
+
+test('18. Narrow C-level lexical near miss targets only two pages', () => {
+  const v={headline:'Keep This Title',pages:makeSamplePages('C1-C2')}
+  const targets=nearLexicalPatchTargets('C1-C2',v,['C1-C2 b2PlusTypesPct 34.2% < min 35%'],{metrics:{'C1-C2':{b2PlusTypesPct:34.2}}},'River Valley')
+  assert.equal(targets.usePatch,true)
+  assert.equal(targets.failingPageIndexes.length,2)
+  assert.equal(targets.fixHeadline,false)
 })

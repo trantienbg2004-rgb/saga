@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-convergence-ui-dict-3'
+export const EDITORIAL_PROMPT_VERSION='v3-local-choice-4'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1783,6 +1783,7 @@ export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhoto
   slotGuide,
   '',
   'LEVEL PROFILES (distinct headlines, distinct depth, same verified facts):',
+  'Aim safely inside each level: A everyday words and 3-4 short sentences; B familiar words in 3 clear sentences; C precise B2/C1 vocabulary in two balanced sentences. Aim for 40-45% B2+ content-word types in C, at most 5% C1+/unlisted in B, and at most 3% in A. Preserve all source facts and natural English.' ,
   `- A1-A2: simple everyday English (<= ${tA.maxC1PlusTypesPct}% C1+/OOV, <= ${tA.maxC1PerPage} C1+/page, avg <= ${tA.maxAvgSentenceLength}w/sent, max ${tA.maxSingleSentenceLength}w/sent, >= ${tA.minA1A2TypesPct}% A1-A2, Difficulty <= ${tA.maxDifficulty}).`,
   `- B1-B2: clear intermediate flow (<= ${tB.maxC1PlusTypesPct}% C1+/OOV, <= ${tB.maxC1PerPage} C1+/page, avg <= ${tB.maxAvgSentenceLength}w/sent, max ${tB.maxSingleSentenceLength}w/sent, >= ${tB.minA1ToB2TypesPct}% A1-B2, Difficulty ${tB.minDifficulty}-${tB.maxDifficulty}).`,
   `- C1-C2: Economist-style precision (>= ${tC.minB2PlusTypesPct}% B2+, avg >= ${tC.minAvgSentenceLength}w/sent, max ${tC.maxSingleSentenceLength}w/sent, <= ${tC.maxC2OrUnlistedPerPage} C2/OOV/page, <= ${tC.maxSemicolonSentencesPerPage} semicolon/page, Difficulty >= ${tC.minDifficulty}).`,
@@ -1862,6 +1863,7 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
   `Patch ONLY the failing fields of ${level} for "${source.sourceTitle}". Return JSON {headline?, pages:[{pageIndex, text, caption?, evidenceIds}]}.`,
   'ERRORS:',
   ...levelErrors.map((e,i)=>`${i+1}. ${e}`),
+  choiceGuidance,
   '',
   levelProfileGuidance(level),
   targets.fixHeadline?`\nCURRENT HEADLINE (fix <= ${HEADLINE_MAX_CHARS} chars, 5-11w, Title Case, no colon): "${variant?.headline||''}"`:'',
@@ -1896,6 +1898,118 @@ export function applyPagePatchRepair(variant,patch,lockedOutline=[],targets=null
 }
 
 
+
+// Structured alternatives are proposals, not accepted content. The real gates
+// measure every proposal locally; the final shared publish gate remains mandatory.
+export const PAGE_PATCH_CHOICE_SCHEMA=simplifyEditorialSchema({
+ ...PAGE_PATCH_SCHEMA,
+ properties:{
+  ...PAGE_PATCH_SCHEMA.properties,
+  headlineAlternatives:{type:'array',items:{type:'string'}},
+  pages:{type:'array',items:{
+   ...PAGE_PATCH_SCHEMA.properties.pages.items,
+   properties:{
+    ...PAGE_PATCH_SCHEMA.properties.pages.items.properties,
+    alternatives:{type:'array',items:{type:'object',properties:{text:{type:'string'},caption:{type:'string'},evidenceIds:{type:'array',items:{type:'string'}}},required:['text','evidenceIds']}}
+   }
+  }}
+ }
+})
+const choiceGuidance='For each requested page with a near-miss length or lexical error, provide the primary rewrite and one distinct concise alternative under alternatives. Both must preserve the factual claims and source evidence. Aim for 224 characters, not the boundary. For a requested headline, supply up to two headlineAlternatives, each 5-8 words and 8-44 characters. Never alter passing fields.'
+
+function compareRepairRanks(a,b){
+ for(let i=0;i<Math.max(a.length,b.length);i++){
+  const d=(a[i]||0)-(b[i]||0)
+  if(Math.abs(d)>1e-8)return d
+ }
+ return 0
+}
+
+export function editorialDeficit(draft,quality){
+ const upper=(x,y)=>Math.max(0,Number(x||0)-Number(y))
+ const lower=(x,y)=>Math.max(0,Number(y)-Number(x||0))
+ let distance=0
+ const pageLists=LEVELS.map(l=>draft?.variants?.[l]?.pages||[])
+ for(const [li,pages] of pageLists.entries()){
+  const level=LEVELS[li],budget=V3_LEVEL_BUDGETS[level].continuation
+  const h=draft?.variants?.[level]?.headline||''
+  distance+=upper(countContractWords(h),11)+lower(countContractWords(h),5)+upper(countVisibleGraphemes(h),HEADLINE_MAX_CHARS)/4
+  for(const page of pages){
+   const n=countVisibleGraphemes(splitParagraphs(page.text).join(' ')),w=countContractWords(page.text)
+   distance+=(upper(n,V3_NEW_BATCH_PARITY.maxChars)+lower(n,V3_NEW_BATCH_PARITY.minChars))/8
+   distance+=upper(w,budget.maxWords)+lower(w,budget.minWords)
+  }
+  const m=quality?.absGate?.metrics?.[level],t=CEFR_ABSOLUTE_THRESHOLDS[level]
+  if(!m)continue
+  for(const [field,bound,scale] of [
+   ['difficulty','maxDifficulty',8],['avgSentenceLength','maxAvgSentenceLength',1],['maxSentenceLength','maxSingleSentenceLength',.5],
+   ['c1PlusTypesPct','maxC1PlusTypesPct',.25],['maxC1PerPage','maxC1PerPage',1],['maxC2PerPage','maxC2OrUnlistedPerPage',1],['maxSemiPerPage','maxSemicolonSentencesPerPage',1]
+  ])if(t[bound]!=null)distance+=upper(m[field],t[bound])*scale
+  for(const [field,bound,scale] of [
+   ['difficulty','minDifficulty',8],['avgSentenceLength','minAvgSentenceLength',1],['a1a2TypesPct','minA1A2TypesPct',.25],
+   ['a1ToB2TypesPct','minA1ToB2TypesPct',.25],['b2PlusTypesPct','minB2PlusTypesPct',.25]
+  ])if(t[bound]!=null)distance+=lower(m[field],t[bound])*scale
+ }
+ for(let i=0;i<Math.min(...pageLists.map(p=>p.length));i++){
+  const lens=pageLists.map(p=>countVisibleGraphemes(splitParagraphs(p[i].text).join(' ')))
+  distance+=upper(Math.max(...lens)-Math.min(...lens),V3_NEW_BATCH_PARITY.maxLevelDiffChars)/8
+ }
+ const gaps=quality?.absGate?.gaps
+ if(gaps)distance+=8*(lower(gaps.bMinusA,CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minGapAboveA)+lower(gaps.cMinusB,CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minGapAboveB))
+ return distance
+}
+
+// Include the unchanged draft as a candidate. Choose locally with a bounded beam
+// so independent fixes can be combined without regenerating any whole article.
+export function selectLocalPatchChoices(variants,patches,targetsByLevel,lockedOutline,scoreFn,{beamWidth=3,maxEvaluations=72}={}){
+ const operations=[]
+ for(const level of LEVELS){
+  const target=targetsByLevel[level],patch=patches?.[level]
+  if(!target||!patch)continue
+  if(target.fixHeadline){
+   const values=[patch.headline,...(Array.isArray(patch.headlineAlternatives)?patch.headlineAlternatives.slice(0,2):[])]
+   const opts=[...new Set(values.filter(v=>typeof v==='string'&&v.trim()))].map(headline=>({headline}))
+   if(opts.length)operations.push({level,opts})
+  }
+  for(const idx of target.failingPageIndexes){
+   const item=(Array.isArray(patch.pages)?patch.pages:[]).find(row=>Number(row?.pageIndex)===idx)
+   if(!item)continue
+   const opts=[item,...(Array.isArray(item.alternatives)?item.alternatives.slice(0,2):[])]
+    .filter(row=>typeof row?.text==='string'&&row.text.trim())
+    .map(row=>({pages:[{...row,pageIndex:idx}]}))
+   if(opts.length)operations.push({level,opts})
+  }
+ }
+ let evaluations=0
+ const rank=v=>{evaluations++;return scoreFn(v)}
+ let beam=[{variants:structuredClone(variants),rank:rank(variants)}]
+ for(const {level,opts} of operations){
+  const next=[...beam]
+  for(const entry of beam){
+   for(const option of opts){
+    if(evaluations>=maxEvaluations)break
+    const updated={...entry.variants,[level]:applyPagePatchRepair(entry.variants[level],option,lockedOutline,targetsByLevel[level])}
+    next.push({variants:updated,rank:rank(updated)})
+   }
+  }
+  next.sort((a,b)=>compareRepairRanks(a.rank,b.rank))
+  const seen=new Set()
+  beam=next.filter(entry=>{const key=JSON.stringify(entry.variants);if(seen.has(key))return false;seen.add(key);return true}).slice(0,beamWidth)
+  if(evaluations>=maxEvaluations)break
+ }
+ return {variants:beam[0].variants,evaluations,rank:beam[0].rank}
+}
+
+export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle=''){
+ const m=absGate?.metrics?.[level]
+ if(level!=='C1-C2'||!m||!errors.length||!errors.every(e=>/b2PlusTypesPct/i.test(e)||/\bpage\s+\d+\b|headline|H1/i.test(e)))return null
+ if(!errors.some(e=>/b2PlusTypesPct/i.test(e))||m.b2PlusTypesPct<CEFR_ABSOLUTE_THRESHOLDS[level].minB2PlusTypesPct-5)return null
+ const base=identifySingleLevelPatchTargets(level,variant,errors,absGate)
+ const ranked=(variant.pages||[]).map((p,i)=>({i,profile:profileTextCEFR(p.text,{sourceTitle,targetLevel:level})}))
+  .sort((a,b)=>(a.profile.lexicalProfile.b2PlusC1C2OrUnlistedPct||0)-(b.profile.lexicalProfile.b2PlusC1C2OrUnlistedPct||0))
+ return {usePatch:true,fixHeadline:base.fixHeadline,failingPageIndexes:[...new Set([...base.failingPageIndexes,...ranked.slice(0,2).map(row=>row.i)])].sort((a,b)=>a-b)}
+}
+
 // Patch several failing levels in one structured call, with evidence sent only once.
 // Targets are enforced by the patch application, not merely by the model prompt.
 export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,variants,targetsByLevel,errorsByLevel,blueprint={}){
@@ -1919,6 +2033,7 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
  return [
   'Repair only failing fields of "'+source.sourceTitle+'". Return JSON {"variants":{"LEVEL":{"headline":optional string,"pages":[{"pageIndex":integer,"text":string,"caption":optional string,"evidenceIds":[string]}]}}}. Include only requested levels. Omit unchanged pages. Never alter the locked photo or page count.',
   'Every changed body must have 205-245 characters including spaces, aim 224 (215-232); maximum 20 characters difference across the three levels on the same page. Verify actual length, complete sentences, natural CEFR phrasing, source facts and accurate passage citations. Preserve uncertainty; no filler. Repair only the listed errors.',
+  choiceGuidance,
   ...blocks,
   'SOURCE PASSAGES (shared once):',
   formatCompactSourcePassages(evidence,5500)
@@ -3580,6 +3695,7 @@ async function repairAndHydrateLoreCardsDraft({
     dictMemo.set(dictKey,check)
    }
    quality.errors.push(...dictionaryDraftErrors(normalized,check))
+   quality.dictionaryCheck=check
   }
   quality.errors=[...new Set(quality.errors)]
   quality.ok=quality.errors.length===0
@@ -3622,19 +3738,7 @@ async function repairAndHydrateLoreCardsDraft({
   return [...new Set(errors)]
  }
 
- const repairDistance=draft=>{
-  let dist=0
-  const levels=LEVELS.map(l=>draft?.variants?.[l]?.pages||[])
-  for(const pages of levels)for(const page of pages){
-   const n=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
-   dist+=Math.max(0,LORE_CARDS_CHAR_BOUNDS.min-n,n-LORE_CARDS_CHAR_BOUNDS.max)
-  }
-  for(let i=0;i<Math.min(...levels.map(p=>p.length));i++){
-   const lens=levels.map(p=>countVisibleGraphemes(splitParagraphs(p[i].text).join(' ')))
-   dist+=Math.max(0,Math.max(...lens)-Math.min(...lens)-V3_NEW_BATCH_PARITY.maxLevelDiffChars)
-  }
-  return dist
- }
+
  const snapshot=()=>({variants:structuredClone(variants),glossary:structuredClone(glossaryState),normalizedDraft,quality,hydration})
  const restore=prev=>{
   for(const level of LEVELS)variants[level]=prev.variants[level]
@@ -3645,13 +3749,39 @@ async function repairAndHydrateLoreCardsDraft({
   const next=await evalDraft()
   const before=textErrors(prev.quality).length
   const after=textErrors(next.quality).length
-  if(after<before||(after===before&&repairDistance(next.normalizedDraft)<repairDistance(prev.normalizedDraft))){
+  if(after<before||(after===before&&editorialDeficit(next.normalizedDraft,next.quality)<editorialDeficit(prev.normalizedDraft,prev.quality))){
    normalizedDraft=next.normalizedDraft;quality=next.quality;hydration=next.hydration
    return true
   }
   restore(prev)
   return false
  }
+
+ const choosePatches=(patches,targetsByLevel)=>{
+  const hasAlternatives=Object.values(patches||{}).some(p=>p?.headlineAlternatives?.length||p?.pages?.some(row=>row?.alternatives?.length))
+  if(!hasAlternatives){
+   for(const level of LEVELS)if(patches?.[level]&&targetsByLevel[level])variants[level]=applyPagePatchRepair(variants[level],patches[level],lockedOutline,targetsByLevel[level])
+   return
+  }
+  const dictCheck=quality.dictionaryCheck
+  const score=candidate=>{
+   const draft=normalizeDraftForCatalog({factSheet:blueprint.factSheet,outline:lockedOutline,levelPlans:blueprint.levelPlans,sharedCoreFactIds:blueprint.sharedCoreFactIds,variants:candidate},{source,evidence,verifiedPhotos})
+   const q=validateArticleQuality(draft,source.sourceTitle,{source,evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true})
+   const ui=validateDraftReaderContract(draft)
+   const dictErrors=dictCheck?dictionaryDraftErrors(draft,dictCheck):[]
+   return [[...new Set([...q.errors,...ui.errors,...dictErrors])].length,editorialDeficit(draft,q)]
+  }
+  const selected=selectLocalPatchChoices(variants,patches,targetsByLevel,lockedOutline,score)
+  for(const level of LEVELS)variants[level]=selected.variants[level]
+ }
+ const targetsFor=(level,errors)=>{
+  const variant=normalizedDraft.variants[level]
+  const narrow=nearLexicalPatchTargets(level,variant,errors,quality.absGate,source.sourceTitle)
+  if(narrow)return narrow
+  const global=errors.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
+  return preferPagePatch&&!global?identifySingleLevelPatchTargets(level,variant,errors,quality.absGate):{usePatch:false}
+ }
+
  // A complete three-level draft gets at most three text repair calls; preserve the
  // existing per-level fallback for the legacy three-step route.
  const textBudget=preferCombinedPatch?Math.min(3,Math.max(0,maxRepairsPerLevel+1)):Math.max(0,maxRepairsPerLevel*LEVELS.length)
@@ -3668,12 +3798,11 @@ async function repairAndHydrateLoreCardsDraft({
    const targetsByLevel={},errorsByLevel={}
    for(const {level,errors} of pending){
     const variant=normalizedDraft.variants[level]
-    const target=identifySingleLevelPatchTargets(level,variant,errors,quality.absGate)
-    const global=errors.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
-    targetsByLevel[level]={fixHeadline:target.fixHeadline,failingPageIndexes:global||!target.usePatch?variant.pages.map((_,i)=>i):target.failingPageIndexes}
+    const target=targetsFor(level,errors)
+    targetsByLevel[level]={fixHeadline:target.fixHeadline||!target.usePatch,failingPageIndexes:!target.usePatch?variant.pages.map((_,i)=>i):target.failingPageIndexes}
     errorsByLevel[level]=errors
    }
-   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
    const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)
    textCalls++;geminiCalls++
    let result
@@ -3685,25 +3814,19 @@ async function repairAndHydrateLoreCardsDraft({
     continue
    }
    if(result?.model)modelsUsed.add(result.model)
-   for(const {level} of pending){
-    const patch=result?.draft?.variants?.[level]
-    if(patch)variants[level]=applyPagePatchRepair(variants[level],patch,lockedOutline,targetsByLevel[level])
-   }
+   choosePatches(result?.draft?.variants||{},targetsByLevel)
    if(!await retainImprovement(prev))combinedStalled=true
    continue
   }
   const {level,errors:lvlErrs}=pending.sort((a,b)=>b.errors.length-a.errors.length)[0]
   attemptsByLevel[level]++
   textCalls++;geminiCalls++
-  const global=lvlErrs.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
-  const targets=preferPagePatch&&!global
-   ?identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],lvlErrs,quality.absGate)
-   :{usePatch:false}
+  const targets=targetsFor(level,lvlErrs)
   if(targets.usePatch){
    const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
-   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:6144})
+   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_CHOICE_SCHEMA,role:'page_patch',maxOutputTokens:6144})
    if(patchRes?.model)modelsUsed.add(patchRes.model)
-   variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline,targets)
+   choosePatches({[level]:patchRes?.draft||{}},{[level]:targets})
   }else{
    const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
     headline:normalizedDraft.variants[level]?.headline||'',
@@ -3725,7 +3848,7 @@ async function repairAndHydrateLoreCardsDraft({
     }
    }
   }
-  if(!await retainImprovement(prev))stalled.add(level)
+  if(!await retainImprovement(prev)&&attemptsByLevel[level]>=2)stalled.add(level)
  }
 
  if(!hydration.ok&&textErrors(quality).length===0){
@@ -3780,7 +3903,7 @@ export async function generateLoreCardsV2SinglePass({
 }={}){
  let geminiCalls=0
  const modelsUsed=new Set()
- const lockedPhotos=preselectCardPhotos(verifiedPhotos,{minCards,maxCards:6,usedImages})
+ const lockedPhotos=preselectCardPhotos(verifiedPhotos,{minCards,maxCards:Math.max(minCards,5),usedImages})
  if(!lockedPhotos){
   return {
    ok:false,
