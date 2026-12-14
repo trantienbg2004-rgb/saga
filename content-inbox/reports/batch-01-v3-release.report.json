@@ -1,0 +1,17 @@
+{
+  "file": "batch-01-v3-release.json",
+  "acceptedCount": 1,
+  "rejectedCount": 2,
+  "rejected": [
+    {
+      "id": "saga-wiki:49132",
+      "title": "The Race Born From an Ancient Legend",
+      "reason": "dict_missing_or_malformed_ipa:did"
+    },
+    {
+      "id": "saga-wiki:23295",
+      "title": "When Books Escaped the Hands of Scribes",
+      "reason": "dict_missing_or_malformed_ipa:reusable,did,commercially"
+    }
+  ]
+}
