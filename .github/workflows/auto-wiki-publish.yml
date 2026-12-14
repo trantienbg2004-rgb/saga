@@ -90,10 +90,10 @@ jobs:
           npx playwright install --with-deps chromium
           npm run build
 
-      - name: Prepare image-verified article pool (0 AI calls)
+      - name: Prepare image-verified article pool (0 AI calls, bounded 4m budget)
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         continue-on-error: true
-        run: node scripts/prepare_wiki_pool.mjs --target=40 --max-scan=80 --include-open-sources
+        run: node scripts/prepare_wiki_pool.mjs --target=25 --max-scan=40 --max-runtime-ms=240000 --include-open-sources
 
       - name: Publish Wikipedia batch with Gemini Flash-Lite
         id: publish

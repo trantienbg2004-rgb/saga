@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
  * Real Isolated Staging Benchmark for SAGA Autonomous Engine V2.
- * - Zero simulated LLM metrics: requires real free-tier Gemini/Groq API keys.
- * - Runs on a bounded set of representative candidates (default 10) into os.tmpdir()
- *   so production catalog (public/wiki-reader/) and data/wiki_queue.json are NEVER mutated.
- * - Counts 100% of real AI requests (including Vision, retries, repairs, and failed calls)
- *   and real input/output tokens.
- * - Optional `--live-source-probe` runs a 0-AI live source & image verification check.
+ * - Runs production-equivalent Engine V2 (loreCardsV2: true, SAGA_EDITORIAL_LAYOUT=4,
+ *   Pixel + Vision + CEFR + Dictionary + Factual + Photo + Rendered Layout Gate).
+ * - Prepares isolated outputRoot in os.tmpdir() with dist/ + public/dict/ assets so
+ *   sharedPublishGate runs faithfully without touching production catalog/queue/cache.
+ * - Counts REAL HTTP requests across all stages via createCountingFetch (with isLiveFetch=true
+ *   so no quality gate depending on live fetch is silently bypassed).
+ * - Never fabricates simulated LLM metrics or claims costUsd=0 without free-tier confirmation.
+ * - Keeps preliminary 0-AI source probe reports strictly separate from full editorial staging.
  */
+import fsSync from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,41 +19,137 @@ import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { runPublishWikiBatch } from './publish_wiki_batch.mjs'
 import { prepareArticleCandidate } from './wiki/preparePool.mjs'
 import { createEngineCache } from './wiki/engineCache.mjs'
+import { fetchOpenSourceCandidates } from './wiki/openSources.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_QUEUE = path.join(ROOT, 'data', 'wiki_queue.json')
+
+const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
 
 function parseCliArgs(argv = process.argv.slice(2)) {
   const opts = {
     limit: 10,
     mode: 'auto',
     liveSourceProbe: false,
+    includeOpenSources: false,
+    warmCacheCheck: false,
     json: false,
     reportFile: '',
+    artifactDir: '',
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (a.startsWith('--limit=')) opts.limit = Math.max(1, Math.min(20, Number(a.split('=')[1]) || 10))
-    else if (a === '--limit' && argv[i + 1]) opts.limit = Math.max(1, Math.min(20, Number(argv[++i]) || 10))
+    if (a.startsWith('--limit=')) opts.limit = Math.max(1, Math.min(15, Number(a.split('=')[1]) || 10))
+    else if (a === '--limit' && argv[i + 1]) opts.limit = Math.max(1, Math.min(15, Number(argv[++i]) || 10))
     else if (a.startsWith('--mode=')) opts.mode = a.split('=')[1] || 'auto'
     else if (a === '--mode' && argv[i + 1]) opts.mode = argv[++i] || 'auto'
     else if (a === '--live-source-probe') opts.liveSourceProbe = true
+    else if (a === '--include-open-sources') opts.includeOpenSources = true
+    else if (a === '--warm-cache-check') opts.warmCacheCheck = true
     else if (a === '--json') opts.json = true
     else if (a.startsWith('--report=')) opts.reportFile = a.split('=')[1] || ''
+    else if (a.startsWith('--artifact-dir=')) opts.artifactDir = a.split('=')[1] || ''
   }
   return opts
 }
 
-function detectFreeTierKeys(env = process.env) {
+export function createCountingFetch(baseFetch = fetch) {
+  const stats = {
+    totalHttpRequests: 0,
+    httpErrors: 0,
+    byCategory: {
+      wikipedia: 0,
+      commons: 0,
+      openverse: 0,
+      openSources: 0,
+      imageDownload: 0,
+      gemini: 0,
+      groq: 0,
+      other: 0,
+    },
+  }
+  const classify = rawUrl => {
+    const u = String(rawUrl || '')
+    try {
+      const parsed = new URL(u)
+      const host = parsed.hostname.toLowerCase()
+      if (host.includes('generativelanguage.googleapis.com')) return 'gemini'
+      if (host.includes('api.groq.com')) return 'groq'
+      if (host.includes('upload.wikimedia.org') || host.includes('thumb.wikimedia.org') || /\.(?:jpe?g|png|webp)(?:\?|$)/i.test(parsed.pathname)) return 'imageDownload'
+      if (host.includes('commons.wikimedia.org')) return 'commons'
+      if (host.includes('wikipedia.org') || host.includes('wikimedia.org')) return 'wikipedia'
+      if (host.includes('openverse.org')) return 'openverse'
+      if (/(?:nasa\.gov|usgs\.gov|noaa\.gov|ec\.europa\.eu)$/i.test(host)) return 'openSources'
+    } catch {
+      // ignore malformed URL
+    }
+    return 'other'
+  }
+  const wrapped = async (input, init) => {
+    const url = typeof input === 'string' ? input : (input?.url || '')
+    const cat = classify(url)
+    stats.totalHttpRequests++
+    stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1
+    try {
+      const res = await baseFetch(input, init)
+      if (!res?.ok) stats.httpErrors++
+      return res
+    } catch (err) {
+      stats.httpErrors++
+      throw err
+    }
+  }
+  wrapped.isLiveFetch = true
+  wrapped.getStats = () => structuredClone(stats)
+  return wrapped
+}
+
+export function verifyFreeTierRoutes(env = process.env) {
   const geminiNames = ['GEMINI_API_KEY', 'GEMINI_API_KEYS', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'SAGA_IMAGE_TEST_API_KEY']
   const groqNames = ['GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3']
   const geminiPresent = geminiNames.filter(k => String(env[k] || '').trim().length > 0)
   const groqPresent = groqNames.filter(k => String(env[k] || '').trim().length > 0)
+
+  const configuredModels = [
+    env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    ...(String(env.GEMINI_FALLBACK_MODELS || '').split(',').map(s => s.trim()).filter(Boolean)),
+    env.SAGA_VISION_MODEL || 'gemini-3.1-flash-lite',
+    env.CEFR_REVIEW_MODEL || 'gemini-3.1-flash-lite',
+  ]
+  const disallowedPaidModels = configuredModels.filter(m => !FREE_TIER_ALLOWED_MODEL_RE.test(m))
+
   return {
-    geminiPresent,
-    groqPresent,
-    hasAny: geminiPresent.length > 0 || groqPresent.length > 0,
+    geminiKeyCount: geminiPresent.length,
+    groqKeyCount: groqPresent.length,
+    hasAnyKey: geminiPresent.length > 0 || groqPresent.length > 0,
+    disallowedPaidModels,
+    freeTierRoutesOnly: disallowedPaidModels.length === 0,
+    ownerFreeTierConfirmed: String(env.SAGA_FREE_TIER_CONFIRMED || '').trim() === '1',
+    billingNote: String(env.SAGA_FREE_TIER_CONFIRMED || '').trim() === '1'
+      ? 'Owner confirmed free-tier API accounts + free-tier model routes enforced.'
+      : 'Free-tier model routes enforced, but actual billing tier depends on API key account plan (set SAGA_FREE_TIER_CONFIRMED=1 after verifying free-tier keys).',
   }
+}
+
+export async function prepareIsolatedOutputRoot(rootDir, outputRoot) {
+  const srcDist = path.join(rootDir, 'dist')
+  const srcDict = path.join(rootDir, 'public', 'dict')
+  if (!fsSync.existsSync(path.join(srcDist, 'index.html'))) {
+    throw Error(`Staging requires built Reader bundle at ${path.join(srcDist, 'index.html')} (run npm run build first).`)
+  }
+  if (!fsSync.existsSync(srcDict)) {
+    throw Error(`Staging requires dictionary assets at ${srcDict}.`)
+  }
+  await fs.mkdir(path.join(outputRoot, 'public', 'wiki-reader'), { recursive: true })
+  const linkOrCopy = async (src, dest) => {
+    try {
+      await fs.symlink(src, dest, process.platform === 'win32' ? 'junction' : 'dir')
+    } catch {
+      await fs.cp(src, dest, { recursive: true })
+    }
+  }
+  await linkOrCopy(srcDist, path.join(outputRoot, 'dist'))
+  await linkOrCopy(srcDict, path.join(outputRoot, 'public', 'dict'))
 }
 
 export function selectRepresentativeCandidates(queueItems = [], limit = 10) {
@@ -83,12 +182,19 @@ export function selectRepresentativeCandidates(queueItems = [], limit = 10) {
   return picked
 }
 
-async function runLiveSourceProbe({ limit = 10 } = {}) {
+async function runLiveSourceProbe({ limit = 10, includeOpenSources = false } = {}) {
   const startedAt = Date.now()
+  const countingFetch = createCountingFetch(fetch)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
-  const candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  let candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  if (includeOpenSources) {
+    const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
+    if (openCands.length) {
+      candidates = [...openCands.slice(0, 2), ...candidates].slice(0, limit)
+    }
+  }
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-source-probe-'))
-  const cache = createEngineCache(path.join(tmpDir, 'cache'))
+  const cache = createEngineCache({ cacheDir: path.join(tmpDir, 'cache') })
   const usedImages = new Set()
   const bufferCache = new Map()
   const details = []
@@ -102,11 +208,12 @@ async function runLiveSourceProbe({ limit = 10 } = {}) {
       try {
         const res = await prepareArticleCandidate(item, {
           usedImages,
+          fetchImpl: countingFetch,
           cache,
           bufferCache,
           minPhotos: 5,
           targetPhotos: 7,
-          skipPixel: true,
+          skipPixel: false,
         })
         if (res.ok) {
           ready++
@@ -117,6 +224,7 @@ async function runLiveSourceProbe({ limit = 10 } = {}) {
           details.push({
             title: item.title,
             topic: item.topic,
+            sourceOrigin: item.sourceOrigin || 'wikipedia',
             ok: true,
             photos: res.packet.verifiedPhotos.length,
             words: res.packet.trimmed.wordCount,
@@ -127,6 +235,7 @@ async function runLiveSourceProbe({ limit = 10 } = {}) {
           details.push({
             title: item.title,
             topic: item.topic,
+            sourceOrigin: item.sourceOrigin || 'wikipedia',
             ok: false,
             reason: res.reason,
             photos: res.verifiedPhotos?.length || 0,
@@ -135,7 +244,14 @@ async function runLiveSourceProbe({ limit = 10 } = {}) {
         }
       } catch (err) {
         errors++
-        details.push({ title: item.title, topic: item.topic, ok: false, reason: err.message, ms: Date.now() - t0 })
+        details.push({
+          title: item.title,
+          topic: item.topic,
+          sourceOrigin: item.sourceOrigin || 'wikipedia',
+          ok: false,
+          reason: err.message,
+          ms: Date.now() - t0,
+        })
       }
     }
   } finally {
@@ -143,57 +259,136 @@ async function runLiveSourceProbe({ limit = 10 } = {}) {
   }
 
   return {
-    kind: 'live-source-probe-0-ai',
-    costUsd: 0,
+    reportType: 'preliminary-source-probe-0-ai',
+    aiCalls: 0,
     candidatesTested: candidates.length,
     readyCount: ready,
     readyRate: candidates.length ? Number((ready / candidates.length).toFixed(3)) : 0,
     skippedPhotos,
     errors,
+    httpRequests: countingFetch.getStats(),
     elapsedSeconds: Number(((Date.now() - startedAt) / 1000).toFixed(2)),
     details,
   }
 }
 
-async function runRealStagingBenchmark({ limit = 10, mode = 'auto' } = {}) {
-  const keys = detectFreeTierKeys(process.env)
-  if (!keys.hasAny) {
+async function runRealStagingBenchmark({
+  limit = 10,
+  mode = 'auto',
+  includeOpenSources = false,
+  warmCacheCheck = false,
+  artifactDir = '',
+} = {}) {
+  const routeCheck = verifyFreeTierRoutes(process.env)
+  if (!routeCheck.hasAnyKey) {
     return {
       ok: false,
+      reportType: 'full-staging-benchmark',
       blockedReason: 'missing_live_api_keys',
-      message: 'No live Gemini or Groq free-tier API keys found in environment. Refusing to fabricate simulated LLM metrics.',
+      message: 'No live Gemini or Groq API keys found in environment. Refusing to fabricate simulated LLM metrics.',
       requiredEnvVars: ['GEMINI_API_KEY (or GEMINI_API_KEYS)', 'GROQ_API_KEY'],
-      costUsd: 0,
+    }
+  }
+  if (!routeCheck.freeTierRoutesOnly) {
+    return {
+      ok: false,
+      reportType: 'full-staging-benchmark',
+      blockedReason: 'paid_model_route_blocked',
+      message: `Refusing to run non-free-tier models: ${routeCheck.disallowedPaidModels.join(', ')}`,
     }
   }
 
+  // Match production SAGA_EDITORIAL_LAYOUT=4 and full Pixel + Vision filters
+  process.env.SAGA_EDITORIAL_LAYOUT = '4'
+  process.env.SAGA_VISION_FILTER = '1'
+  process.env.SAGA_PIXEL_FILTER = '1'
+
   const startedAt = Date.now()
+  const countingFetch = createCountingFetch(fetch)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
-  const candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  let candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  if (includeOpenSources) {
+    const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
+    if (openCands.length) {
+      candidates = [...openCands.slice(0, 2), ...candidates].slice(0, limit)
+    }
+  }
+
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-staging-v2-'))
   const outputRoot = path.join(tmpDir, 'out')
   const stagingQueueFile = path.join(tmpDir, 'staging_queue.json')
+  const isolatedPoolFile = path.join(tmpDir, 'empty_pool.json')
   const cacheDir = path.join(tmpDir, 'cache')
 
   try {
+    await prepareIsolatedOutputRoot(ROOT, outputRoot)
     await fs.writeFile(stagingQueueFile, JSON.stringify({
       version: queue.version || 2,
       generatedAt: new Date().toISOString(),
       items: candidates,
     }, null, 2) + '\n', 'utf8')
 
+    const isolatedCache = createEngineCache({ cacheDir })
     const res = await runPublishWikiBatch({
       root: ROOT,
       outputRoot,
       queueFile: stagingQueueFile,
-      poolFile: path.join(tmpDir, 'empty_pool.json'),
-      cacheDir,
+      preparedPoolFile: isolatedPoolFile,
+      engineCache: isolatedCache,
+      fetchImpl: countingFetch,
+      loreCardsV2: true,
       maxArticles: candidates.length,
       maxCandidates: candidates.length,
       editorialMode: mode,
       concurrency: 'auto',
       delayMs: 1200,
     })
+
+    // Optional bounded warm-cache verification on the first published article into a separate temp outputRoot
+    let warmCacheResult = null
+    if (warmCacheCheck && Array.isArray(res.stories) && res.stories.length > 0) {
+      const firstStory = res.stories[0]
+      const matchedCandidate = candidates.find(c => c.title === firstStory.sourceTitle || c.pageId === firstStory.sourcePageId)
+      if (matchedCandidate) {
+        const warmOut = path.join(tmpDir, 'out-warm')
+        const warmQueue = path.join(tmpDir, 'warm_queue.json')
+        await prepareIsolatedOutputRoot(ROOT, warmOut)
+        await fs.writeFile(warmQueue, JSON.stringify({ version: 2, items: [matchedCandidate] }, null, 2) + '\n', 'utf8')
+        const warmFetch = createCountingFetch(fetch)
+        const warmRes = await runPublishWikiBatch({
+          root: ROOT,
+          outputRoot: warmOut,
+          queueFile: warmQueue,
+          preparedPoolFile: isolatedPoolFile,
+          engineCache: createEngineCache({ cacheDir }),
+          fetchImpl: warmFetch,
+          loreCardsV2: true,
+          maxArticles: 1,
+          maxCandidates: 1,
+          editorialMode: mode,
+          concurrency: 1,
+          delayMs: 500,
+        })
+        warmCacheResult = {
+          candidateTitle: matchedCandidate.title,
+          passedAllGates: warmRes.generatedCount || 0,
+          editorialCacheHits: warmRes.editorialCacheHits || 0,
+          aiRequests: (warmRes.providerStats?.providers?.gemini?.calls || 0)
+            + (warmRes.providerStats?.providers?.groq?.calls || 0)
+            + (warmRes.tokenStats?.directCalls || 0),
+          totalTokens: warmRes.tokenStats?.totalTokens || 0,
+          httpRequests: warmFetch.getStats(),
+        }
+      }
+    }
+
+    if (artifactDir) {
+      await fs.mkdir(artifactDir, { recursive: true })
+      const stagedWikiDir = path.join(outputRoot, 'public', 'wiki-reader')
+      if (fsSync.existsSync(stagedWikiDir)) {
+        await fs.cp(stagedWikiDir, path.join(artifactDir, 'staged-wiki-reader'), { recursive: true })
+      }
+    }
 
     const routerProviders = res.providerStats?.providers || {}
     const routerTotalCalls = Number(routerProviders.gemini?.calls || 0) + Number(routerProviders.groq?.calls || 0)
@@ -203,21 +398,38 @@ async function runRealStagingBenchmark({ limit = 10, mode = 'auto' } = {}) {
     const inputTokens = Number(res.tokenStats?.inputTokens || 0)
     const outputTokens = Number(res.tokenStats?.outputTokens || 0)
     const published = Number(res.generatedCount || 0)
+    const spAttempts = Number(res.singlePassUsed || 0)
+    const spSuccess = Number(res.singlePassSuccess || 0)
+    const fallbacks = Number(res.threeStepFallback || 0)
 
     return {
       ok: true,
-      kind: 'real-isolated-staging',
-      costUsd: 0,
-      freeTierKeysUsed: { gemini: keys.geminiPresent.length, groq: keys.groqPresent.length },
+      reportType: 'full-staging-benchmark',
+      productionConfigParity: {
+        loreCardsV2: true,
+        SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,
+        pixelFilterEnabled: true,
+        visionFilterEnabled: true,
+        renderedLayoutGateEnabled: true,
+        isolatedOutputRoot: true,
+        isolatedCache: true,
+      },
+      billingGuard: {
+        freeTierRoutesOnly: routeCheck.freeTierRoutesOnly,
+        ownerFreeTierConfirmed: routeCheck.ownerFreeTierConfirmed,
+        billingNote: routeCheck.billingNote,
+        keyCounts: { gemini: routeCheck.geminiKeyCount, groq: routeCheck.groqKeyCount },
+      },
       editorialMode: mode,
       candidatesAttempted: candidates.length,
       scannedCount: res.scannedCount,
       publishedPassedAllGates: published,
       candidatePassRate: candidates.length ? Number((published / candidates.length).toFixed(3)) : 0,
-      singlePassAttempts: res.singlePassUsed || 0,
-      singlePassSuccess: res.singlePassSuccess || 0,
-      singlePassSuccessRate: res.singlePassSuccessRate || 0,
-      threeStepFallback: res.threeStepFallback || 0,
+      singlePassAttempts: spAttempts,
+      singlePassSuccess: spSuccess,
+      singlePassSuccessRate: spAttempts ? Number((spSuccess / spAttempts).toFixed(3)) : 0,
+      threeStepFallback: fallbacks,
+      fallbackRate: spAttempts ? Number((fallbacks / spAttempts).toFixed(3)) : 0,
       totalAiRequests,
       routerCalls: routerTotalCalls,
       directAndVisionCalls: directCalls,
@@ -228,12 +440,16 @@ async function runRealStagingBenchmark({ limit = 10, mode = 'auto' } = {}) {
       totalTokens,
       tokensPerPublished: published ? Math.round(totalTokens / published) : null,
       byRole: res.tokenStats?.byRole || {},
-      sourceRequests: res.sourceRequests || 0,
+      httpRequests: countingFetch.getStats(),
+      httpRequestsPerPublished: published ? Number((countingFetch.getStats().totalHttpRequests / published).toFixed(2)) : null,
+      cacheStats: res.cacheStats || {},
+      warmCacheResult,
       elapsedSeconds: Number(((Date.now() - startedAt) / 1000).toFixed(2)),
       stopReason: res.stopReason,
       skippedNoLeadImage: res.skippedNoLeadImageCount || 0,
       skippedQuality: res.skippedQualityCount || 0,
       qualityErrorHistogram: res.qualityErrorHistogram || {},
+      publishedTitles: (res.stories || []).map(s => ({ id: s.id, title: s.title, category: s.category, sourceOrigin: s.sourceOrigin || 'wikipedia' })),
     }
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
@@ -243,8 +459,14 @@ async function runRealStagingBenchmark({ limit = 10, mode = 'auto' } = {}) {
 async function main() {
   const opts = parseCliArgs()
   const result = opts.liveSourceProbe
-    ? await runLiveSourceProbe({ limit: opts.limit })
-    : await runRealStagingBenchmark({ limit: opts.limit, mode: opts.mode })
+    ? await runLiveSourceProbe({ limit: opts.limit, includeOpenSources: opts.includeOpenSources })
+    : await runRealStagingBenchmark({
+        limit: opts.limit,
+        mode: opts.mode,
+        includeOpenSources: opts.includeOpenSources,
+        warmCacheCheck: opts.warmCacheCheck,
+        artifactDir: opts.artifactDir,
+      })
 
   if (opts.reportFile) {
     await fs.mkdir(path.dirname(opts.reportFile), { recursive: true })
@@ -254,14 +476,16 @@ async function main() {
   if (opts.json || result.blockedReason) {
     console.log(JSON.stringify(result, null, 2))
   } else if (opts.liveSourceProbe) {
-    console.log(`[probe] 0-AI Live Source Probe: ${result.readyCount}/${result.candidatesTested} ready (${Math.round(result.readyRate * 100)}%), skippedPhotos=${result.skippedPhotos}, errors=${result.errors}, elapsed=${result.elapsedSeconds}s`)
+    console.log(`[probe] Preliminary 0-AI Source Probe: ${result.readyCount}/${result.candidatesTested} ready (${Math.round(result.readyRate * 100)}%), httpRequests=${result.httpRequests.totalHttpRequests}, skippedPhotos=${result.skippedPhotos}, errors=${result.errors}, elapsed=${result.elapsedSeconds}s`)
   } else {
-    console.log('\n=== SAGA V2 REAL ISOLATED STAGING BENCHMARK ($0 FREE-TIER) ===')
+    console.log('\n=== SAGA V2 FULL ISOLATED STAGING BENCHMARK ===')
     console.log(`Mode: ${result.editorialMode} | Candidates: ${result.candidatesAttempted} | Passed ALL Gates: ${result.publishedPassedAllGates} (${Math.round(result.candidatePassRate * 100)}%)`)
-    console.log(`Single-Pass: ${result.singlePassSuccess}/${result.singlePassAttempts} (${Math.round(result.singlePassSuccessRate * 100)}%) | 3-Step Fallbacks: ${result.threeStepFallback}`)
+    console.log(`Single-Pass: ${result.singlePassSuccess}/${result.singlePassAttempts} (${Math.round(result.singlePassSuccessRate * 100)}%) | Fallbacks: ${result.threeStepFallback} (${Math.round(result.fallbackRate * 100)}%)`)
     console.log(`Total AI Requests (incl. Vision/retry/repair/failed): ${result.totalAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
+    console.log(`Real HTTP Requests: ${result.httpRequests.totalHttpRequests} (avg/pub=${result.httpRequestsPerPublished ?? 'n/a'}, errors=${result.httpRequests.httpErrors})`)
     console.log(`Tokens: total=${result.totalTokens} (in=${result.inputTokens}, out=${result.outputTokens}, avg/pub=${result.tokensPerPublished ?? 'n/a'})`)
     console.log(`Elapsed: ${result.elapsedSeconds}s | StopReason: ${result.stopReason}`)
+    console.log(`Billing Guard: ${result.billingGuard.billingNote}`)
   }
 
   if (result.blockedReason) process.exit(2)

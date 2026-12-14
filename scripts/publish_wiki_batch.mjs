@@ -4406,7 +4406,7 @@ export async function runPublishWikiBatch({
      ...(effectiveLoreCardsV2?{minPhotos:effectiveMinPhotos,targetPhotos:effectiveMinPhotos+2,cache:activeCache}:{})
     })
     verifiedPhotos=mediaCheck.photos||[]
-    if(effectiveLoreCardsV2&&!dryRun&&fetchImpl===fetch&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
+    if(effectiveLoreCardsV2&&!dryRun&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
      const decoder=await getPixelDecoder()
      const pxKept=[]
      for(const ph of verifiedPhotos){

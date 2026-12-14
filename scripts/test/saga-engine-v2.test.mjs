@@ -13,10 +13,13 @@ import {
 import { createEngineCache } from '../wiki/engineCache.mjs'
 import {
   OPEN_KNOWLEDGE_SOURCES,
+  fetchOpenSourceArticle,
+  fetchOpenSourceCandidates,
   parseOpenSourceArticleHtml,
   probeImageDimensionsFromBuffer,
   verifyOpenSourcePhotoDimensions,
 } from '../wiki/openSources.mjs'
+import { createCountingFetch, verifyFreeTierRoutes } from '../benchmark_engine_v2.mjs'
 import {
   appendWikiStories,
   canonicalStoryKey,
@@ -182,12 +185,13 @@ test('1. Image-first queue estimation and readiness scoring prioritizes photo-ri
   assert.equal(envPending[0].readinessScore, 85)
 })
 
-test('2. Open-knowledge source adapters verify explicit text/image rights and real binary dimensions', async () => {
+test('2. Open-knowledge source adapters reject prose-only mentions, mixed credits, and unverified auto-publish', async () => {
   const nasaCfg = OPEN_KNOWLEDGE_SOURCES.find(s => s.id === 'nasa-earth')
-  const validHtml = `<html><body><main><h1>Glacier Retreat in Patagonia</h1>
+  const validHtml = `<html><head><meta name="author" content="NASA Earth Observatory" /></head><body><main><h1>Glacier Retreat in Patagonia</h1>
     <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/patagonia.jpg" alt="Patagonia icefield" /><figcaption>NASA Earth Observatory image of Southern Patagonian Ice Field.</figcaption></figure>
-    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/esa_view.jpg" alt="ESA view" /><figcaption>Satellite view credited to ESA / Copernicus Sentinel.</figcaption></figure>
-    <p>${'NASA Earth Observatory satellite observations reveal long-term changes across mountain glaciers in southern Patagonia over the past four decades of field measurement. '.repeat(5)}</p>
+    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/mixed_esa.jpg" alt="Mixed ESA view" /><figcaption>Satellite view by NASA/ESA Copernicus Sentinel.</figcaption></figure>
+    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/mixed_partner.jpg" alt="Mixed partner" /><figcaption>Image by NASA and Acme Satellite Corp.</figcaption></figure>
+    <p>${'Satellite observations reveal long-term changes across mountain glaciers in southern Patagonia over the past four decades of field measurement. '.repeat(5)}</p>
     <p>${'Researchers track ice thickness and meltwater lakes using optical instruments and radar altimetry aboard multiple Earth observation spacecraft. '.repeat(5)}</p>
     <p>${'Regional weather patterns continue to influence snow accumulation along high-elevation ridges throughout the southern hemisphere winter season. '.repeat(5)}</p>
   </main></body></html>`
@@ -199,17 +203,22 @@ test('2. Open-knowledge source adapters verify explicit text/image rights and re
   assert.equal(parsed.pageId, null)
   assert.equal(parsed.sourceRevisionId, null)
   assert.match(parsed.sourceContentHash, /^[a-f0-9]{64}$/)
-  // Only the NASA-credited figure passes; the ESA/Copernicus figure is rejected per-image
+  assert.match(parsed.textRightsEvidence, /NASA Earth Observatory/)
+  // Only the pure NASA-credited figure passes; both mixed-credit figures are rejected per-image
   assert.equal(parsed.preverifiedPhotos.length, 1)
   assert.equal(parsed.preverifiedPhotos[0].originType, 'nasa-public-domain')
+  assert.match(parsed.preverifiedPhotos[0].provenance.originalCredit, /NASA Earth Observatory/)
+  assert.match(parsed.preverifiedPhotos[0].provenance.imageRightsEvidence, /NASA Earth Observatory/)
   // Never fabricate assumed 960x640 dimensions before real binary probe
   assert.equal(parsed.preverifiedPhotos[0].width, null)
   assert.equal(parsed.preverifiedPhotos[0].height, null)
   assert.equal(parsed.preverifiedPhotos[0].dimensionsVerified, false)
 
-  // Missing explicit agency proof on science.nasa.gov MUST fail closed (no domain-only PD inference)
-  const noProofHtml = validHtml.replace(/NASA Earth Observatory/g, 'Field report')
-  assert.throws(() => parseOpenSourceArticleHtml(noProofHtml, {
+  // False-positive guard: third-party prose that merely MENTIONS NASA/USGS/NOAA without agency authorship metadata MUST fail closed
+  const proseMentionOnlyHtml = validHtml
+    .replace('<meta name="author" content="NASA Earth Observatory" />', '<meta name="author" content="Jane Doe" />')
+    .replace('Satellite observations', 'According to NASA and USGS scientists, satellite observations')
+  assert.throws(() => parseOpenSourceArticleHtml(proseMentionOnlyHtml, {
     sourceConfig: nasaCfg,
     url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
   }), /missing explicit first-party/)
@@ -220,6 +229,13 @@ test('2. Open-knowledge source adapters verify explicit text/image rights and re
     sourceConfig: nasaCfg,
     url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
   }), /third-party rights notice/)
+
+  // Unverified adapters stay paused from auto-publish while preserving adapter architecture
+  assert.deepEqual(await fetchOpenSourceCandidates({ verifiedOnly: true }), [])
+  await assert.rejects(
+    () => fetchOpenSourceArticle({ sourceOrigin: 'nasa-earth', sourceUrl: 'https://science.nasa.gov/earth/test' }),
+    /paused pending full end-to-end rights verification/
+  )
 
   // Real binary PNG IHDR header probe (1200x800 valid vs 320x200 too small)
   const makePng = (w, h) => {
@@ -720,4 +736,27 @@ test('10. Adaptive autopilot schedule and maxZeroSuccessStreak safety stop work 
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
+})
+
+test('11. Staging benchmark countingFetch preserves isLiveFetch and verifyFreeTierRoutes blocks paid models', async () => {
+  const cf = createCountingFetch(async url => ({ ok: !String(url).includes('fail'), status: String(url).includes('fail') ? 500 : 200 }))
+  assert.equal(cf.isLiveFetch, true)
+  await cf('https://en.wikipedia.org/w/api.php?action=parse')
+  await cf('https://upload.wikimedia.org/wikipedia/commons/a.jpg')
+  await cf('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent')
+  await cf('https://api.groq.com/openai/v1/chat/completions?fail=1')
+  const st = cf.getStats()
+  assert.equal(st.totalHttpRequests, 4)
+  assert.equal(st.httpErrors, 1)
+  assert.equal(st.byCategory.wikipedia, 1)
+  assert.equal(st.byCategory.imageDownload, 1)
+  assert.equal(st.byCategory.gemini, 1)
+  assert.equal(st.byCategory.groq, 1)
+
+  const paidCheck = verifyFreeTierRoutes({ GEMINI_API_KEY: 'dummy', GEMINI_MODEL: 'gemini-2.5-pro' })
+  assert.equal(paidCheck.freeTierRoutesOnly, false)
+  assert.equal(paidCheck.ownerFreeTierConfirmed, false)
+  const freeCheck = verifyFreeTierRoutes({ GEMINI_API_KEY: 'dummy', GEMINI_MODEL: 'gemini-3.5-flash-lite', SAGA_FREE_TIER_CONFIRMED: '1' })
+  assert.equal(freeCheck.freeTierRoutesOnly, true)
+  assert.equal(freeCheck.ownerFreeTierConfirmed, true)
 })

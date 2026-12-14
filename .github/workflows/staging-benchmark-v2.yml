@@ -4,53 +4,85 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Bounded candidate count (1-15)"
+        description: "Bounded candidate count (1-10)"
         required: false
         default: "10"
       mode:
         description: "Editorial mode: auto | single-pass | 3-step"
         required: false
         default: "auto"
+      free_tier_confirmed:
+        description: "Set true only after confirming repository API keys are free-tier"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - feat/saga-autonomous-engine-v2
 
 permissions:
   contents: read
 
+concurrency:
+  group: saga-staging-benchmark-v2
+  cancel-in-progress: false
+
 jobs:
   staging-benchmark:
+    # Only runs on manual workflow_dispatch OR an explicit owner-approved commit containing [run-staging-v2]
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-staging-v2]'))
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
+    env:
+      SAGA_EDITORIAL_LAYOUT: '4'
+      SAGA_VISION_FILTER: '1'
+      SAGA_PIXEL_FILTER: '1'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run isolated staging benchmark (no repo/catalog mutations)
+      - name: Install Chromium and build Reader assets for rendered layout gate
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build
+
+      - name: Run isolated staging benchmark (10 candidates, cold + warm cache, zero repo mutation)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          SAGA_FREE_TIER_CONFIRMED: ${{ (inputs.free_tier_confirmed == true || contains(github.event.head_commit.message, '[free-tier-confirmed]')) && '1' || '0' }}
         run: |
           node scripts/benchmark_engine_v2.mjs \
             --limit="${{ github.event.inputs.limit || '10' }}" \
             --mode="${{ github.event.inputs.mode || 'auto' }}" \
-            --report="/tmp/saga-staging-benchmark.json"
+            --include-open-sources \
+            --warm-cache-check \
+            --report="/tmp/saga-staging-benchmark.json" \
+            --artifact-dir="/tmp/saga-staging-artifacts"
 
-      - name: Upload staging benchmark report
+      - name: Upload staging benchmark report & staged article evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: saga-staging-benchmark-v2
-          path: /tmp/saga-staging-benchmark.json
+          name: saga-staging-benchmark-v2-${{ github.run_id }}
+          path: |
+            /tmp/saga-staging-benchmark.json
+            /tmp/saga-staging-artifacts
           if-no-files-found: ignore

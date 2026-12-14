@@ -159,7 +159,7 @@ export async function prepareArticleCandidate(item, {
     cache,
   })
   let verifiedPhotos = mediaCheck.photos || []
-  if (!skipPixel && verifiedPhotos.length >= minPhotos && (fetchImpl === fetch || pixelDecoder)) {
+  if (!skipPixel && verifiedPhotos.length >= minPhotos && (fetchImpl === fetch || fetchImpl?.isLiveFetch === true || pixelDecoder)) {
     const pxKept = []
     for (const ph of verifiedPhotos) {
       const pxCached = cache?.get?.('media', `px:${ph.url}`)
@@ -217,6 +217,7 @@ export async function runPreparePool({
   poolFile = DEFAULT_PREPARED_POOL_FILE,
   targetReady = 40,
   maxScan = 80,
+  maxRuntimeMs = 8 * 60_000,
   minPhotos = 5,
   includeOpenSources = false,
   fetchImpl = fetch,
@@ -224,6 +225,10 @@ export async function runPreparePool({
   cache = null,
   skipPixel = false,
 } = {}) {
+  const startedAt = Date.now()
+  const deadlineMs = Number.isFinite(Number(maxRuntimeMs)) && Number(maxRuntimeMs) > 0
+    ? startedAt + Number(maxRuntimeMs)
+    : Infinity
   const activeCache = cache || createEngineCache()
   const catalog = await readWikiCatalog(root)
   const usedKeys = new Set(catalog.stories.map(canonicalStoryKey).filter(Boolean))
@@ -287,7 +292,7 @@ export async function runPreparePool({
 
   let pixelDecoder = null
   const getDecoder = async () => {
-    if (!pixelDecoder && !skipPixel && fetchImpl === fetch) {
+    if (!pixelDecoder && !skipPixel && (fetchImpl === fetch || fetchImpl?.isLiveFetch === true)) {
       pixelDecoder = await createBrowserPixelDecoder().catch(() => null)
     }
     return pixelDecoder
@@ -297,11 +302,16 @@ export async function runPreparePool({
   let skippedNoImage = 0
   let scanned = 0
   let queueDirty = false
+  let timedOut = false
   const bufferCache = new Map()
 
   try {
     for (const item of candidates) {
       if (pool.items.length >= targetReady || scanned >= maxScan) break
+      if (Date.now() >= deadlineMs) {
+        timedOut = true
+        break
+      }
       scanned++
       try {
         const res = await prepareArticleCandidate(item, {
@@ -339,12 +349,11 @@ export async function runPreparePool({
     }
   } finally {
     if (pixelDecoder) await pixelDecoder.close().catch(() => {})
+    await savePreparedPool(poolFile, pool).catch(() => {})
+    activeCache.flush()
+    if (queueDirty) {
+      await writeJsonAtomic(queueFile, queue).catch(() => {})
+    }
   }
-
-  await savePreparedPool(poolFile, pool)
-  activeCache.flush()
-  if (queueDirty) {
-    await writeJsonAtomic(queueFile, queue)
-  }
-  return { ready: pool.items.length, added, skippedNoImage, scanned, poolFile }
+  return { ready: pool.items.length, added, skippedNoImage, scanned, timedOut, poolFile }
 }
