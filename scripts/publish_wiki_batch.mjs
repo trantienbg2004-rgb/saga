@@ -22,7 +22,7 @@ import {CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,pr
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
 import {createEngineCache} from './wiki/engineCache.mjs'
 import {buildMicroGlossaryDeltaPrompt,cacheValidatedGlossaryEntries,hydrateGlossaryDeterministic} from './wiki/glossaryHydrator.mjs'
-import {loadPreparedPool,savePreparedPool} from './wiki/preparePool.mjs'
+import {isPreparedPacketFresh,loadPreparedPool,savePreparedPool} from './wiki/preparePool.mjs'
 import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mjs'
 export {validateBatchDictionaryPreflight}
 import {runSharedPublishGate} from './lib/sharedPublishGate.mjs'
@@ -3535,7 +3535,7 @@ async function repairAndHydrateLoreCardsDraft({
  }
 
  if(quality.ok){
-  cacheValidatedGlossaryEntries(normalizedDraft.glossary,{sourceTitle:source.sourceTitle,cache})
+  cacheValidatedGlossaryEntries(normalizedDraft.glossary,{sourceTitle:source.sourceTitle,variants:normalizedDraft.variants,cache})
  }
 
  return {
@@ -4114,7 +4114,7 @@ export async function runPublishWikiBatch({
  if(resolvedPoolFile){
   preparedPool=await loadPreparedPool(resolvedPoolFile)
   const readyPackets=(preparedPool.items||[]).filter(pkt=>{
-   if(!pkt?.key||usedSourceKeys.has(pkt.key))return false
+   if(!pkt?.key||usedSourceKeys.has(pkt.key)||!isPreparedPacketFresh(pkt))return false
    const photos=(pkt.verifiedPhotos||[]).filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
    return photos.length>=effectiveMinPhotos
   })
@@ -4158,10 +4158,13 @@ export async function runPublishWikiBatch({
  let preparedPoolHits=0
  let editorialCacheHits=0
  let singlePassUsed=0
+ let singlePassSuccess=0
  let threeStepFallback=0
  let zeroSuccessStreak=0
  let streakStopped=false
  const consumedPoolKeys=new Set()
+ const reservedImages=new Set()
+ const directTokenStats={calls:0,failedCalls:0,inputTokens:0,outputTokens:0,totalTokens:0,byRole:{}}
  const reportStories=[]
  const transientErrors=[]
  const qualityErrorHistogram={}
@@ -4235,22 +4238,38 @@ export async function runPublishWikiBatch({
    await waitImpl(effectiveDelayMs)
   }
   geminiCalls++
+  directTokenStats.calls++
   const activeModelChain=Array.isArray(modelChainOverride)&&modelChainOverride.length?modelChainOverride:modelChain
-  return callGeminiWithFailover(prompt,keyStateOverride,{
-   model:activeModelChain[0],
-   fallbackModels:activeModelChain.slice(1),
-   schema,
-   extraParts,
-   unavailableRetryMs,
-   maxCooldownMs,
-   requestTimeoutMs,
-   deadlineMs,
-   minCallBudgetMs:Math.min(12_000,reserveMs),
-   nowFn,
-   waitImpl,
-   fetchImpl,
-   callGeminiImpl
-  })
+  try{
+   const res=await callGeminiWithFailover(prompt,keyStateOverride,{
+    model:activeModelChain[0],
+    fallbackModels:activeModelChain.slice(1),
+    schema,
+    extraParts,
+    unavailableRetryMs,
+    maxCooldownMs,
+    requestTimeoutMs,
+    deadlineMs,
+    minCallBudgetMs:Math.min(12_000,reserveMs),
+    nowFn,
+    waitImpl,
+    fetchImpl,
+    callGeminiImpl
+   })
+   const inp=Number(res?.usage?.inputTokens||res?.usage?.promptTokenCount||0)
+   const out=Number(res?.usage?.outputTokens||res?.usage?.candidatesTokenCount||0)
+   const tot=Number(res?.usage?.totalTokens||(inp+out)||0)
+   const roleKey=isVisionCall?'vision':role
+   directTokenStats.inputTokens+=inp
+   directTokenStats.outputTokens+=out
+   directTokenStats.totalTokens+=tot
+   const br=directTokenStats.byRole[roleKey]||(directTokenStats.byRole[roleKey]={calls:0,inputTokens:0,outputTokens:0,totalTokens:0})
+   br.calls++;br.inputTokens+=inp;br.outputTokens+=out;br.totalTokens+=tot
+   return res
+  }catch(err){
+   directTokenStats.failedCalls++
+   throw err
+  }
  }
 
  const prepareEditorial=({draft,source,trimmed,verifiedPhotos,usedImages=new Set()})=>{
@@ -4324,6 +4343,11 @@ export async function runPublishWikiBatch({
   let stopDispatch=false
   const processOneCandidate=async(item)=>{
   const prevQueueStatus=item.status
+  const myReserved=[]
+  const releaseReserved=()=>{
+   for(const u of myReserved)reservedImages.delete(u)
+   myReserved.length=0
+  }
   try{
    console.log(`[batch] (${generatedStories.length+1}/${targetPublished}) Checking [${item.topic}] "${item.title}"...`)
    let source=null
@@ -4331,7 +4355,7 @@ export async function runPublishWikiBatch({
    let verifiedPhotos=[]
    let mediaCheck={photos:[],rejected:[]}
    let visionRejected=[]
-   let candidateUsedImages=item._explicit?new Set():usedImages
+   let candidateUsedImages=item._explicit?new Set():new Set([...usedImages,...reservedImages])
 
    if(item._preparedPacket){
     preparedPoolHits++
@@ -4345,7 +4369,7 @@ export async function runPublishWikiBatch({
     sourceRequests++
     const isOpenItem=Boolean(item?.sourceOrigin&&item.sourceOrigin!=='wikipedia')
     source=isOpenItem
-     ?await fetchOpenSourceArticle(item,{fetchImpl})
+     ?await fetchOpenSourceArticle(item,{fetchImpl,bufferCache})
      :await fetchPageImpl(item.title,{fetchImpl,spacingMs:250})
    }
 
@@ -4451,6 +4475,13 @@ export async function runPublishWikiBatch({
     skippedNoImage.push(item.title)
     return
    }
+   if(!item._explicit){
+    for(const ph of verifiedPhotos){
+     for(const u of [ph?.url,ph?.provenance?.imagePageUrl]){
+      if(u&&!reservedImages.has(u)){reservedImages.add(u);myReserved.push(u)}
+     }
+    }
+   }
 
    if(!effectiveLoreCardsV2&&!hasCoverPhoto){
     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (0 valid commercial-safe lead or main-subject cover photos; bodyPhotos=${verifiedPhotos.length}, rejected=${(mediaCheck.rejected||[]).length}).`)
@@ -4512,6 +4543,7 @@ export async function runPublishWikiBatch({
    }else if(effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
     const canSinglePass=editorialMode==='single-pass'||(editorialMode==='auto'&&(!useMultiProviderRouter||llmRouter.hasHighOutputRoute()))
     let stepOutcome=null
+    let usedThreeStepForItem=false
     if(canSinglePass){
      singlePassUsed++
      stepOutcome=await generateLoreCardsV2SinglePass({
@@ -4529,6 +4561,7 @@ export async function runPublishWikiBatch({
      articleGeminiCalls+=stepOutcome.geminiCalls||0
     }
     if(!stepOutcome||(stepOutcome.incompleteStructure&&editorialMode==='auto')){
+     usedThreeStepForItem=true
      threeStepFallback++
      const threeStep=await generateLoreCardsV2ThreeStep({
       source,
@@ -4563,10 +4596,11 @@ export async function runPublishWikiBatch({
     normalizedDraft=stepOutcome.normalizedDraft
     quality=stepOutcome.quality
     totalGeminiCalls+=articleGeminiCalls
+    if(canSinglePass&&!usedThreeStepForItem&&quality?.ok)singlePassSuccess++
     if(quality?.ok&&activeCache&&editorialCacheKey&&!item._regenerate){
      activeCache.set('editorial',editorialCacheKey,{normalizedDraft,modelsUsed:[...generationModelsUsed]})
     }
-    console.log(`[batch]   -> ${canSinglePass&&!threeStepFallback?'Single-Pass':'3-step'} LoreCardsV2: calls=${articleGeminiCalls}, ok=${quality.ok}${quality.ok?'':', errors='+quality.errors.slice(0,3).join(' | ')}`)
+    console.log(`[batch]   -> ${canSinglePass&&!usedThreeStepForItem?'Single-Pass':'3-step'} LoreCardsV2: calls=${articleGeminiCalls}, ok=${quality.ok}${quality.ok?'':', errors='+quality.errors.slice(0,3).join(' | ')}`)
    }else{
     const prompt=buildBatchPrompt(source,item.topic,trimmed.evidence,verifiedPhotos,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,pageContract:effectivePageContract,loreCardsV2:effectiveLoreCardsV2})
     const firstRes=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema:effectivePageContract?CONTRACT_STORY_SCHEMA:effectiveEditorialRhythm?ADAPTIVE_STORY_SCHEMA:BATCH_STORY_SCHEMA})
@@ -5013,6 +5047,8 @@ export async function runPublishWikiBatch({
     stopDispatch=true
     return
    }
+  }finally{
+   releaseReserved()
   }
   }
   const workerLoop=async()=>{
@@ -5072,7 +5108,24 @@ export async function runPublishWikiBatch({
  }
 
  const routerStats=llmRouter.getStats()
- const tokenStats=routerStats.tokens||{inputTokens:0,outputTokens:0,totalTokens:0,byRole:{}}
+ const baseTokens=routerStats.tokens||{inputTokens:0,outputTokens:0,totalTokens:0,byRole:{}}
+ const mergedByRole=structuredClone(baseTokens.byRole||{})
+ for(const [rKey,row] of Object.entries(directTokenStats.byRole||{})){
+  const cur=mergedByRole[rKey]||(mergedByRole[rKey]={calls:0,inputTokens:0,outputTokens:0,totalTokens:0})
+  cur.calls+=row.calls||0
+  cur.inputTokens+=row.inputTokens||0
+  cur.outputTokens+=row.outputTokens||0
+  cur.totalTokens+=row.totalTokens||0
+ }
+ const tokenStats={
+  inputTokens:(baseTokens.inputTokens||0)+directTokenStats.inputTokens,
+  outputTokens:(baseTokens.outputTokens||0)+directTokenStats.outputTokens,
+  totalTokens:(baseTokens.totalTokens||0)+directTokenStats.totalTokens,
+  directCalls:directTokenStats.calls,
+  directFailedCalls:directTokenStats.failedCalls,
+  byRole:mergedByRole
+ }
+ const singlePassSuccessRate=singlePassUsed?Number((singlePassSuccess/singlePassUsed).toFixed(3)):0
  const cacheStats=activeCache?activeCache.getStats():{}
  const avgTokensPerPublished=generatedStories.length?Math.round(tokenStats.totalTokens/generatedStories.length):0
  if(!dryRun){
@@ -5122,6 +5175,8 @@ export async function runPublishWikiBatch({
    mode:rewriteOutdated?'rewrite':'new',
    editorialMode,
    singlePassUsed,
+   singlePassSuccess,
+   singlePassSuccessRate,
    threeStepFallback,
    preparedPoolHits,
    editorialCacheHits,

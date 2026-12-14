@@ -11,7 +11,12 @@ import {
   countLikelyPhotoFiles,
 } from '../build_wiki_queue.mjs'
 import { createEngineCache } from '../wiki/engineCache.mjs'
-import { OPEN_KNOWLEDGE_SOURCES, parseOpenSourceArticleHtml } from '../wiki/openSources.mjs'
+import {
+  OPEN_KNOWLEDGE_SOURCES,
+  parseOpenSourceArticleHtml,
+  probeImageDimensionsFromBuffer,
+  verifyOpenSourcePhotoDimensions,
+} from '../wiki/openSources.mjs'
 import {
   appendWikiStories,
   canonicalStoryKey,
@@ -26,7 +31,7 @@ import {
   filterPhotosWithVision,
   preselectCardPhotos,
 } from '../wiki/batch-media.mjs'
-import { runPreparePool } from '../wiki/preparePool.mjs'
+import { isPreparedPacketFresh, runPreparePool } from '../wiki/preparePool.mjs'
 import {
   buildMicroGlossaryDeltaPrompt,
   cacheValidatedGlossaryEntries,
@@ -115,6 +120,7 @@ function makeSampleGlossary() {
     { surface: 'hydrological', lemma: 'hydrological', type: 'word', pos: 'adj', ipa: '/ˌhaɪdrəˈlɒdʒɪkəl/', vi_context: 'thủy văn', en_def: 'About water on Earth.', cefr: 'C1' },
     { surface: 'subterranean', lemma: 'subterranean', type: 'word', pos: 'adj', ipa: '/ˌsʌbtəˈreɪniən/', vi_context: 'dưới lòng đất', en_def: 'Under the ground.', cefr: 'C1' },
     { surface: 'aquifers', lemma: 'aquifer', type: 'word', pos: 'noun', ipa: '/ˈækwɪfər/', vi_context: 'tầng chứa nước', en_def: 'Rock under the ground that holds water.', cefr: 'C1' },
+    { surface: 'calibrate', lemma: 'calibrate', type: 'word', pos: 'verb', ipa: '/ˈkælɪbreɪt/', vi_context: 'hiệu chỉnh', en_def: 'To measure and set a tool or plan carefully.', cefr: 'C1' },
     { surface: 'recalibrate', lemma: 'recalibrate', type: 'word', pos: 'verb', ipa: '/riːˈkælɪbreɪt/', vi_context: 'hiệu chỉnh lại', en_def: 'To change and set again.', cefr: 'C1' },
     { surface: 'estuary', lemma: 'estuary', type: 'word', pos: 'noun', ipa: '/ˈestʃueri/', vi_context: 'cửa sông', en_def: 'Where a river meets the sea.', cefr: 'C1' },
     { surface: 'breakwater', lemma: 'breakwater', type: 'word', pos: 'noun', ipa: '/ˈbreɪkwɔːtər/', vi_context: 'đê chắn sóng', en_def: 'A strong wall in water near land.', cefr: 'C1' },
@@ -136,6 +142,16 @@ function makeSampleGlossary() {
     { surface: 'replenishes', lemma: 'replenish', type: 'word', pos: 'verb', ipa: '/rɪˈplenɪʃ/', vi_context: 'bổ sung lại', en_def: 'To fill something up again.', cefr: 'C1' },
     { surface: 'arid', lemma: 'arid', type: 'word', pos: 'adj', ipa: '/ˈærɪd/', vi_context: 'khô cằn', en_def: 'Very dry with little rain.', cefr: 'C1' },
     { surface: 'maritime', lemma: 'maritime', type: 'word', pos: 'adj', ipa: '/ˈmærɪtaɪm/', vi_context: 'hàng hải', en_def: 'About ships and the sea.', cefr: 'C1' },
+    { surface: 'barges', lemma: 'barge', type: 'word', pos: 'noun', ipa: '/bɑːrdʒ/', vi_context: 'sà lan', en_def: 'A long flat boat that carries heavy goods on rivers.', cefr: 'C1' },
+    { surface: 'structural', lemma: 'structural', type: 'word', pos: 'adj', ipa: '/ˈstrʌktʃərəl/', vi_context: 'thuộc kết cấu', en_def: 'About the main strong frame of a building.', cefr: 'C1' },
+    { surface: 'timber', lemma: 'timber', type: 'word', pos: 'noun', ipa: '/ˈtɪmbər/', vi_context: 'gỗ xây dựng', en_def: 'Large cut wood used for building things.', cefr: 'C1' },
+    { surface: 'hubs', lemma: 'hub', type: 'word', pos: 'noun', ipa: '/hʌb/', vi_context: 'trung tâm', en_def: 'A busy center where roads or trade meet.', cefr: 'C1' },
+    { surface: 'routinely', lemma: 'routinely', type: 'word', pos: 'adv', ipa: '/ruːˈtiːnli/', vi_context: 'thường xuyên', en_def: 'Done again and again as a normal habit.', cefr: 'C1' },
+    { surface: 'consultations', lemma: 'consultation', type: 'word', pos: 'noun', ipa: '/ˌkɒnsəlˈteɪʃən/', vi_context: 'cuộc tham vấn', en_def: 'A meeting to talk and share advice.', cefr: 'C1' },
+    { surface: 'administrators', lemma: 'administrator', type: 'word', pos: 'noun', ipa: '/ədˈmɪnɪstreɪtər/', vi_context: 'quản trị viên', en_def: 'A person who runs an office or group.', cefr: 'C1' },
+    { surface: 'downstream', lemma: 'downstream', type: 'word', pos: 'adv', ipa: '/ˌdaʊnˈstriːm/', vi_context: 'hạ lưu', en_def: 'Further down a river in the way water moves.', cefr: 'C1' },
+    { surface: 'hulls', lemma: 'hull', type: 'word', pos: 'noun', ipa: '/hʌl/', vi_context: 'thân tàu', en_def: 'The main outside body of a boat or ship.', cefr: 'C1' },
+    { surface: 'refills', lemma: 'refill', type: 'word', pos: 'verb', ipa: '/ˌriːˈfɪl/', vi_context: 'làm đầy lại', en_def: 'To fill something with water or goods again.', cefr: 'C1' },
   ]
 }
 
@@ -166,11 +182,12 @@ test('1. Image-first queue estimation and readiness scoring prioritizes photo-ri
   assert.equal(envPending[0].readinessScore, 85)
 })
 
-test('2. Open-knowledge source adapters validate NASA/USGS PD and reject third-party notices fail-closed', () => {
+test('2. Open-knowledge source adapters verify explicit text/image rights and real binary dimensions', async () => {
   const nasaCfg = OPEN_KNOWLEDGE_SOURCES.find(s => s.id === 'nasa-earth')
   const validHtml = `<html><body><main><h1>Glacier Retreat in Patagonia</h1>
-    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/patagonia.jpg" width="1200" height="800" alt="Patagonia icefield" /><figcaption>Satellite view of Southern Patagonian Ice Field.</figcaption></figure>
-    <p>${'Satellite observations reveal long-term changes across mountain glaciers in southern Patagonia over the past four decades of field measurement. '.repeat(5)}</p>
+    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/patagonia.jpg" alt="Patagonia icefield" /><figcaption>NASA Earth Observatory image of Southern Patagonian Ice Field.</figcaption></figure>
+    <figure><img src="https://eoimages.gsfc.nasa.gov/images/imagerecords/150000/esa_view.jpg" alt="ESA view" /><figcaption>Satellite view credited to ESA / Copernicus Sentinel.</figcaption></figure>
+    <p>${'NASA Earth Observatory satellite observations reveal long-term changes across mountain glaciers in southern Patagonia over the past four decades of field measurement. '.repeat(5)}</p>
     <p>${'Researchers track ice thickness and meltwater lakes using optical instruments and radar altimetry aboard multiple Earth observation spacecraft. '.repeat(5)}</p>
     <p>${'Regional weather patterns continue to influence snow accumulation along high-elevation ridges throughout the southern hemisphere winter season. '.repeat(5)}</p>
   </main></body></html>`
@@ -182,14 +199,53 @@ test('2. Open-knowledge source adapters validate NASA/USGS PD and reject third-p
   assert.equal(parsed.pageId, null)
   assert.equal(parsed.sourceRevisionId, null)
   assert.match(parsed.sourceContentHash, /^[a-f0-9]{64}$/)
+  // Only the NASA-credited figure passes; the ESA/Copernicus figure is rejected per-image
   assert.equal(parsed.preverifiedPhotos.length, 1)
   assert.equal(parsed.preverifiedPhotos[0].originType, 'nasa-public-domain')
+  // Never fabricate assumed 960x640 dimensions before real binary probe
+  assert.equal(parsed.preverifiedPhotos[0].width, null)
+  assert.equal(parsed.preverifiedPhotos[0].height, null)
+  assert.equal(parsed.preverifiedPhotos[0].dimensionsVerified, false)
 
-  const thirdPartyHtml = validHtml.replace('Satellite view', 'Photo credit: Reuters / Getty Images')
+  // Missing explicit agency proof on science.nasa.gov MUST fail closed (no domain-only PD inference)
+  const noProofHtml = validHtml.replace(/NASA Earth Observatory/g, 'Field report')
+  assert.throws(() => parseOpenSourceArticleHtml(noProofHtml, {
+    sourceConfig: nasaCfg,
+    url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
+  }), /missing explicit first-party/)
+
+  // Third-party text rights notice MUST fail closed
+  const thirdPartyHtml = validHtml.replace('</main>', '<div class="credits">Text credit: Reuters / Getty Images</div></main>')
   assert.throws(() => parseOpenSourceArticleHtml(thirdPartyHtml, {
     sourceConfig: nasaCfg,
     url: 'https://science.nasa.gov/earth/earth-observatory/patagonia-glacier',
   }), /third-party rights notice/)
+
+  // Real binary PNG IHDR header probe (1200x800 valid vs 320x200 too small)
+  const makePng = (w, h) => {
+    const b = Buffer.alloc(24)
+    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).copy(b, 0)
+    b.writeUInt32BE(13, 8)
+    b.write('IHDR', 12, 'ascii')
+    b.writeUInt32BE(w, 16)
+    b.writeUInt32BE(h, 20)
+    return b
+  }
+  assert.deepEqual(probeImageDimensionsFromBuffer(makePng(1200, 800)), { width: 1200, height: 800, mime: 'image/png' })
+  assert.equal(probeImageDimensionsFromBuffer(Buffer.from('not-an-image')), null)
+
+  const probedOk = await verifyOpenSourcePhotoDimensions(parsed.preverifiedPhotos, {
+    fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => makePng(1200, 800) }),
+  })
+  assert.equal(probedOk.length, 1)
+  assert.equal(probedOk[0].width, 1200)
+  assert.equal(probedOk[0].height, 800)
+  assert.equal(probedOk[0].dimensionsVerified, true)
+
+  const probedSmall = await verifyOpenSourcePhotoDimensions(parsed.preverifiedPhotos, {
+    fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => makePng(320, 200) }),
+  })
+  assert.equal(probedSmall.length, 0)
 })
 
 test('3. Catalog accepts genuine open-source provenance and rejects spoofed Wikipedia IDs', async () => {
@@ -476,6 +532,8 @@ test('6. Decoupled preparePool populates ready pool with 0 AI calls and filters 
     })
     assert.equal(res.ready, 1)
     assert.equal(res.skippedNoImage, 1)
+    assert.equal(isPreparedPacketFresh({ preparedAt: new Date().toISOString() }), true)
+    assert.equal(isPreparedPacketFresh({ preparedAt: new Date(Date.now() - 10 * 86400_000).toISOString() }), false)
     const updatedQ = JSON.parse(await fs.readFile(queueFile, 'utf8'))
     assert.equal(updatedQ.items.find(i => i.pageId === 101).status, 'skipped_no_lead_image')
   } finally {
@@ -483,15 +541,29 @@ test('6. Decoupled preparePool populates ready pool with 0 AI calls and filters 
   }
 })
 
-test('7. Deterministic Glossary Hydrator resolves missing lemmas from cache and local dictionary', async () => {
+test('7. Deterministic Glossary Hydrator enforces contextual sense matching for cache and dictionary', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-hyd-'))
   try {
     const cache = createEngineCache({ cacheDir: tmpDir })
+    const variants = Object.fromEntries(LEVELS.map(lvl => [lvl, { headline: `${lvl} River Story`, pages: makeSamplePages(lvl) }]))
+
     cacheValidatedGlossaryEntries({
       aquifer: { lemma: 'aquifer', ipa: '/ˈækwɪfər/', pos: 'noun', cefr: 'C1', en: 'Rock under the ground that holds water.', vi: 'tầng chứa nước' },
-    }, { sourceTitle: 'River Hydrology', cache })
+      // Wrong-domain cached sense for a word appearing in our river story ("estuary"): must NOT be reused!
+      estuary: { lemma: 'estuary', ipa: '/ˈestʃueri/', pos: 'noun', cefr: 'C1', en: 'A musical drum played in a concert.', vi: 'trống nhạc' },
+    }, { sourceTitle: 'River Hydrology', variants, cache })
+    // Overwrite estuary contextTerms to simulate cache from a completely unrelated music article
+    cache.set('glossary', 'estuary', {
+      lemma: 'estuary',
+      ipa: '/ˈestʃueri/',
+      pos: 'noun',
+      cefr: 'C1',
+      en: 'A musical drum played in a concert.',
+      vi: 'trống nhạc',
+      monosemous: false,
+      contextTerms: ['music', 'concert', 'drum', 'orchestra'],
+    })
 
-    const variants = Object.fromEntries(LEVELS.map(lvl => [lvl, { headline: `${lvl} River Story`, pages: makeSamplePages(lvl) }]))
     const res = await hydrateGlossaryDeterministic({
       variants,
       sourceTitle: 'River Hydrology',
@@ -499,7 +571,8 @@ test('7. Deterministic Glossary Hydrator resolves missing lemmas from cache and 
       cache,
     })
     assert.ok(res.hydratedFromCache >= 1)
-    assert.ok(res.glossary.aquifer)
+    assert.ok(res.glossary.aquifer, 'Matching hydrology sense should hydrate from cache')
+    assert.notEqual(res.glossary.estuary?.en, 'A musical drum played in a concert.', 'Off-context cached sense must be rejected')
     const micro = buildMicroGlossaryDeltaPrompt({
       sourceTitle: 'River Hydrology',
       variants,
@@ -517,7 +590,7 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
   try {
     const cache = createEngineCache({ cacheDir: tmpDir })
     for (const g of makeSampleGlossary()) {
-      cache.set('glossary', g.lemma, { lemma: g.lemma, ipa: g.ipa, pos: g.pos, cefr: g.cefr, en: g.en_def, vi: g.vi_context })
+      cache.set('glossary', g.lemma, { lemma: g.lemma, ipa: g.ipa, pos: g.pos, cefr: g.cefr, en: g.en_def, vi: g.vi_context, monosemous: true })
     }
     const photos = makeSamplePhotos(6)
     const pre = preselectCardPhotos(photos, { minCards: 5, maxCards: 6 })
@@ -571,7 +644,7 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
             draft: { pages: [{ pageIndex: 1, text: fixedP2.text, caption: fixedP2.caption, evidenceIds: fixedP2.evidenceIds }] },
           }
         }
-        throw Error(`Unexpected role ${role}`)
+        throw Error(`Unexpected role ${role}: ${String(prompt || '').split('Targets:')[1] || ''}`)
       },
     })
     assert.equal(res.ok, true)

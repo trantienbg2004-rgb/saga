@@ -17,7 +17,14 @@ import { createBrowserPixelDecoder, inspectImageUrlPixels } from '../lib/pixelDi
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEFAULT_PREPARED_POOL_FILE = path.join(ROOT, 'data', 'engine-cache', 'prepared_pool.json')
+export const PREPARED_POOL_TTL_MS = 7 * 86400_000
 const DEFAULT_QUEUE_FILE = path.join(ROOT, 'data', 'wiki_queue.json')
+
+export function isPreparedPacketFresh(pkt, { nowMs = Date.now(), ttlMs = PREPARED_POOL_TTL_MS } = {}) {
+  const ts = Date.parse(pkt?.preparedAt || '')
+  if (!Number.isFinite(ts)) return false
+  return (nowMs - ts) <= ttlMs
+}
 const sha256 = text => createHash('sha256').update(String(text || '')).digest('hex')
 const wordCount = text => String(text || '').trim().split(/\s+/).filter(Boolean).length
 
@@ -139,7 +146,7 @@ export async function prepareArticleCandidate(item, {
 } = {}) {
   const isOpen = Boolean(item?.sourceOrigin && item.sourceOrigin !== 'wikipedia')
   const source = isOpen
-    ? await fetchOpenSourceArticle(item, { fetchImpl })
+    ? await fetchOpenSourceArticle(item, { fetchImpl, bufferCache })
     : await fetchPageImpl(item.title, { fetchImpl, spacingMs: 250 })
 
   const trimmed = trimEvidenceLocal(source, { targetMinWords: 1200, targetMaxWords: 1500 })
@@ -224,8 +231,14 @@ export async function runPreparePool({
   const byTopic = catalog.manifest?.byTopic || Object.fromEntries(WIKI_TOPICS.map(t => [t, 0]))
 
   const pool = await loadPreparedPool(poolFile)
-  pool.items = pool.items.filter(p => p?.key && !usedKeys.has(p.key) && Array.isArray(p.verifiedPhotos) && p.verifiedPhotos.length >= minPhotos)
+  pool.items = pool.items.filter(p => p?.key && !usedKeys.has(p.key) && isPreparedPacketFresh(p) && Array.isArray(p.verifiedPhotos) && p.verifiedPhotos.length >= minPhotos)
   const preparedKeys = new Set(pool.items.map(p => p.key))
+  for (const pkt of pool.items) {
+    for (const ph of pkt.verifiedPhotos || []) {
+      if (ph?.url) usedImages.add(ph.url)
+      if (ph?.provenance?.imagePageUrl) usedImages.add(ph.provenance.imagePageUrl)
+    }
+  }
 
   if (pool.items.length >= targetReady) {
     await savePreparedPool(poolFile, pool)
@@ -314,6 +327,10 @@ export async function runPreparePool({
         }
         if (usedKeys.has(res.packet.key) || preparedKeys.has(res.packet.key)) continue
         preparedKeys.add(res.packet.key)
+        for (const ph of res.packet.verifiedPhotos || []) {
+          if (ph?.url) usedImages.add(ph.url)
+          if (ph?.provenance?.imagePageUrl) usedImages.add(ph.provenance.imagePageUrl)
+        }
         pool.items.push(res.packet)
         added++
       } catch (err) {

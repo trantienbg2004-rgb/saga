@@ -1,8 +1,8 @@
 /**
  * Open-knowledge source adapters (NASA Earth Observatory, USGS, NOAA, EU Horizon)
  * for SAGA Autonomous Engine V2.
- * Fail-closed rights verification for text and individual first-party images;
- * never spoofs Wikipedia pageId or revisionId.
+ * Fail-closed per-text and per-image rights verification; probes real binary image
+ * headers (JPEG/PNG/WebP) instead of assuming dimensions; never spoofs Wikipedia IDs.
  */
 import { createHash } from 'node:crypto'
 import { load } from 'cheerio'
@@ -10,7 +10,7 @@ import { source as nasaEarthSource } from '../discover/sources/nasaEarth.mjs'
 import { source as horizonSource } from '../discover/sources/horizon.mjs'
 import { allowedHost, canonicalUrl, compact, rssField, wordCount } from '../discover/clean.mjs'
 import { rightsDecision } from '../discover/rights.mjs'
-import { isApprovedPhotoOrigin } from '../lib/storyContract.mjs'
+import { CONTRACT_PHOTO_BOUNDS, isApprovedPhotoOrigin } from '../lib/storyContract.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
 
 const UA = 'SAGA-Wiki/0.1 (https://saga.id.vn; https://github.com/trantienbg2004-rgb/daily-lore-english)'
@@ -26,6 +26,8 @@ const usgsSource = Object.freeze({
   rightsPolicy: 'usgs-public-domain',
   policyUrl: 'https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits',
   defaultTopic: 'Environment',
+  textProofRe: /\b(?:U\.S\. Geological Survey|USGS|United States Geological Survey)\b/i,
+  imageProofRe: /\b(?:USGS|U\.S\. Geological Survey|United States Geological Survey)\b/i,
 })
 
 const noaaSource = Object.freeze({
@@ -38,6 +40,8 @@ const noaaSource = Object.freeze({
   rightsPolicy: 'noaa-public-domain',
   policyUrl: 'https://www.noaa.gov/disclaimer',
   defaultTopic: 'Environment',
+  textProofRe: /\b(?:NOAA|National Oceanic and Atmospheric Administration|NOAA Climate\.gov|National Weather Service)\b/i,
+  imageProofRe: /\b(?:NOAA|National Weather Service|NESDIS|Climate\.gov)\b/i,
 })
 
 export const OPEN_KNOWLEDGE_SOURCES = Object.freeze([
@@ -46,6 +50,8 @@ export const OPEN_KNOWLEDGE_SOURCES = Object.freeze([
     imageHosts: ['science.nasa.gov', 'eoimages.gsfc.nasa.gov', 'images-assets.nasa.gov', 'assets.science.nasa.gov'],
     photoOriginType: 'nasa-public-domain',
     defaultTopic: 'Science & Technology',
+    textProofRe: /\b(?:NASA Earth Observatory|NASA image|NASA\/GSFC|NASA\/JPL|National Aeronautics and Space Administration)\b/i,
+    imageProofRe: /\b(?:NASA|Earth Observatory|Landsat|MODIS|VIIRS|GSFC|JPL)\b/i,
   },
   {
     ...usgsSource,
@@ -63,9 +69,64 @@ export const OPEN_KNOWLEDGE_SOURCES = Object.freeze([
   },
 ])
 
-const THIRD_PARTY_RE = /\b(?:reuters|associated press|\bap photo\b|getty images|shutterstock|alamy|afp|istock|dreamstime|all rights reserved|used with permission|copyrighted|non-commercial|no derivatives|paywall|subscribe to continue reading)\b/i
+const THIRD_PARTY_RE = /\b(?:reuters|associated press|\bap photo\b|getty images|shutterstock|alamy|afp|istock|dreamstime|all rights reserved|used with permission|copyrighted|non-commercial|no derivatives|paywall|subscribe to continue reading|maxar|planet labs|digitalglobe|airbus|european space agency|\besa\b|\bjaxa\b|\bcnes\b|copernicus)\b|©/i
+const THIRD_PARTY_CREDIT_RE = /\b(?:courtesy of|photo by|credit:|image by)\s+(?!(?:nasa|usgs|noaa|u\.s\. geological survey|national weather service|earth observatory)\b)/i
 const BLOCKED_IMG_EXT = /\.(?:svg|gif|tif|tiff|pdf|mp4|webm|ico)$/i
 const BLOCKED_IMG_NAME = /\b(?:logo|icon|badge|avatar|banner|button|placeholder|map|chart|graph|diagram|infographic)\b/i
+
+/** Parse real raster dimensions & MIME from JPEG/PNG/WebP binary headers (0 external deps). */
+export function probeImageDimensionsFromBuffer(buffer) {
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || [])
+  if (buf.length < 16) return null
+  // PNG: 8-byte signature + IHDR width/height at offsets 16..24
+  if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    const width = buf.readUInt32BE(16)
+    const height = buf.readUInt32BE(20)
+    return width > 0 && height > 0 ? { width, height, mime: 'image/png' } : null
+  }
+  // WebP: RIFF....WEBP + VP8 / VP8L / VP8X chunk
+  if (buf.length >= 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const chunk = buf.toString('ascii', 12, 16)
+    if (chunk === 'VP8X') {
+      const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16))
+      const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16))
+      return width > 0 && height > 0 ? { width, height, mime: 'image/webp' } : null
+    }
+    if (chunk === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff
+      const height = buf.readUInt16LE(28) & 0x3fff
+      return width > 0 && height > 0 ? { width, height, mime: 'image/webp' } : null
+    }
+    if (chunk === 'VP8L' && buf.length >= 25) {
+      const bits = buf.readUInt32LE(21)
+      const width = (bits & 0x3fff) + 1
+      const height = ((bits >> 14) & 0x3fff) + 1
+      return width > 0 && height > 0 ? { width, height, mime: 'image/webp' } : null
+    }
+  }
+  // JPEG: 0xFF 0xD8 followed by SOF0..SOF3/SOF5..SOF7/SOF9..SOF11/SOF13..SOF15 markers
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let offset = 2
+    while (offset + 9 < buf.length) {
+      if (buf[offset] !== 0xff) { offset++; continue }
+      while (offset < buf.length && buf[offset] === 0xff) offset++
+      if (offset >= buf.length) break
+      const marker = buf[offset++]
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue
+      if (offset + 2 > buf.length) break
+      const segLen = buf.readUInt16BE(offset)
+      if (segLen < 2 || offset + segLen > buf.length) break
+      const isSof = (marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf)
+      if (isSof && segLen >= 7) {
+        const height = buf.readUInt16BE(offset + 3)
+        const width = buf.readUInt16BE(offset + 5)
+        return width > 0 && height > 0 ? { width, height, mime: 'image/jpeg' } : null
+      }
+      offset += segLen
+    }
+  }
+  return null
+}
 
 export function classifyOpenSourceTopic(title, summary = '', defaultTopic = 'Science & Technology') {
   const text = `${title || ''} ${summary || ''}`.toLowerCase()
@@ -125,7 +186,6 @@ export function parseOpenSourceArticleHtml(html, {
   const cleanTitle = pageTitle || String(title || '').trim()
   const author = compact($('[rel="author"],.author,.byline,meta[name="author"]').first().attr('content') || $('[rel="author"],.author,.byline').first().text())
   const licenseHref = $('a[href*="creativecommons.org/licenses/by/"]').first().attr('href') || ''
-  const fullBodyText = compact($('article,main,.entry-content,.article-body').first().text() || $('body').text())
 
   const paragraphs = []
   const seenPara = new Set()
@@ -134,7 +194,7 @@ export function parseOpenSourceArticleHtml(html, {
   container.find('p').each((_, el) => {
     const text = compact($(el).text())
     if (wordCount(text) < 22 || text.length > 2800) return
-    if (THIRD_PARTY_RE.test(text)) return
+    if (THIRD_PARTY_RE.test(text) || THIRD_PARTY_CREDIT_RE.test(text)) return
     if (seenPara.has(text)) return
     seenPara.add(text)
     paragraphs.push(text)
@@ -146,8 +206,11 @@ export function parseOpenSourceArticleHtml(html, {
     throw Error(`Open-source article too short after cleaning (${totalWords}w)`)
   }
 
-  const hasThirdParty = THIRD_PARTY_RE.test(fullBodyText)
-  const hasSyndicated = /\b(?:republished with permission|syndicated|originally published in|courtesy of (?:reuters|ap|afp|getty))\b/i.test(fullBodyText)
+  const bodyClone = $('body').clone()
+  bodyClone.find('figure,figcaption').remove()
+  const textOnlyBody = compact(bodyClone.text())
+  const hasThirdParty = THIRD_PARTY_RE.test(textOnlyBody) || THIRD_PARTY_CREDIT_RE.test(textOnlyBody)
+  const hasSyndicated = /\b(?:republished with permission|syndicated|originally published in|courtesy of (?:reuters|ap|afp|getty))\b/i.test(textOnlyBody)
   let textLicense = ''
   let textLicenseUrl = ''
   let attribution = ''
@@ -168,12 +231,17 @@ export function parseOpenSourceArticleHtml(html, {
     if (hasThirdParty || hasSyndicated) {
       throw Error(`Open-source third-party rights notice detected on ${sourceConfig.id}`)
     }
+    const proofTarget = `${author} ${textOnlyBody}`
+    if (!sourceConfig.textProofRe || !sourceConfig.textProofRe.test(proofTarget)) {
+      throw Error(`Open-source missing explicit first-party ${sourceConfig.name} authorship/public-domain proof`)
+    }
     textLicense = 'Public Domain (US Government)'
     textLicenseUrl = 'https://creativecommons.org/publicdomain/mark/1.0/'
     attribution = `Adapted from ${sourceConfig.name} (${sourceConfig.policyUrl}), US Government Public Domain work. Source does not endorse SAGA.`
   }
 
-  // Extract first-party public-domain photos ONLY when host and credit verify clean origin
+  // Extract candidate first-party photos ONLY when per-image agency credit is explicitly present
+  // and no third-party notice appears. Dimensions stay null until verified from real image headers.
   const preverifiedPhotos = []
   if (sourceConfig.photoOriginType && Array.isArray(sourceConfig.imageHosts) && sourceConfig.imageHosts.length) {
     const seenImg = new Set()
@@ -186,11 +254,12 @@ export function parseOpenSourceArticleHtml(html, {
       try { src = new URL(src, cleanUrl).href } catch { return }
       if (!allowedHost(src, sourceConfig.imageHosts) || seenImg.has(src)) return
       if (BLOCKED_IMG_EXT.test(src)) return
+      const figureText = compact($el.is('figure') ? $el.text() : $el.parent().text())
       const caption = compact($el.is('figure') ? $el.find('figcaption').first().text() : '') || compact($img.attr('alt'))
-      if (!caption || BLOCKED_IMG_NAME.test(`${src} ${caption}`) || THIRD_PARTY_RE.test(caption)) return
-      const w = Number($img.attr('width') || 0)
-      const h = Number($img.attr('height') || 0)
-      if ((w > 0 && w < 640) || (h > 0 && h < 350)) return
+      const imgAuditBlob = `${caption} ${figureText}`
+      if (!caption || BLOCKED_IMG_NAME.test(`${src} ${caption}`)) return
+      if (THIRD_PARTY_RE.test(imgAuditBlob) || THIRD_PARTY_CREDIT_RE.test(imgAuditBlob)) return
+      if (!sourceConfig.imageProofRe || !sourceConfig.imageProofRe.test(imgAuditBlob)) return
       const credit = `${sourceConfig.name} (Public Domain)`
       const provenance = {
         credit,
@@ -207,9 +276,10 @@ export function parseOpenSourceArticleHtml(html, {
       preverifiedPhotos.push({
         url: src,
         fileTitle: `${sourceConfig.id}:${sha256(src).slice(0, 12)}`,
-        mime: /\.png(?:$|\?)/i.test(src) ? 'image/png' : 'image/jpeg',
-        width: w >= 640 ? w : 960,
-        height: h >= 350 ? h : 640,
+        mime: null,
+        width: null,
+        height: null,
+        dimensionsVerified: false,
         caption: caption.slice(0, 320),
         wikiCaption: caption.slice(0, 320),
         alt: compact($img.attr('alt')).slice(0, 250),
@@ -253,6 +323,44 @@ export function parseOpenSourceArticleHtml(html, {
     preverifiedPhotos,
     wordCount: totalWords,
   }
+}
+
+/** Probe actual binary image headers and drop any photo that fails CONTRACT_PHOTO_BOUNDS. */
+export async function verifyOpenSourcePhotoDimensions(photos = [], { fetchImpl = fetch, timeoutMs = 10_000, bufferCache = null } = {}) {
+  const verified = []
+  for (const ph of photos) {
+    if (!ph?.url || !isApprovedPhotoOrigin(ph.url, ph.provenance)) continue
+    try {
+      let buf = bufferCache instanceof Map ? bufferCache.get(ph.url)?.buf : null
+      if (!buf) {
+        const res = await fetchImpl(ph.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(timeoutMs) })
+        if (!res?.ok) continue
+        buf = Buffer.from(await res.arrayBuffer())
+      }
+      const dims = probeImageDimensionsFromBuffer(buf)
+      if (!dims) continue
+      const aspect = dims.width / dims.height
+      if (
+        dims.width < CONTRACT_PHOTO_BOUNDS.minWidth ||
+        dims.height < CONTRACT_PHOTO_BOUNDS.minHeight ||
+        aspect < CONTRACT_PHOTO_BOUNDS.minAspect ||
+        aspect > CONTRACT_PHOTO_BOUNDS.maxAspect
+      ) continue
+      if (bufferCache instanceof Map && !bufferCache.has(ph.url)) {
+        bufferCache.set(ph.url, { buf, mime: dims.mime })
+      }
+      verified.push({
+        ...ph,
+        width: dims.width,
+        height: dims.height,
+        mime: dims.mime,
+        dimensionsVerified: true,
+      })
+    } catch {
+      // Fail closed: skip any image whose actual binary header cannot be verified
+    }
+  }
+  return verified
 }
 
 export async function fetchOpenSourceCandidates({
@@ -300,7 +408,7 @@ export async function fetchOpenSourceCandidates({
   return out
 }
 
-export async function fetchOpenSourceArticle(candidate, { fetchImpl = fetch, timeoutMs = 15_000 } = {}) {
+export async function fetchOpenSourceArticle(candidate, { fetchImpl = fetch, timeoutMs = 15_000, bufferCache = null } = {}) {
   const srcId = String(candidate?.sourceOrigin || candidate?.source || '').trim()
   const sourceConfig = OPEN_KNOWLEDGE_SOURCES.find(s => s.id === srcId)
   if (!sourceConfig) throw Error(`Unknown open-source origin: ${srcId}`)
@@ -309,10 +417,14 @@ export async function fetchOpenSourceArticle(candidate, { fetchImpl = fetch, tim
   const res = await fetchImpl(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(timeoutMs) })
   if (!res?.ok) throw Error(`Open-source HTTP ${res?.status || 0} for ${url}`)
   const html = await res.text()
-  return parseOpenSourceArticleHtml(html, {
+  const parsed = parseOpenSourceArticleHtml(html, {
     sourceConfig,
     url,
     title: candidate?.title || '',
     publishedAt: candidate?.publishedAt || '',
   })
+  if (parsed.preverifiedPhotos.length) {
+    parsed.preverifiedPhotos = await verifyOpenSourcePhotoDimensions(parsed.preverifiedPhotos, { fetchImpl, bufferCache })
+  }
+  return parsed
 }

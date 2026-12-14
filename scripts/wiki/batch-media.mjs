@@ -1214,7 +1214,15 @@ export async function collectTwoTierArticlePhotos(source,{
  stopBuffer=2,
 }={}){
  const preverified=(Array.isArray(source?.preverifiedPhotos)?source.preverifiedPhotos:[])
-  .filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
+  .filter(p=>{
+   if(!p?.url||usedImages.has(p.url)||usedImages.has(p?.provenance?.imagePageUrl))return false
+   if(p.dimensionsVerified===false)return false
+   const w=Number(p.width||0),h=Number(p.height||0)
+   if(w<MIN_PHOTO_WIDTH||h<MIN_PHOTO_HEIGHT)return false
+   const r=w/h
+   if(r<minAspect||r>maxAspect)return false
+   return Boolean(p?.provenance?.licenseUrl&&APPROVED_LICENSE_URL.test(p.provenance.licenseUrl))
+  })
  const tier1=preverified.length
   ?{photos:preverified,rejected:[]}
   :await collectVerifiedArticlePhotos(source,{usedImages,fetchImpl,spacingMs,minAspect,maxAspect,cache})

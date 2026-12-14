@@ -1,0 +1,56 @@
+name: SAGA Engine V2 Staging Benchmark (Read-Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Bounded candidate count (1-15)"
+        required: false
+        default: "10"
+      mode:
+        description: "Editorial mode: auto | single-pass | 3-step"
+        required: false
+        default: "auto"
+
+permissions:
+  contents: read
+
+jobs:
+  staging-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run isolated staging benchmark (no repo/catalog mutations)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+        run: |
+          node scripts/benchmark_engine_v2.mjs \
+            --limit="${{ github.event.inputs.limit || '10' }}" \
+            --mode="${{ github.event.inputs.mode || 'auto' }}" \
+            --report="/tmp/saga-staging-benchmark.json"
+
+      - name: Upload staging benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saga-staging-benchmark-v2
+          path: /tmp/saga-staging-benchmark.json
+          if-no-files-found: ignore
