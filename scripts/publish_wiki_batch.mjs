@@ -812,8 +812,8 @@ export function buildGeminiGenerationConfig(model=DEFAULT_GEMINI_MODEL,{
    // Gemini 4 defaults to deep reasoning; LOW preserves token budget for structured reviewer output.
    config.thinkingConfig={thinkingLevel:'LOW'}
   }else if(/^gemini-(?:2\.5|3(?:\.\d+)?)(?:\b|-)/.test(name)){
-   // Gemini 2.5/3.x thinking tokens count against maxOutputTokens; cap thinkingBudget so full 3-level JSON never truncates.
-   config.thinkingConfig={thinkingBudget:DEFAULT_THINKING_BUDGET}
+   // Gemini 2.5/3.x thinking tokens count against maxOutputTokens; cap thinkingBudget so JSON output is never starved.
+   config.thinkingConfig={thinkingBudget:Math.min(DEFAULT_THINKING_BUDGET,Math.floor(resolvedMaxTokens/4))}
   }
  }
  if(!/^gemini-4(?:\b|-)/.test(name)){
@@ -3530,7 +3530,7 @@ async function repairAndHydrateLoreCardsDraft({
     :{usePatch:false}
    if(targets.usePatch){
     const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
-    const patchTokens=(targets.failingPageIndexes?.length||0)>=3?2400:1600
+    const patchTokens=6144
     const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:patchTokens})
     geminiCalls++
     if(patchRes?.model)modelsUsed.add(patchRes.model)
@@ -3576,7 +3576,7 @@ async function repairAndHydrateLoreCardsDraft({
    const targets=identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],pErrs,quality.absGate)
    if(!targets.usePatch)continue
    const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,pErrs)
-   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:2400})
+   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:6144})
    geminiCalls++
    if(patchRes?.model)modelsUsed.add(patchRes.model)
    variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
@@ -3594,7 +3594,7 @@ async function repairAndHydrateLoreCardsDraft({
    missingLemmas:hydration.remainingMissing,
    nonA1B1Definitions:hydration.remainingNonSimple
   })
-  const gRes=await invokeGemini(fillPrompt,{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA,role:'glossary',maxOutputTokens:1200})
+  const gRes=await invokeGemini(fillPrompt,{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA,role:'glossary',maxOutputTokens:4096})
   geminiCalls++
   if(gRes?.model)modelsUsed.add(gRes.model)
   const delta=normalizeStoryGlossary(gRes?.draft||{})
@@ -4638,7 +4638,7 @@ export async function runPublishWikiBatch({
       usedImages:candidateUsedImages,
       invokeGemini:invokeGeminiWithDelay,
       minRetryBudgetMs,
-      maxRepairsPerLevel:2,
+      maxRepairsPerLevel:3,
       minCards:effectiveMinPhotos,
       cache:activeCache
      })
