@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { validateStoryContract, isTruncatedCaptionPhrase, HEADLINE_MAX_CHARS, CAPTION_MAX_CHARS } from './storyContract.mjs'
-import { evaluateV3ContentUiContract } from '../../src/lib/v3ContentUiContract.js'
+import { evaluateV3ContentUiContract, validateNewBatchLengthParity } from '../../src/lib/v3ContentUiContract.js'
 import { evaluateAbsoluteCEFRGate } from '../wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './dictionaryPreflightGate.mjs'
 import { verifyStagedCandidateLayout } from './stagedLayoutGate.mjs'
@@ -43,6 +43,7 @@ export async function runSharedPublishGate(rootDir, candidates, {
   skipDict = false,
   enforceMaxChars = true,
   enforceContract = true,
+  enforceNewBatchParity = true,
   cefrGateFn = evaluateAbsoluteCEFRGate,
   dictGateFn = validateBatchDictionaryPreflight,
   renderGateFn = verifyStagedCandidateLayout,
@@ -97,6 +98,10 @@ export async function runSharedPublishGate(rootDir, candidates, {
         if (enforceMaxChars && story?.editorialProfile === 'lore-cards-v3') {
           const uiContract = evaluateV3ContentUiContract(story)
           if (!uiContract.ok) issues.push(...uiContract.errors.map(e => `v3_ui_contract:${e}`))
+        }
+        if (enforceMaxChars && enforceNewBatchParity) {
+          const parityErrors = validateNewBatchLengthParity(story)
+          if (parityErrors.length) issues.push(...parityErrors)
         }
       } else {
         for (const [lv, data] of Object.entries(story?.levelVariants || {})) {

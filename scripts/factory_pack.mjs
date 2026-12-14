@@ -207,7 +207,7 @@ export async function generateSourcePack({
           'A1-A2': {
             headline: 'Five to Eleven Words Under 44 Chars',
             pages: Array.from({ length: selectedTopics[0]?.recommendedPages || 4 }, (_, i) => ({
-              text: `Page ${i + 1} simple A1-A2 English text between 215 and 285 characters grounded in the factSheet.`,
+              text: `Page ${i + 1} simple A1-A2 English text between 205 and 235 characters (hard bounds 205 to 245, within 20 chars of B/C) grounded in the factSheet.`,
               caption: `Short photo caption ${i + 1}`,
             })),
           },

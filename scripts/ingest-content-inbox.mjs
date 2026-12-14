@@ -12,40 +12,11 @@ import { parseExternalBatchJson } from './import_external_batch.mjs'
 import { runSharedPublishGate } from './lib/sharedPublishGate.mjs'
 import { appendWikiStories } from './wiki/catalog.mjs'
 import { pruneStaleWikiIndexes, verifyWikiRelease } from './build-reader-index.mjs'
-import { V3_LEVELS, V3_NEW_BATCH_PARITY, countVisibleGraphemes } from '../src/lib/v3ContentUiContract.js'
+import { validateNewBatchLengthParity } from '../src/lib/v3ContentUiContract.js'
+
+export { validateNewBatchLengthParity }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-
-export function validateNewBatchLengthParity(story, {
-  maxChars = V3_NEW_BATCH_PARITY.maxChars,
-  maxLevelDiffChars = V3_NEW_BATCH_PARITY.maxLevelDiffChars,
-} = {}) {
-  const errors = []
-  const variants = story?.levelVariants
-  if (!variants || typeof variants !== 'object') return errors
-  const pageLists = V3_LEVELS.map(lv => Array.isArray(variants[lv]?.pages) ? variants[lv].pages : [])
-  const pageCount = Math.max(...pageLists.map(p => p.length), 0)
-  for (let i = 0; i < pageCount; i++) {
-    const lens = []
-    for (let li = 0; li < V3_LEVELS.length; li++) {
-      const lv = V3_LEVELS[li]
-      const page = pageLists[li][i]
-      if (!page) continue
-      const len = countVisibleGraphemes(page.text || '')
-      lens.push(len)
-      if (len > maxChars) {
-        errors.push(`new_batch_length:${lv}:page-${i + 1}:char_over_${maxChars}(${len})`)
-      }
-    }
-    if (lens.length === V3_LEVELS.length) {
-      const diff = Math.max(...lens) - Math.min(...lens)
-      if (diff > maxLevelDiffChars) {
-        errors.push(`new_batch_parity:page-${i + 1}:level_diff_${diff}_over_${maxLevelDiffChars}(${lens.join('/')})`)
-      }
-    }
-  }
-  return errors
-}
 
 function formatFailureMarkdown(fileName, rejected) {
   const lines = [

@@ -14,6 +14,7 @@ import {
   computeAdaptiveReaderChrome,
   computeAdaptiveReaderLayout,
   computeSharedPagePhotoMaxH,
+  validateNewBatchLengthParity,
   countVisibleGraphemes,
   evaluateV3ContentUiContract,
 } from '../../src/lib/v3ContentUiContract.js'
@@ -109,6 +110,22 @@ test('runSharedPublishGate accepts legal V3 candidate and rejects over-limit V3 
   const shard0 = JSON.parse(fs.readFileSync(path.join(dir, '0000.json'), 'utf8'))
   const template = structuredClone(shard0[0])
 
+  const normalizeToParity = (text) => {
+    let s = String(text || '').replace(/\s+/g, ' ').trim()
+    if (s.length > 228) {
+      const cut = s.slice(0, 227)
+      const sp = cut.lastIndexOf(' ')
+      s = `${(sp > 205 ? cut.slice(0, sp) : cut).replace(/[,;:\s]+$/, '')}.`
+    }
+    while (s.length < 212) s += ' Local records confirm this event clearly.'
+    if (s.length > 236) {
+      const cut = s.slice(0, 235)
+      const sp = cut.lastIndexOf(' ')
+      s = `${(sp > 205 ? cut.slice(0, sp) : cut).replace(/[,;:\s]+$/, '')}.`
+    }
+    return s
+  }
+
   const makeCandidate = (idNum, textOverride = null) => {
     const c = structuredClone(template)
     c.id = `saga-wiki:${idNum}`
@@ -117,6 +134,7 @@ test('runSharedPublishGate accepts legal V3 candidate and rejects over-limit V3 
     c.title = `How Contract Gate Story ${idNum} Works`
     for (const lv of Object.keys(c.levelVariants)) {
       c.levelVariants[lv].headline = c.title
+      c.levelVariants[lv].pages = c.levelVariants[lv].pages.map(p => ({ ...p, text: normalizeToParity(p.text) }))
       if (textOverride) c.levelVariants[lv].pages[0].text = textOverride
     }
     c.pages = structuredClone(c.levelVariants['B1-B2'].pages)
@@ -180,4 +198,45 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
   assert.ok(shortPagePhotoH > layout7Plus.photoMaxH, `shorter page should expand photoMaxH (${shortPagePhotoH} > ${layout7Plus.photoMaxH})`)
   assert.ok(shortPagePhotoH <= layout7Plus.photoCeil, `photoMaxH capped by photoCeil (${shortPagePhotoH} <= ${layout7Plus.photoCeil})`)
   assert.equal(densePagePhotoH, layout7Plus.photoFloor, 'dense page respects photoFloor')
+})
+
+test('validateNewBatchLengthParity enforces 205..245 chars, <=20 A/B/C diff, matching page count and photo order', () => {
+  const mkText = (targetLen) => {
+    const base = 'Clear historical evidence shows how builders shaped stone bridges across wide river valleys for trade and travel. '
+    let out = base
+    while (out.length < targetLen) out += 'Local records confirm steady progress across each season. '
+    return out.slice(0, targetLen - 1).trimEnd() + '.'
+  }
+  const exactLen = (n) => {
+    let s = mkText(n)
+    while (s.length < n) s = s.slice(0, -1) + 'a.'
+    return s.slice(0, n)
+  }
+  const makeStory = (lens, imgs = ['https://example.org/1.jpg', 'https://example.org/2.jpg', 'https://example.org/3.jpg', 'https://example.org/4.jpg']) => ({
+    id: 'saga-wiki:parity-test',
+    levelVariants: {
+      'A1-A2': { pages: imgs.map((image, i) => ({ text: exactLen(lens[0]), image, caption: `Cap ${i}` })) },
+      'B1-B2': { pages: imgs.map((image, i) => ({ text: exactLen(lens[1]), image, caption: `Cap ${i}` })) },
+      'C1-C2': { pages: imgs.map((image, i) => ({ text: exactLen(lens[2]), image, caption: `Cap ${i}` })) },
+    },
+  })
+
+  // Exact boundary 205..225 (diff === 20) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([205, 215, 225])), [])
+  // Exact ceiling 225..245 (diff === 20) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([225, 235, 245])), [])
+  // Under 205 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([204, 215, 220])).some(e => e.includes('char_under_205')))
+  // Over 245 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([230, 240, 246])).some(e => e.includes('char_over_245')))
+  // Diff === 21 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([210, 220, 231])).some(e => e.includes('level_diff_21_over_20')))
+  // Page count mismatch rejected
+  const badCount = makeStory([220, 220, 220])
+  badCount.levelVariants['C1-C2'].pages.pop()
+  assert.ok(validateNewBatchLengthParity(badCount).some(e => e.includes('page_count_mismatch')))
+  // Image order mismatch rejected
+  const badImg = makeStory([220, 220, 220])
+  badImg.levelVariants['C1-C2'].pages[0].image = 'https://example.org/different.jpg'
+  assert.ok(validateNewBatchLengthParity(badImg).some(e => e.includes('image_order_mismatch')))
 })
