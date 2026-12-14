@@ -77,7 +77,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-parity-sweetspot-1'
+export const EDITORIAL_PROMPT_VERSION='v3-convergence-2'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1720,7 +1720,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
 }
 
 export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhotos=[]){
- const passages=formatCompactSourcePassages(evidence,3000)
+ const passages=formatCompactSourcePassages(evidence,5500)
  const slotGuide=lockedPhotos.map((p,idx)=>`- Card ${idx+1} (pageIndex=${idx}, imageId=${p.imageId}): ${p.fileTitle} | "${String(p.wikiCaption||p.caption||'').slice(0,110)}"`).join('\n')
  const tA=CEFR_ABSOLUTE_THRESHOLDS['A1-A2'],tB=CEFR_ABSOLUTE_THRESHOLDS['B1-B2'],tC=CEFR_ABSOLUTE_THRESHOLDS['C1-C2']
  return [
@@ -1738,7 +1738,7 @@ export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhoto
   `- Headlines: 3 distinct Title Case hooks, 5-11 words, <= ${HEADLINE_MAX_CHARS} chars, NO colon lists, never repeat "${source.sourceTitle}".`,
   `- Card body: target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars — AIM FOR THE SWEET SPOT 215–232 chars (~3 sentences; hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} including the final page; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference between the longest and shortest A/B/C body at the same pageIndex; keeping every card in 215–232 automatically guarantees <= 20 diff and zero floor/ceiling misses). No "X is a..." opener on Card 1; no filler closers (${BANNED_FILLER_CLOSERS.slice(0,2).join(' | ')}).`,
   `- Captions: <= ${CAPTION_MAX_CHARS} chars, complete phrase matching each locked photo.`,
-  '- factSheet: 5-10 concise facts (F1..Fn) with evidenceIds and hasUncertainty=true where disputed/estimated.',
+  '- factSheet: 5-10 concise facts (F1..Fn) with evidenceIds and hasUncertainty=true where disputed/estimated. Plan the same central facts first: at least two genuinely shared facts must be stated and cite their real supporting passages in EACH level. Cite only evidence that supports the page. Before returning, check the actual body lengths; aim for 224 characters including spaces, not the lower boundary.',
   '- glossary: ONE shared array covering C1+/OOV words across all 3 levels (en_def using ONLY A1-B1 words + natural Vietnamese vi_context).',
   '',
   'SOURCE PASSAGES (cite valid P1..Pn evidenceIds on every page & fact):',
@@ -1818,15 +1818,15 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
  ].filter(Boolean).join('\n')
 }
 
-export function applyPagePatchRepair(variant,patch,lockedOutline=[]){
+export function applyPagePatchRepair(variant,patch,lockedOutline=[],targets=null){
  const next=structuredClone(variant||{headline:'',pages:[]})
- if(typeof patch?.headline==='string'&&patch.headline.trim()){
+ if((!targets||targets.fixHeadline)&&typeof patch?.headline==='string'&&patch.headline.trim()){
   next.headline=patch.headline.trim()
  }
  if(Array.isArray(patch?.pages)&&Array.isArray(next.pages)){
   for(const patched of patch.pages){
    const idx=Number(patched?.pageIndex)
-   if(!Number.isInteger(idx)||idx<0||idx>=next.pages.length)continue
+   if(!Number.isInteger(idx)||idx<0||idx>=next.pages.length||(targets&&!targets.failingPageIndexes.includes(idx)))continue
    const prev=next.pages[idx]||{}
    next.pages[idx]={
     ...prev,
@@ -1835,9 +1835,40 @@ export function applyPagePatchRepair(variant,patch,lockedOutline=[]){
     evidenceIds:Array.isArray(patched.evidenceIds)&&patched.evidenceIds.length?patched.evidenceIds:prev.evidenceIds,
     imageId:lockedOutline?.[idx]?.imageId||prev.imageId||null
    }
+   if(typeof patched.text==='string'&&patched.text.trim())delete next.pages[idx].paragraphs
   }
  }
  return next
+}
+
+
+// Patch several failing levels in one structured call, with evidence sent only once.
+// Targets are enforced by the patch application, not merely by the model prompt.
+export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,variants,targetsByLevel,errorsByLevel,blueprint={}){
+ const blocks=[]
+ for(const level of LEVELS){
+  const target=targetsByLevel[level]
+  if(!target)continue
+  const variant=variants[level]||{}
+  const selected=new Set(blueprint.levelPlans?.[level]?.selectedFactIds||[])
+  const facts=(blueprint.factSheet?.coreFacts||[]).filter(f=>selected.has(f.id))
+  const lines=[]
+  for(const idx of target.failingPageIndexes){
+   const page=variant.pages?.[idx]
+   if(!page)continue
+   const len=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
+   const peers=LEVELS.filter(l=>l!==level).map(l=>countVisibleGraphemes(splitParagraphs(variants[l]?.pages?.[idx]?.text).join(' ')))
+   lines.push(JSON.stringify({pageIndex:idx,currentChars:len,otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}))
+  }
+  blocks.push(level+'\n'+levelProfileGuidance(level)+'\nERRORS: '+JSON.stringify(errorsByLevel[level])+'\nREQUIRED SOURCE FACTS: '+JSON.stringify(facts)+'\n'+(target.fixHeadline?'HEADLINE TO REPAIR: '+variant.headline+'\n':'')+'ALLOWED PAGE PATCHES:\n'+lines.join('\n'))
+ }
+ return [
+  'Repair only failing fields of "'+source.sourceTitle+'". Return JSON {"variants":{"LEVEL":{"headline":optional string,"pages":[{"pageIndex":integer,"text":string,"caption":optional string,"evidenceIds":[string]}]}}}. Include only requested levels. Omit unchanged pages. Never alter the locked photo or page count.',
+  'Every changed body must have 205-245 characters including spaces, aim 224 (215-232); maximum 20 characters difference across the three levels on the same page. Verify actual length, complete sentences, natural CEFR phrasing, source facts and accurate passage citations. Preserve uncertainty; no filler. Repair only the listed errors.',
+  ...blocks,
+  'SOURCE PASSAGES (shared once):',
+  formatCompactSourcePassages(evidence,5500)
+ ].join('\n\n')
 }
 
 export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,failedVariant,levelErrors=[]){
@@ -1877,6 +1908,7 @@ export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOut
   '',
   'FACT SHEET:',
   JSON.stringify(blueprint?.factSheet||{}),
+  'REQUIRED LEVEL FACTS: '+JSON.stringify(blueprint?.levelPlans?.[level]?.selectedFactIds||[]),
   '',
   'SOURCE PASSAGES:',
   passages
@@ -3440,6 +3472,7 @@ async function repairAndHydrateLoreCardsDraft({
  minRetryBudgetMs=20_000,
  maxRepairsPerLevel=2,
  preferPagePatch=true,
+ preferCombinedPatch=false,
  cache=null,
  modelsUsed=new Set(),
 }){
@@ -3484,8 +3517,12 @@ async function repairAndHydrateLoreCardsDraft({
  }
 
  let {normalizedDraft,quality,hydration}=await evalDraft()
+ const textErrors=q=>{
+  const glossaryErrors=new Set(q?.glossaryGate?.errors||[])
+  return (q?.errors||[]).filter(e=>!glossaryErrors.has(e))
+ }
  const collectLevelTextErrors=(q,level)=>{
-  const errors=(q?.errors||[]).filter(e=>{
+  const errors=textErrors(q).filter(e=>{
    const s=String(e)
    if(/^Missing Tier 1 glossary entry/i.test(s))return false
    if(s.startsWith(level))return true
@@ -3508,86 +3545,113 @@ async function repairAndHydrateLoreCardsDraft({
   return [...new Set(errors)]
  }
 
- const levelCharOverflowDist=(variant)=>{
+ const repairDistance=draft=>{
   let dist=0
-  for(const p of variant?.pages||[]){
-   const len=countVisibleGraphemes(String(p?.text||'').replace(/\s+/g,' ').trim())
-   if(len<LORE_CARDS_CHAR_BOUNDS.min)dist+=LORE_CARDS_CHAR_BOUNDS.min-len
-   else if(len>LORE_CARDS_CHAR_BOUNDS.max)dist+=len-LORE_CARDS_CHAR_BOUNDS.max
+  const levels=LEVELS.map(l=>draft?.variants?.[l]?.pages||[])
+  for(const pages of levels)for(const page of pages){
+   const n=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
+   dist+=Math.max(0,LORE_CARDS_CHAR_BOUNDS.min-n,n-LORE_CARDS_CHAR_BOUNDS.max)
+  }
+  for(let i=0;i<Math.min(...levels.map(p=>p.length));i++){
+   const lens=levels.map(p=>countVisibleGraphemes(splitParagraphs(p[i].text).join(' ')))
+   dist+=Math.max(0,Math.max(...lens)-Math.min(...lens)-V3_NEW_BATCH_PARITY.maxLevelDiffChars)
   }
   return dist
  }
-
- for(const level of LEVELS){
-  let lvlErrs=collectLevelTextErrors(quality,level)
-  let attempts=0
-  while(lvlErrs.length>0&&attempts<maxRepairsPerLevel){
-   attempts++
-   const prevCount=lvlErrs.length
-   const prevCharDist=levelCharOverflowDist(normalizedDraft.variants?.[level])
-   const targets=preferPagePatch
-    ?identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],lvlErrs,quality.absGate)
-    :{usePatch:false}
-   if(targets.usePatch){
-    const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
-    const patchTokens=6144
-    const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:patchTokens})
-    geminiCalls++
-    if(patchRes?.model)modelsUsed.add(patchRes.model)
-    variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
-   }else{
-    const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
-     headline:normalizedDraft.variants[level]?.headline||'',
-     pages:normalizedDraft.variants[level]?.pages||[],
-     glossary:[]
-    },lvlErrs)
-    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'repair'})
-    geminiCalls++
-    if(repRes?.model)modelsUsed.add(repRes.model)
-    const repaired=unwrapSingleLevelPayload(repRes?.draft||{},level)
-    if(Array.isArray(repaired.pages)&&repaired.pages.length===lockedOutline.length){
-     variants[level]={
-      headline:repaired.headline||variants[level].headline,
-      pages:repaired.pages.map((p,idx)=>({...p,imageId:lockedOutline[idx]?.imageId||p?.imageId||null}))
-     }
-     if(Array.isArray(repaired.glossary)){
-      const extra=normalizeStoryGlossary({entries:repaired.glossary})
-      Object.assign(glossaryState.glossary,extra.glossary)
-      Object.assign(glossaryState.inflections,extra.inflections)
-     }
+ const snapshot=()=>({variants:structuredClone(variants),glossary:structuredClone(glossaryState),normalizedDraft,quality,hydration})
+ const restore=prev=>{
+  for(const level of LEVELS)variants[level]=prev.variants[level]
+  Object.assign(glossaryState,prev.glossary)
+  normalizedDraft=prev.normalizedDraft;quality=prev.quality;hydration=prev.hydration
+ }
+ const retainImprovement=async prev=>{
+  const next=await evalDraft()
+  const before=textErrors(prev.quality).length
+  const after=textErrors(next.quality).length
+  if(after<before||(after===before&&repairDistance(next.normalizedDraft)<repairDistance(prev.normalizedDraft))){
+   normalizedDraft=next.normalizedDraft;quality=next.quality;hydration=next.hydration
+   return true
+  }
+  restore(prev)
+  return false
+ }
+ // A complete three-level draft gets at most three text repair calls; preserve the
+ // existing per-level fallback for the legacy three-step route.
+ const textBudget=preferCombinedPatch?Math.min(3,Math.max(0,maxRepairsPerLevel+1)):Math.max(0,maxRepairsPerLevel*LEVELS.length)
+ let textCalls=0
+ const stalled=new Set()
+ const attemptsByLevel=Object.fromEntries(LEVELS.map(l=>[l,0]))
+ let combinedStalled=false
+ while(textCalls<textBudget){
+  const pending=LEVELS.map(level=>({level,errors:collectLevelTextErrors(quality,level)}))
+   .filter(row=>row.errors.length&&!stalled.has(row.level)&&attemptsByLevel[row.level]<maxRepairsPerLevel)
+  if(!pending.length)break
+  const prev=snapshot()
+  if(preferCombinedPatch&&!combinedStalled&&pending.length>1){
+   const targetsByLevel={},errorsByLevel={}
+   for(const {level,errors} of pending){
+    const variant=normalizedDraft.variants[level]
+    const target=identifySingleLevelPatchTargets(level,variant,errors,quality.absGate)
+    const global=errors.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
+    targetsByLevel[level]={fixHeadline:target.fixHeadline,failingPageIndexes:global||!target.usePatch?variant.pages.map((_,i)=>i):target.failingPageIndexes}
+    errorsByLevel[level]=errors
+   }
+   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+   const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)
+   textCalls++;geminiCalls++
+   let result
+   try{
+    result=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema,role:'multi_level_patch',maxOutputTokens:12288})
+   }catch(err){
+    if(err?.kind!=='invalid_response'&&!err?.noUsableRoute)throw err
+    combinedStalled=true
+    continue
+   }
+   if(result?.model)modelsUsed.add(result.model)
+   for(const {level} of pending){
+    const patch=result?.draft?.variants?.[level]
+    if(patch)variants[level]=applyPagePatchRepair(variants[level],patch,lockedOutline,targetsByLevel[level])
+   }
+   if(!await retainImprovement(prev))combinedStalled=true
+   continue
+  }
+  const {level,errors:lvlErrs}=pending.sort((a,b)=>b.errors.length-a.errors.length)[0]
+  attemptsByLevel[level]++
+  textCalls++;geminiCalls++
+  const global=lvlErrs.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
+  const targets=preferPagePatch&&!global
+   ?identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],lvlErrs,quality.absGate)
+   :{usePatch:false}
+  if(targets.usePatch){
+   const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
+   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:6144})
+   if(patchRes?.model)modelsUsed.add(patchRes.model)
+   variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline,targets)
+  }else{
+   const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
+    headline:normalizedDraft.variants[level]?.headline||'',
+    pages:normalizedDraft.variants[level]?.pages||[],
+    glossary:[]
+   },lvlErrs)
+   const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'repair',maxOutputTokens:8192})
+   if(repRes?.model)modelsUsed.add(repRes.model)
+   const repaired=unwrapSingleLevelPayload(repRes?.draft||{},level)
+   if(Array.isArray(repaired.pages)&&repaired.pages.length===lockedOutline.length){
+    variants[level]={
+     headline:repaired.headline||variants[level].headline,
+     pages:repaired.pages.map((p,idx)=>({...p,imageId:lockedOutline[idx]?.imageId||p?.imageId||null}))
+    }
+    if(Array.isArray(repaired.glossary)){
+     const extra=normalizeStoryGlossary({entries:repaired.glossary})
+     Object.assign(glossaryState.glossary,extra.glossary)
+     Object.assign(glossaryState.inflections,extra.inflections)
     }
    }
-   const next=await evalDraft()
-   normalizedDraft=next.normalizedDraft
-   quality=next.quality
-   hydration=next.hydration
-   lvlErrs=collectLevelTextErrors(quality,level)
-   const nextCharDist=levelCharOverflowDist(normalizedDraft.variants?.[level])
-   // Monotonic repair guard: abort level repairs early only if neither error count nor char distance improved
-   if(lvlErrs.length>=prevCount&&nextCharDist>=prevCharDist)break
   }
+  if(!await retainImprovement(prev))stalled.add(level)
  }
 
- // Final single-shot parity sweep if an earlier level fix opened a cross-level parity gap
- if((quality?.errors||[]).some(e=>/^Cross-level length parity gap/i.test(String(e)))){
-  for(const level of LEVELS){
-   const pErrs=collectLevelTextErrors(quality,level).filter(e=>/length parity repair/i.test(e))
-   if(!pErrs.length)continue
-   const targets=identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],pErrs,quality.absGate)
-   if(!targets.usePatch)continue
-   const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,pErrs)
-   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:6144})
-   geminiCalls++
-   if(patchRes?.model)modelsUsed.add(patchRes.model)
-   variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
-   const next=await evalDraft()
-   normalizedDraft=next.normalizedDraft
-   quality=next.quality
-   hydration=next.hydration
-  }
- }
-
- if(!hydration.ok){
+ if(!hydration.ok&&textErrors(quality).length===0){
   const fillPrompt=buildMicroGlossaryDeltaPrompt({
    sourceTitle:source.sourceTitle,
    variants:normalizedDraft.variants,
@@ -3606,6 +3670,7 @@ async function repairAndHydrateLoreCardsDraft({
   const afterG=await evalDraft()
   normalizedDraft=afterG.normalizedDraft
   quality=afterG.quality
+  hydration=afterG.hydration
  }
 
  if(quality.ok){
@@ -3659,7 +3724,7 @@ export async function generateLoreCardsV2SinglePass({
  }))
 
  const prompt=buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhotos)
- const spRes=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_PASS_SCHEMA,role:'single_pass'})
+ const spRes=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_PASS_SCHEMA,role:'single_pass',maxOutputTokens:12288})
  geminiCalls++
  if(spRes?.model)modelsUsed.add(spRes.model)
  const raw=spRes?.draft||{}
@@ -3702,6 +3767,7 @@ export async function generateLoreCardsV2SinglePass({
   invokeGemini,
   minRetryBudgetMs,
   maxRepairsPerLevel,
+  preferCombinedPatch:true,
   cache,
   modelsUsed
  })

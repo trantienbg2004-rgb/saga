@@ -541,6 +541,7 @@ async function main() {
   }
 
   if (result.blockedReason) process.exit(2)
+  if (!opts.liveSourceProbe && result.publishedPassedAllGates === 0) process.exitCode = 3
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

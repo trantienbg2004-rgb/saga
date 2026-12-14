@@ -639,7 +639,10 @@ export function createLLMRouter({
 
   function buildCandidateRoutes({ role = 'generate', excludeProvider = null, excludeModel = null, modelChainOverride = null, estInputTokens = 0 } = {}) {
     const nowMs = nowFn()
-    let providerOrder = [...activeProviders]
+    // The Groq routes have a deliberately small output cap; a complete three-level
+    // draft or multi-level patch should never be sent to them only to truncate.
+    let providerOrder = ['single_pass', 'multi_level_patch'].includes(role)
+      ? activeProviders.filter(p => p === 'gemini') : [...activeProviders]
     if (!providerOrder.length) return []
 
     const isHeavyPrompt = estInputTokens > HEAVY_PROMPT_TOKEN_THRESHOLD || role === 'repair' || role === 'cefr_review'

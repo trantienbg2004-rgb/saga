@@ -49,6 +49,7 @@ import {
   DEFAULT_VISION_MODEL,
   applyPagePatchRepair,
   buildPagePatchRepairPrompt,
+  buildCombinedPagePatchRepairPrompt,
   generateLoreCardsV2SinglePass,
   identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
@@ -837,4 +838,47 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
   assert.match(patchPrompt, /currentLen=195/)
   assert.match(patchPrompt, /sweetSpot=215-232/)
   assert.match(patchPrompt, /ADD \+20 to \+37 chars/)
+})
+
+
+test('13. Combined page repairs send evidence once and cannot modify passing fields', () => {
+  const source = { sourceTitle: 'River Valley' }
+  const evidence = [{ id: 'P1', heading: 'Lead', text: 'River valley evidence marker supports the text.' }]
+  const variants = Object.fromEntries(LEVELS.map(level => [level, { headline: level, pages: makeSamplePages(level) }]))
+  const targets = { 'A1-A2': { fixHeadline: false, failingPageIndexes: [1] }, 'B1-B2': { fixHeadline: true, failingPageIndexes: [3] } }
+  const prompt = buildCombinedPagePatchRepairPrompt(source, evidence, [], variants, targets, {
+    'A1-A2': ['A1-A2 page 2: body too short'],
+    'B1-B2': ['B1-B2 page 4: body too short']
+  })
+  assert.equal(prompt.split('River valley evidence marker').length - 1, 1)
+  assert.match(prompt, /"pageIndex":1/)
+  assert.match(prompt, /"pageIndex":3/)
+  assert.doesNotMatch(prompt, /"pageIndex":0/)
+  const old = { headline: 'Keep The Passing Headline', pages: [{text:'keep this'}, {text:'old', paragraphs:['old']}] }
+  const patched = applyPagePatchRepair(old, {headline:'Unrequested', pages:[{pageIndex:0,text:'bad'}, {pageIndex:1,text:'new'}]}, [], targets['A1-A2'])
+  assert.equal(patched.headline, old.headline)
+  assert.equal(patched.pages[0].text, 'keep this')
+  assert.equal(patched.pages[1].text, 'new')
+  assert.equal(patched.pages[1].paragraphs, undefined)
+})
+
+test('14. Multi-level generation does not waste calls on a capped Groq route', async () => {
+  let geminiCalls = 0
+  let groqCalls = 0
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY:'fake-gem-key', GROQ_API_KEY:'fake-groq-key' },
+    geminiModels:['gemini-3.5-flash-lite'],
+    groqModels:['openai/gpt-oss-120b'],
+    callGeminiImpl: async (_prompt,opts) => {
+      geminiCalls++
+      assert.equal(opts.maxOutputTokens,12288)
+      return {draft:{ok:true},usage:{promptTokenCount:10,candidatesTokenCount:10,totalTokenCount:20}}
+    },
+    fetchImpl:async()=>{groqCalls++;throw Error('Unexpected Groq request')},
+    waitImpl:async()=>{},
+  })
+  await router.invoke('small test',{role:'single_pass',maxOutputTokens:12288})
+  await router.invoke('small test',{role:'multi_level_patch',maxOutputTokens:12288})
+  assert.equal(geminiCalls,2)
+  assert.equal(groqCalls,0)
 })
