@@ -4,18 +4,22 @@
  * catalog validation (scripts/wiki/catalog.mjs), release verification (scripts/lore-verify.mjs),
  * and photo recovery (scripts/repair_wiki_photos.mjs).
  */
+import { V3_NEW_BATCH_PARITY, countVisibleGraphemes } from '../../src/lib/v3ContentUiContract.js'
+
 export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
 export const CONTRACT_MIN_PAGES=4
 export const CONTRACT_MAX_PAGES=8
 export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
- min:215,
- lastMin:205,
- max:285,
- targetMin:230,
- targetMax:258,
+ min:V3_NEW_BATCH_PARITY.minChars,
+ lastMin:V3_NEW_BATCH_PARITY.minChars,
+ max:V3_NEW_BATCH_PARITY.maxChars,
+ targetMin:V3_NEW_BATCH_PARITY.targetMinChars,
+ targetMax:V3_NEW_BATCH_PARITY.targetMaxChars,
+ maxLevelDiff:V3_NEW_BATCH_PARITY.maxLevelDiffChars,
+ legacyMax:285,
 })
 export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:20,max:75})
-export const CONTRACT_PAGE_CHAR_TARGET=245
+export const CONTRACT_PAGE_CHAR_TARGET=V3_NEW_BATCH_PARITY.maxChars
 export const TITLE_CAPTION_MAX_CHARS=44
 export const HEADLINE_MAX_CHARS=44
 export const CAPTION_MAX_CHARS=64
@@ -124,7 +128,10 @@ export function validateStoryContract(story,{
    if(wc<minWords||wc>maxWords){
     errors.push(`${level}:page-${idx+1}:word-density(${wc}w)`)
    }
-   const pageCharLen=String(page?.text||'').trim().length
+   const pageCharLen=countVisibleGraphemes(page?.text)
+   if(enforceMaxChars&&pageCharLen<CONTRACT_PAGE_CHAR_BOUNDS.min){
+    errors.push(`${level}:page-${idx+1}:text-too-short(${pageCharLen}<${CONTRACT_PAGE_CHAR_BOUNDS.min})`)
+   }
    if(enforceMaxChars&&pageCharLen>CONTRACT_PAGE_CHAR_BOUNDS.max){
     errors.push(`${level}:page-${idx+1}:text-too-long(${pageCharLen}>${CONTRACT_PAGE_CHAR_BOUNDS.max})`)
    }

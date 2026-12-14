@@ -46,12 +46,12 @@ test('permit independent authored maps but reject divergent covers',()=>{
  assert.equal(planEditorialWikiPages({pages,levelVariants:mismatch},()=>true),null)
 })
 
-test('layout budget uses unified 215-285 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
+test('layout budget uses unified 205-245 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
  const q=validateArticleQuality({variants},'Magna Carta',{editorialRhythm:true})
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('215-285')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('205-245')))
  assert.ok(!validateArticleQuality({variants},'Magna Carta').errors.some(e=>e.includes('editorial card body')))
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[215,285])
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[215,285])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[205,245])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[205,245])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.photo,[1,2])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,2])
 
@@ -144,8 +144,9 @@ test('adaptive prompt removes shared visual map conflict and uses mixed photo/te
  )
  assert.ok(!prompt.includes('Use the shared visual page map only for page order and image alignment'))
  assert.match(prompt,/UNIFIED CARD LENGTH/)
- assert.match(prompt,/230–258 characters/)
- assert.match(prompt,/5–7 thin single-idea/)
+ assert.match(prompt,/205–235 characters/)
+ assert.match(prompt,/205–245 characters/)
+ assert.match(prompt,/5–6 thin single-idea/)
 })
 
 test('editorial-meter enforces compact micro-fit floor, 35%-94% breathable range, 3/5 min lines, and relaxed 32% same-type imbalance',()=>{

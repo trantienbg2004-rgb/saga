@@ -99,10 +99,6 @@ export async function runSharedPublishGate(rootDir, candidates, {
           const uiContract = evaluateV3ContentUiContract(story)
           if (!uiContract.ok) issues.push(...uiContract.errors.map(e => `v3_ui_contract:${e}`))
         }
-        if (enforceMaxChars && enforceNewBatchParity) {
-          const parityErrors = validateNewBatchLengthParity(story)
-          if (parityErrors.length) issues.push(...parityErrors)
-        }
       } else {
         for (const [lv, data] of Object.entries(story?.levelVariants || {})) {
           const h = String(data?.headline || '').trim()
@@ -111,6 +107,10 @@ export async function runSharedPublishGate(rootDir, candidates, {
           const pages = Array.isArray(data?.pages) ? data.pages : []
           if (pages.length < 4 || pages.length > 8) issues.push(`${lv}:page-count(${pages.length})`)
         }
+      }
+      if (enforceNewBatchParity) {
+        const parityErrors = validateNewBatchLengthParity(story)
+        if (parityErrors.length) issues.push(...parityErrors)
       }
     }
 
