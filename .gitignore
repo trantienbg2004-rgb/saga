@@ -29,3 +29,4 @@ reports/saga-wiki-local/
 content-inbox/.studio-cache.json
 content-inbox/prompt-ready.txt
 factory-output/
+data/engine-cache/

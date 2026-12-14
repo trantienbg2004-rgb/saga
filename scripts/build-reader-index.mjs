@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {storyId,validStories} from '../src/lib/feedQueue.js'
 import {isPublishedNewsStory} from './discover/bridge.mjs'
 import {coverDuplicates} from './discover/imageUniqueness.mjs'
-import {readWikiCatalog,validateWikiStory,WIKI_TARGET_STORIES,WIKI_TARGET_PER_TOPIC} from './wiki/catalog.mjs'
+import {canonicalStoryKey,readWikiCatalog,validateWikiStory,WIKI_TARGET_STORIES,WIKI_TARGET_PER_TOPIC} from './wiki/catalog.mjs'
 import {validateStoryContract} from './lib/storyContract.mjs'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
@@ -72,12 +72,13 @@ export async function verifyWikiRelease(root=base,{requirePhotoPerPage=false}={}
  const ids=new Set(),images=new Set(),counts=Object.fromEntries(WIKI_TOPICS.map(topic=>[topic,0]))
  for(const story of stories){
   const gate=validateWikiStory(story)
-  if(!gate.accepted||ids.has(story.sourcePageId))throw Error('Invalid or duplicate Wiki story')
+  const key=canonicalStoryKey(story)
+  if(!gate.accepted||!key||ids.has(key))throw Error('Invalid or duplicate Wiki story')
   if(requirePhotoPerPage){
    const contract=validateStoryContract(story,{requirePhotoPerPage:true,requirePhotoDimensions:true})
-   if(!contract.ok)throw Error(`Story contract failed (${story.sourcePageId}): ${contract.errors.join(',')}`)
+   if(!contract.ok)throw Error(`Story contract failed (${story.sourcePageId??story.id}): ${contract.errors.join(',')}`)
   }
-  ids.add(story.sourcePageId);counts[story.category]++
+  ids.add(key);counts[story.category]++
   for(const page of story.pages)if(page.image){
    if(images.has(page.image))throw Error('Repeated Wiki photo across stories')
    images.add(page.image)

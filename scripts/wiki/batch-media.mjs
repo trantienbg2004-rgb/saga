@@ -7,10 +7,12 @@
  * - Page 1 strictly requires a Section 0 (Lead/Infobox) photo.
  * - Pages 2..N attach a photo ONLY when explicitly bound & aligned with that page's text/section.
  */
+import {createHash} from 'node:crypto'
 import {load} from 'cheerio'
 import {wikiJson} from './source.mjs'
 import {eraCompatible} from './media.mjs'
 import {CAPTION_MAX_CHARS} from '../lib/storyContract.mjs'
+const sha256=text=>createHash('sha256').update(String(text||'')).digest('hex')
 
 const COMMONS_API='https://commons.wikimedia.org/w/api.php'
 const LEVELS=['A1-A2','B1-B2','C1-C2']
@@ -188,12 +190,21 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
  }
 }
 
-/** Query Wikimedia Commons imageinfo in batches of 20 titles. */
-export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingMs=250}={}){
+/** Query Wikimedia Commons imageinfo in batches of 20 titles (with optional media cache). */
+export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingMs=250,cache=null}={}){
  const unique=[...new Set(fileTitles.map(t=>String(t||'').trim()).filter(t=>/^File:/i.test(t)))]
  const byTitle=new Map()
- for(let i=0;i<unique.length;i+=20){
-  const batch=unique.slice(i,i+20)
+ const uncached=[]
+ for(const title of unique){
+  const cached=cache?.get?.('media',`page:${title}`)
+  if(cached&&cached.imageinfo){
+   byTitle.set(title,cached)
+  }else{
+   uncached.push(title)
+  }
+ }
+ for(let i=0;i<uncached.length;i+=20){
+  const batch=uncached.slice(i,i+20)
   const u=new URL(COMMONS_API)
   for(const [k,v] of Object.entries({
    action:'query',format:'json',formatversion:'2',
@@ -206,7 +217,12 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
   const normalized=new Map((data?.query?.normalized||[]).map(row=>[row.to,row.from]))
   for(const page of data?.query?.pages||[]){
    byTitle.set(page.title,page)
-   if(normalized.has(page.title))byTitle.set(normalized.get(page.title),page)
+   if(page?.imageinfo&&!page.missing)cache?.set?.('media',`page:${page.title}`,page)
+   if(normalized.has(page.title)){
+    const orig=normalized.get(page.title)
+    byTitle.set(orig,page)
+    if(page?.imageinfo&&!page.missing)cache?.set?.('media',`page:${orig}`,page)
+   }
   }
  }
  return byTitle
@@ -219,7 +235,7 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
  * NEVER calls prop=pageimages (which pulls Section 2/3 photos onto Lead when Lead has none)
  * and NEVER queries external Commons categories or Wikidata P373.
  */
-export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.65,maxAspect=2.2}={}){
+export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.65,maxAspect=2.2,cache=null}={}){
  const candidates=[]
  const seen=new Set()
 
@@ -245,7 +261,7 @@ export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),
   return {photos:[],leadPhotos:[],bodyPhotos:[],hasLeadPhoto:false,rejected:[]}
  }
 
- const infoMap=await fetchCommonsImageInfo(candidates.map(c=>c.fileTitle),{fetchImpl,spacingMs})
+ const infoMap=await fetchCommonsImageInfo(candidates.map(c=>c.fileTitle),{fetchImpl,spacingMs,cache})
  const photos=[]
  const rejected=[]
 
@@ -811,7 +827,8 @@ export async function searchCommonsRelevantPhotos(source,{
  spacingMs=250,
  targetCount=LORE_CARDS_MAX_PHOTOS,
  minAspect=LORE_CARDS_MIN_ASPECT,
- maxAspect=LORE_CARDS_MAX_ASPECT
+ maxAspect=LORE_CARDS_MAX_ASPECT,
+ cache=null
 }={}){
  const rawTitle=String(source?.sourceTitle||'').replace(/\s*\([^)]*\)\s*/g,' ').trim()
  const titlePhrase=normalizePhrase(rawTitle)
@@ -870,7 +887,7 @@ export async function searchCommonsRelevantPhotos(source,{
 
  if(!candidateTitles.length)return {photos:[],rejected:[]}
 
- const infoMap=await fetchCommonsImageInfo(candidateTitles,{fetchImpl,spacingMs})
+ const infoMap=await fetchCommonsImageInfo(candidateTitles,{fetchImpl,spacingMs,cache})
  const photos=[]
  const rejected=[]
 
@@ -951,9 +968,11 @@ export async function filterPhotosWithVision(photos,{
  topic='',
  callVision,
  fetchImpl=fetch,
- maxImages=10,
+ maxImages=8,
  timeoutMs=8000,
- maxBytes=2*1024*1024
+ maxBytes=2*1024*1024,
+ cache=null,
+ bufferCache=null
 }={}){
  if(!Array.isArray(photos)||!photos.length||typeof callVision!=='function'){
   return {photos:Array.isArray(photos)?photos:[],rejected:[],fallbackUsed:false}
@@ -963,10 +982,25 @@ export async function filterPhotosWithVision(photos,{
  const extraParts=[]
  const fetchedPhotos=[]
  const rejected=[]
+ const cachedDecisions=new Map()
+ const visionKeyFor=photo=>sha256(`${photo.url}|${source?.sourceTitle||''}`)
 
  for(const photo of candidates){
   if(!photo?.url){
    rejected.push({fileTitle:photo?.fileTitle||'',imageId:photo.imageId,reason:'vision:missing-url'})
+   continue
+  }
+  const vKey=visionKeyFor(photo)
+  const cached=cache?.get?.('vision',vKey)
+  if(cached&&typeof cached==='object'){
+   cachedDecisions.set(photo.imageId.toUpperCase(),cached)
+   continue
+  }
+  const buffered=bufferCache instanceof Map?bufferCache.get(photo.url):null
+  if(buffered&&buffered.buf){
+   const mimeType=ALLOWED_PHOTO_MIMES.includes(buffered.mime)?buffered.mime:(ALLOWED_PHOTO_MIMES.includes(photo.mime)?photo.mime:'image/jpeg')
+   extraParts.push({inlineData:{mimeType,data:buffered.buf.toString('base64')}})
+   fetchedPhotos.push(photo)
    continue
   }
   try{
@@ -993,6 +1027,7 @@ export async function filterPhotosWithVision(photos,{
    }
    const headerMime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()
    const mimeType=ALLOWED_PHOTO_MIMES.includes(headerMime)?headerMime:(ALLOWED_PHOTO_MIMES.includes(photo.mime)?photo.mime:'image/jpeg')
+   if(bufferCache instanceof Map)bufferCache.set(photo.url,{buf,mime:mimeType})
    extraParts.push({inlineData:{mimeType,data:buf.toString('base64')}})
    fetchedPhotos.push(photo)
   }catch{
@@ -1000,51 +1035,57 @@ export async function filterPhotosWithVision(photos,{
   }
  }
 
- if(!fetchedPhotos.length){
+ if(!fetchedPhotos.length&&!cachedDecisions.size){
   console.warn('[batch]   -> Vision filter skipped (all thumbnail downloads failed); falling back to metadata-verified pool.')
   return {photos,rejected:[],fallbackUsed:true}
  }
 
- const leadSnippet=String((source?.paragraphs||[]).slice(0,2).join(' ')||source?.leadText||'').replace(/\s+/g,' ').trim().slice(0,600)
- const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
- const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
- const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
+ const decisions=new Map(cachedDecisions)
+ if(fetchedPhotos.length){
+  const leadSnippet=String((source?.paragraphs||[]).slice(0,2).join(' ')||source?.leadText||'').replace(/\s+/g,' ').trim().slice(0,600)
+  const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
+  const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
+  const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
 
- const prompt=[
-  `Evaluate these ${fetchedPhotos.length} candidate photos for an editorial learning article about "${source?.sourceTitle||''}" (Category: ${topic||'General'}).`,
-  `Era / period context: ${eraHint}`,
-  leadSnippet?`Article summary: ${leadSnippet}`:'',
-  '',
-  'Attached images in exact order:',
-  manifest,
-  '',
-  'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
-  'Reject with rejectType:',
-  '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
-  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
-  '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
-  '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
-  '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
-  'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
- ].filter(Boolean).join('\n')
+  const prompt=[
+   `Evaluate these ${fetchedPhotos.length} candidate photos for an editorial learning article about "${source?.sourceTitle||''}" (Category: ${topic||'General'}).`,
+   `Era / period context: ${eraHint}`,
+   leadSnippet?`Article summary: ${leadSnippet}`:'',
+   '',
+   'Attached images in exact order:',
+   manifest,
+   '',
+   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
+   'Reject with rejectType:',
+   '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
+   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
+   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
+   '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
+   '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
+   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
+  ].filter(Boolean).join('\n')
 
- let result
- try{
-  result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
- }catch(err){
-  if(err?.isQuota||err?.name==='GeminiQuotaExhausted')throw err
-  console.warn(`[batch]   -> Vision filter failed (${err?.message||err}); falling back to metadata-verified pool.`)
-  return {photos,rejected:[],fallbackUsed:true}
- }
+  let result
+  try{
+   result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
+  }catch(err){
+   if(err?.isQuota||err?.name==='GeminiQuotaExhausted')throw err
+   console.warn(`[batch]   -> Vision filter failed (${err?.message||err}); falling back to metadata-verified pool.`)
+   return {photos,rejected:[],fallbackUsed:true}
+  }
 
- const decisions=new Map()
- for(const row of result?.decisions||[]){
-  const id=String(row?.imageId||'').trim().toUpperCase()
-  if(id)decisions.set(id,row)
+  for(const row of result?.decisions||[]){
+   const id=String(row?.imageId||'').trim().toUpperCase()
+   if(!id)continue
+   decisions.set(id,row)
+   const photo=fetchedPhotos.find(p=>p.imageId.toUpperCase()===id)
+   if(photo)cache?.set?.('vision',visionKeyFor(photo),row)
+  }
  }
 
  const surviving=[]
- for(const photo of fetchedPhotos){
+ for(const photo of candidates){
+  if(!fetchedPhotos.includes(photo)&&!cachedDecisions.has(photo.imageId.toUpperCase()))continue
   const d=decisions.get(photo.imageId.toUpperCase())
   const keep=Boolean(d&&d.keep===true&&Number(d.score)>=4&&d.rejectType==='none')
   if(keep){
@@ -1061,7 +1102,7 @@ export async function filterPhotosWithVision(photos,{
  }
 
  const reindexed=surviving.map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
- return {photos:reindexed,rejected,fallbackUsed:false}
+ return {photos:reindexed,rejected,fallbackUsed:false,visionCalls:fetchedPhotos.length?1:0}
 }
 
 /**
@@ -1169,34 +1210,50 @@ export async function collectTwoTierArticlePhotos(source,{
  minAspect=LORE_CARDS_MIN_ASPECT,
  maxAspect=LORE_CARDS_MAX_ASPECT,
  enableOpenverse=true,
+ cache=null,
+ stopBuffer=2,
 }={}){
- const tier1=await collectVerifiedArticlePhotos(source,{usedImages,fetchImpl,spacingMs,minAspect,maxAspect})
+ const preverified=(Array.isArray(source?.preverifiedPhotos)?source.preverifiedPhotos:[])
+  .filter(p=>{
+   if(!p?.url||usedImages.has(p.url)||usedImages.has(p?.provenance?.imagePageUrl))return false
+   if(p.dimensionsVerified===false)return false
+   const w=Number(p.width||0),h=Number(p.height||0)
+   if(w<MIN_PHOTO_WIDTH||h<MIN_PHOTO_HEIGHT)return false
+   const r=w/h
+   if(r<minAspect||r>maxAspect)return false
+   return Boolean(p?.provenance?.licenseUrl&&APPROVED_LICENSE_URL.test(p.provenance.licenseUrl))
+  })
+ const tier1=preverified.length
+  ?{photos:preverified,rejected:[]}
+  :await collectVerifiedArticlePhotos(source,{usedImages,fetchImpl,spacingMs,minAspect,maxAspect,cache})
  let combined=[...tier1.photos]
  const rejected=[...(tier1.rejected||[])]
  let tier2Count=0
  let tier3Count=0
+ const stopAt=Math.max(targetPhotos,minPhotos+stopBuffer)
 
- if(combined.length<targetPhotos){
+ if(combined.length<stopAt){
   const tier2=await searchCommonsRelevantPhotos(source,{
    existingPhotos:combined,
    usedImages,
    fetchImpl,
    spacingMs,
-   targetCount:targetPhotos,
+   targetCount:stopAt,
    minAspect,
-   maxAspect
+   maxAspect,
+   cache
   })
   tier2Count=tier2.photos.length
   combined=[...combined,...tier2.photos]
   rejected.push(...tier2.rejected)
  }
 
- if(enableOpenverse&&combined.length<Math.max(targetPhotos,minPhotos>=5?10:targetPhotos)){
+ if(enableOpenverse&&combined.length<stopAt){
   const tier3=await searchOpenverseRelevantPhotos(source,{
    existingPhotos:combined,
    usedImages,
    fetchImpl,
-   targetCount:Math.max(targetPhotos,minPhotos>=5?10:targetPhotos),
+   targetCount:stopAt,
    minAspect,
    maxAspect
   })
@@ -1222,6 +1279,40 @@ export async function collectTwoTierArticlePhotos(source,{
  }
 }
 
+/** Deterministically pre-lock minCards..maxCards unique photos before Editorial AI runs. */
+export function preselectCardPhotos(verifiedPhotos,{minCards=5,maxCards=6,usedImages=new Set()}={}){
+ const pool=(Array.isArray(verifiedPhotos)?verifiedPhotos:[])
+  .filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
+ if(pool.length<minCards)return null
+ const desired=Math.min(maxCards,pool.length)
+ const picked=[]
+ const seenUrls=new Set()
+ const pickPhoto=photo=>{
+  if(!photo?.url||seenUrls.has(photo.url))return false
+  seenUrls.add(photo.url)
+  picked.push(photo)
+  return true
+ }
+ // Slot 0: Lead/Infobox photo first, otherwise best main-subject/JPEG photo
+ const lead=pool.find(p=>p.sectionIndex===0||p.isLeadImage)
+ if(lead)pickPhoto(lead)
+ // Spread across distinct body sections in article order
+ const seenSections=new Set()
+ for(const p of pool){
+  if(picked.length>=desired)break
+  if(p.sectionIndex>0&&!seenSections.has(p.sectionIndex)){
+   if(pickPhoto(p))seenSections.add(p.sectionIndex)
+  }
+ }
+ // Fill remaining slots from remaining verified pool (tier 1 -> tier 2 -> tier 3)
+ for(const p of pool){
+  if(picked.length>=desired)break
+  pickPhoto(p)
+ }
+ if(picked.length<minCards)return null
+ return picked.map((p,idx)=>({...p,imageId:`IMG_${idx}`}))
+}
+
 /**
  * Assign 100% unique verified photos across all 4-5 fixed cards identically across A/B/C.
  * Rejects any article with missing, invalid, or duplicate card imageIds (Hard Skip Rule).
@@ -1239,7 +1330,7 @@ export function assignFixedCardPhotos(levelVariants,{
  }
  const pageCount=counts[0]
  const pool=(articlePhotos||[])
-  .filter(p=>['wikipedia-embedded','wikimedia-commons','openverse'].includes(p?.provenance?.originType||p?.originType))
+  .filter(p=>['wikipedia-embedded','wikimedia-commons','openverse','nasa-public-domain','noaa-public-domain','usgs-public-domain'].includes(p?.provenance?.originType||p?.originType))
   .filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
   .map((p,idx)=>({...p,imageId:p.imageId||`IMG_${idx}`}))
  const photoById=new Map(pool.map(p=>[p.imageId.toUpperCase(),p]))
@@ -1275,14 +1366,16 @@ export function assignFixedCardPhotos(levelVariants,{
  for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
   const photo=chosenPages.get(pageIndex)
   const originType=photo?.provenance?.originType||photo?.originType||'wikipedia-embedded'
+  const isOpenSource=Boolean(source?.sourceOrigin&&source.sourceOrigin!=='wikipedia')
   const provenance={
    ...photo.provenance,
    originType,
    sourceImageUrl:source.sourceUrl,
-   sourceRevisionUrl:source.sourceRevisionUrl,
+   sourceRevisionUrl:source.sourceRevisionUrl||source.sourceUrl,
    evidence:{
-    sourcePageId:source.pageId,
-    sourceRevisionId:source.sourceRevisionId,
+    ...(isOpenSource
+     ?{sourceId:source.sourceId,sourceContentHash:source.sourceContentHash}
+     :{sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId}),
     fileTitle:photo.fileTitle,
     imageId:photo.imageId,
     sectionIndex:photo.sectionIndex??0,

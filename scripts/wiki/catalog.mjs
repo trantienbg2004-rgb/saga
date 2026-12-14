@@ -16,6 +16,15 @@ export const MAX_ACTIVE_MANIFEST_STORIES=60
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
 export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
 export const EDITORIAL_PROFILE_LORE_CARDS_V3='lore-cards-v3'
+export const OPEN_SOURCE_ORIGINS=Object.freeze(['nasa-earth','usgs','noaa','horizon'])
+export const APPROVED_OPEN_LICENSES=Object.freeze(['CC BY 4.0','CC BY-SA 4.0','Public Domain (US Government)'])
+export const isOpenSourceStory=obj=>Boolean(obj?.sourceOrigin&&obj.sourceOrigin!=='wikipedia')
+export const canonicalStoryKey=item=>{
+ if(Number.isSafeInteger(item?.sourcePageId))return `wiki:${item.sourcePageId}`
+ const origin=String(item?.sourceOrigin||'open').trim()
+ const sid=String(item?.sourceId||item?.id||item?.sourceUrl||'').trim()
+ return sid?`open:${origin}:${sid}`:''
+}
 
 export function partitionMonthlyArchives(stories,{maxActive=MAX_ACTIVE_MANIFEST_STORIES}={}){
  const list=Array.isArray(stories)?[...stories]:[]
@@ -58,7 +67,18 @@ const exists=async file=>fs.access(file).then(()=>true,()=>false)
 const nonempty=value=>typeof value==='string'&&value.trim().length>0
 
 export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Date()}={}){
- if(!WIKI_TOPICS.includes(topic)||!source?.pageId||!draft?.variants||!photos?.length)throw Error('Incomplete Wiki story')
+ const openSource=isOpenSourceStory(source)
+ if(!WIKI_TOPICS.includes(topic)||!draft?.variants||!photos?.length)throw Error('Incomplete Wiki story')
+ if(openSource){
+  if(!OPEN_SOURCE_ORIGINS.includes(source.sourceOrigin)||!nonempty(source.sourceId)||
+   !/^[a-f0-9]{64}$/.test(source.sourceContentHash||'')||!nonempty(source.sourceVersion)||
+   !/^https:\/\//i.test(source.sourceUrl||'')||!APPROVED_OPEN_LICENSES.includes(source.textLicense)||
+   !/^https:\/\//i.test(source.textLicenseUrl||'')||!nonempty(source.attribution)){
+   throw Error('Incomplete open-source provenance')
+  }
+ }else if(!source?.pageId){
+  throw Error('Incomplete Wiki story')
+ }
  const variants=Object.fromEntries(levels.map(level=>[level,{headline:draft.variants[level]?.headline,
   pages:draft.variants[level]?.pages?.map(page=>({text:page.text,image:page.image||'',caption:page.caption||'',
    ...(Number(page.imageWidth)>0&&Number(page.imageHeight)>0?{imageWidth:Number(page.imageWidth),imageHeight:Number(page.imageHeight)}:{}),
@@ -66,17 +86,27 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
    // Page Contract v1: focus words shown on the vocabulary card of pages without a photo.
    ...(Array.isArray(page.focus)&&page.focus.length?{focus:page.focus.map(f=>({surface:String(f?.surface||''),ipa:String(f?.ipa||''),vi:String(f?.vi||'')}))}:{})})),
   ...(Array.isArray(draft.variants[level]?.glossary)&&draft.variants[level].glossary.length?{glossary:draft.variants[level].glossary.map(item=>({...item}))}:{})}]))
- const story={id:`saga-wiki:${source.pageId}`,title:variants['B1-B2'].headline,sourceTitle:source.sourceTitle,
-  sourceUrl:source.sourceUrl,sourceName:'English Wikipedia',publisher:'Wikipedia contributors',
-  sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId,sourceRevisionUrl:source.sourceRevisionUrl,
+ const story={
+  id:openSource?`saga-open:${source.sourceOrigin}:${source.sourceId}`:`saga-wiki:${source.pageId}`,
+  title:variants['B1-B2'].headline,sourceTitle:source.sourceTitle,
+  sourceUrl:source.sourceUrl,
+  sourceName:openSource?source.sourceName:'English Wikipedia',
+  publisher:openSource?source.publisher:'Wikipedia contributors',
+  ...(openSource
+   ?{sourceOrigin:source.sourceOrigin,sourceId:source.sourceId,sourceContentHash:source.sourceContentHash,
+     sourceVersion:source.sourceVersion,sourcePageId:null,sourceRevisionId:null,
+     sourceRevisionUrl:source.sourceRevisionUrl||source.sourceUrl}
+   :{sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId,sourceRevisionUrl:source.sourceRevisionUrl}),
   sourceRetrievedAt:source.sourceRetrievedAt,contentType:'wiki',readingKind:'full',editorialVersion:2,
   ...(draft.readerLayoutVersion===4?{readerLayoutVersion:4}:draft.readerLayoutVersion===3?{readerLayoutVersion:3}:{}),
   ...(draft.cardFloorVersion===2?{cardFloorVersion:2}:{}),
   ...(draft.pageContractVersion===1?{pageContractVersion:1}:{}),
   ...(nonempty(draft.editorialProfile)?{editorialProfile:draft.editorialProfile.trim()}:{}),
   ...(nonempty(draft.slug)?{slug:draft.slug.trim()}:{}),
-  category:topic,publishedAt:now.toISOString(),license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
-  attribution:'Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.',
+  category:topic,publishedAt:now.toISOString(),
+  license:openSource?source.textLicense:'CC BY-SA 4.0',
+  licenseUrl:openSource?source.textLicenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
+  attribution:openSource?source.attribution:'Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.',
   levelVariants:variants,pages:variants['B1-B2'].pages.map(page=>({...page})),
   ...(draft.glossary&&typeof draft.glossary==='object'&&!Array.isArray(draft.glossary)&&Object.keys(draft.glossary).length
    ?{glossary:draft.glossary}
@@ -93,10 +123,29 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
 
 export function validateWikiStory(story){
  const errors=[]
+ const openSource=isOpenSourceStory(story)
  if(story?.contentType!=='wiki'||story.editorialVersion!==2||!WIKI_TOPICS.includes(story.category))errors.push('identity')
- if(!Number.isSafeInteger(story?.sourcePageId)||!Number.isSafeInteger(story?.sourceRevisionId)||
-  !/^https:\/\/en\.wikipedia\.org\/w\/index\.php\?oldid=\d+$/.test(story.sourceRevisionUrl||''))errors.push('source-revision')
- if(story?.license!=='CC BY-SA 4.0'||!nonempty(story.attribution))errors.push('text-license')
+ if(openSource){
+  if(!OPEN_SOURCE_ORIGINS.includes(story.sourceOrigin)||!nonempty(story.sourceId)||
+   story.id!==`saga-open:${story.sourceOrigin}:${story.sourceId}`){
+   errors.push('identity')
+  }
+  if(Number.isSafeInteger(story?.sourcePageId)||Number.isSafeInteger(story?.sourceRevisionId)||
+   /wikipedia\.org\/w\/index\.php\?oldid=/i.test(story?.sourceRevisionUrl||'')){
+   errors.push('spoofed-wikipedia-identity')
+  }
+  if(!/^https:\/\//i.test(story?.sourceUrl||'')||!/^[a-f0-9]{64}$/.test(story?.sourceContentHash||'')||
+   !nonempty(story?.sourceVersion)||!nonempty(story?.sourceRetrievedAt)){
+   errors.push('source-revision')
+  }
+  if(!APPROVED_OPEN_LICENSES.includes(story?.license)||!/^https:\/\//i.test(story?.licenseUrl||'')||!nonempty(story?.attribution)){
+   errors.push('text-license')
+  }
+ }else{
+  if(!Number.isSafeInteger(story?.sourcePageId)||!Number.isSafeInteger(story?.sourceRevisionId)||
+   !/^https:\/\/en\.wikipedia\.org\/w\/index\.php\?oldid=\d+$/.test(story.sourceRevisionUrl||''))errors.push('source-revision')
+  if(story?.license!=='CC BY-SA 4.0'||!nonempty(story.attribution))errors.push('text-license')
+ }
  const evidence=story?.sourceEvidence
  const evidenceIds=new Set()
  if(!Array.isArray(evidence)||!evidence.length||evidence.some(row=>{
@@ -117,12 +166,17 @@ export function validateWikiStory(story){
    if(isV4&&!nonempty(page?.image))errors.push(level+':missing-card-image')
    if(page.image){
     const p=page.imageProvenance||{}
-    if(!nonempty(page.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
+    const baseImgInvalid=!nonempty(page.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
      !isApprovedPhotoOrigin(page.image,p)||
      !/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i.test(p.licenseUrl||'')||
-     p.sourceImageUrl!==story.sourceUrl||p.sourceRevisionUrl!==story.sourceRevisionUrl||
+     p.sourceImageUrl!==story.sourceUrl||p.evidence?.pageIndex!==pageIndex
+    const wikiEvidenceInvalid=!openSource&&(p.sourceRevisionUrl!==story.sourceRevisionUrl||
      p.evidence?.sourcePageId!==story.sourcePageId||p.evidence?.sourceRevisionId!==story.sourceRevisionId||
-     p.evidence?.pageIndex!==pageIndex||!/^File:/.test(p.evidence?.fileTitle||''))errors.push(level+':image-rights')
+     !/^File:/.test(p.evidence?.fileTitle||''))
+    const openEvidenceInvalid=openSource&&(p.evidence?.sourceId!==story.sourceId||
+     p.evidence?.sourceContentHash!==story.sourceContentHash||
+     (['wikipedia-embedded','wikimedia-commons'].includes(p.originType)&&!/^File:/.test(p.evidence?.fileTitle||'')))
+    if(baseImgInvalid||wikiEvidenceInvalid||openEvidenceInvalid)errors.push(level+':image-rights')
    }
   }
   if((story.readerLayoutVersion===3||isV4)&&new Set(pages.filter(p=>p.image).map(p=>p.image)).size!==pages.filter(p=>p.image).length)errors.push(level+':repeated-image-in-story')
@@ -162,14 +216,15 @@ export function validateWikiStory(story){
  }
  const seen=new Set()
  const stories=index.entries.map(row=>{
-  if(seen.has(row.sourcePageId))throw Error('Wiki catalog duplicate indexed page')
-  seen.add(row.sourcePageId)
-  const matches=shards.get(row.shard).filter(s=>s.sourcePageId===row.sourcePageId&&s.sourceUrl===row.id)
+  const key=canonicalStoryKey(row)
+  if(!key||seen.has(key))throw Error('Wiki catalog duplicate indexed page')
+  seen.add(key)
+  const matches=shards.get(row.shard).filter(s=>canonicalStoryKey(s)===key&&s.sourceUrl===row.id)
   if(matches.length!==1)throw Error('Wiki catalog index entry missing or duplicated')
   return matches[0]
  })
  if(stories.length!==manifest.total)throw Error('Wiki catalog total mismatch')
- if(index.entries.some((row,i)=>row.id!==stories[i]?.sourceUrl||row.sourcePageId!==stories[i]?.sourcePageId)||
+ if(index.entries.some((row,i)=>row.id!==stories[i]?.sourceUrl||canonicalStoryKey(row)!==canonicalStoryKey(stories[i]))||
   catalogHash(index.entries,stories)!==manifest.contentHash)throw Error('Wiki catalog content mismatch')
  return {dir,manifest,entries:index.entries,stories}
 }
@@ -202,18 +257,19 @@ async function writeFileAtomic(filePath,content){
 
  export async function appendWikiStories(base,newStories,{now=new Date()}={}){
   const before=await readWikiCatalog(base)
-  const usedIds=new Set(before.stories.map(story=>story.sourcePageId))
+  const usedIds=new Set(before.stories.map(canonicalStoryKey).filter(Boolean))
   const usedImages=new Set(before.stories.flatMap(story=>story.pages.map(page=>page.image).filter(Boolean)))
   const accepted=[]
   for(const story of newStories){
    const gate=validateWikiStory(story)
    if(!gate.accepted)throw Error('New Wiki story invalid: '+gate.errors.join(','))
-   if(usedIds.has(story.sourcePageId))continue
+   const key=canonicalStoryKey(story)
+   if(!key||usedIds.has(key))continue
    for(const image of story.pages.map(page=>page.image).filter(Boolean)){
     if(usedImages.has(image))throw Error('Image already belongs to another Wiki story')
     usedImages.add(image)
    }
-   usedIds.add(story.sourcePageId);accepted.push(story)
+   usedIds.add(key);accepted.push(story)
   }
   if(!accepted.length)return {added:0,total:before.stories.length,ready:before.manifest?.ready||false}
   await fs.mkdir(before.dir,{recursive:true})
@@ -226,8 +282,9 @@ async function writeFileAtomic(filePath,content){
   for(let i=0;i<accepted.length;i+=10){
    const shard=String(nextShard++).padStart(4,'0'),stories=accepted.slice(i,i+10)
    await writeFileAtomic(path.join(before.dir,shard+'.json'),JSON.stringify(stories)+'\n')
-   entries.push(...stories.map(story=>({id:story.sourceUrl,sourcePageId:story.sourcePageId,shard,
-    category:story.category,publisher:story.publisher,publishedAt:story.publishedAt||now.toISOString(),
+   entries.push(...stories.map(story=>({id:story.sourceUrl,sourcePageId:story.sourcePageId??null,
+    ...(isOpenSourceStory(story)?{sourceOrigin:story.sourceOrigin,sourceId:story.sourceId}:{}),
+    shard,category:story.category,publisher:story.publisher,publishedAt:story.publishedAt||now.toISOString(),
     cardCount:Array.isArray(story.pages)?story.pages.length:0,contentType:'wiki',title:story.title})))
   }
   const allStories=[...before.stories,...accepted]
@@ -258,13 +315,16 @@ async function writeFileAtomic(filePath,content){
   */
  export async function replaceWikiStory(base,updatedStory,{now=new Date()}={}){
   const before=await readWikiCatalog(base)
-  const index=before.stories.findIndex(story=>story.sourcePageId===updatedStory?.sourcePageId)
-  if(index<0)throw Error(`Published Wiki story not found for pageId=${updatedStory?.sourcePageId}`)
+  const targetKey=canonicalStoryKey(updatedStory)
+  const index=before.stories.findIndex(story=>canonicalStoryKey(story)===targetKey)
+  if(index<0)throw Error(`Published Wiki story not found for pageId=${updatedStory?.sourcePageId??updatedStory?.sourceId}`)
   const existing=before.stories[index]
   const normalized=structuredClone(updatedStory)
   normalized.id=existing.id
   if(existing.slug!==undefined)normalized.slug=existing.slug
   normalized.sourcePageId=existing.sourcePageId
+  if(existing.sourceOrigin)normalized.sourceOrigin=existing.sourceOrigin
+  if(existing.sourceId)normalized.sourceId=existing.sourceId
   normalized.category=existing.category
   normalized.publishedAt=existing.publishedAt
   normalized.regeneratedAt=now.toISOString()
@@ -456,11 +516,12 @@ async function writeFileAtomic(filePath,content){
  /** Copy only new, fully verified stories into the production catalog. */
  export async function promoteWikiCatalog(sourceRoot,targetRoot){
   const source=await readWikiCatalog(sourceRoot),target=await readWikiCatalog(targetRoot)
-  const existing=new Map(target.stories.map(story=>[story.sourcePageId,story]))
+  const existing=new Map(target.stories.map(story=>[canonicalStoryKey(story),story]))
   const additions=[]
   for(const story of source.stories){
-   const prior=existing.get(story.sourcePageId)
-   if(prior){if(hash(prior)!==hash(story))throw Error(`Conflicting published Wiki story ${story.sourcePageId}`);continue}
+   const key=canonicalStoryKey(story)
+   const prior=existing.get(key)
+   if(prior){if(hash(prior)!==hash(story))throw Error(`Conflicting published Wiki story ${key}`);continue}
    additions.push(story)
   }
   return appendWikiStories(targetRoot,additions)
@@ -475,12 +536,13 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
  for(const story of cleanStories||[]){
   const gate=validateWikiStory(story)
   if(!gate.accepted)throw Error(`Clean Wiki story invalid (${story?.id}): ${gate.errors.join(',')}`)
-  if(usedIds.has(story.sourcePageId))throw Error(`Duplicate Wiki story pageId: ${story.sourcePageId}`)
+  const key=canonicalStoryKey(story)
+  if(!key||usedIds.has(key))throw Error(`Duplicate Wiki story key: ${key}`)
   for(const image of story.pages.map(page=>page.image).filter(Boolean)){
    if(usedImages.has(image))throw Error(`Repeated Wiki image across stories: ${image}`)
    usedImages.add(image)
   }
-  usedIds.add(story.sourcePageId)
+  usedIds.add(key)
   verified.push(story)
  }
 
@@ -500,7 +562,8 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
   await fs.writeFile(path.join(dir,shard+'.json'),JSON.stringify(slice)+'\n')
   entries.push(...slice.map(story=>({
    id:story.sourceUrl,
-   sourcePageId:story.sourcePageId,
+   sourcePageId:story.sourcePageId??null,
+   ...(isOpenSourceStory(story)?{sourceOrigin:story.sourceOrigin,sourceId:story.sourceId}:{}),
    shard,
    category:story.category,
    publisher:story.publisher,
