@@ -32,7 +32,7 @@ export function runPrebuildCleanAndGuard({
   const cleanedInCi = false
   let didGitClean = cleanedInCi
 
-  if (isCiBuildEnv(env) && fs.existsSync(path.join(root, '.git'))) {
+  if (isCiBuildEnv(env) && String(env.SAGA_KEEP_UNCOMMITTED_PUBLIC || '') !== '1' && fs.existsSync(path.join(root, '.git'))) {
     console.log('[prebuild-guard] CI/Cloudflare environment detected with .git — restoring clean public/wiki-reader & public/dict from HEAD...')
     execSyncImpl('git checkout HEAD -- public/wiki-reader public/dict', { cwd: root, stdio: 'pipe' })
     execSyncImpl('git clean -fd public/wiki-reader public/dict', { cwd: root, stdio: 'pipe' })

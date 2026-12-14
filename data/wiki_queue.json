@@ -1,13 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T13:20:42.585Z",
+  "updatedAt": "2026-12-14T13:22:50.228Z",
   "total": 1785,
   "counts": {
-    "pending": 1420,
-    "published": 77,
-    "skipped_no_image": 0,
+    "skipped_quality": 161,
     "skipped_no_lead_image": 127,
-    "skipped_quality": 161
+    "pending": 1483,
+    "published": 14
   },
   "byTopic": {
     "Politics": {
@@ -324,10 +323,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Motivation",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:04:51.555Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Portrayal of James Bond in film",
@@ -546,10 +544,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hyderabad",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T17:24:21.181Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Jacoby Brissett",
@@ -595,10 +592,9 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Kirk_Cousins",
       "hasLeadImage": true,
       "views": 76919,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T18:22:18.861Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Fungus",
@@ -727,10 +723,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bridge",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T18:33:38.996Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Cretaceous–Paleogene extinction event",
@@ -788,10 +783,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Body_piercing",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T17:54:35.071Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "The Walt Disney Company",
@@ -895,10 +889,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Economy_of_China",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T18:27:52.896Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Franz Joseph I",
@@ -962,10 +955,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Society",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:19:52.795Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Palmyra",
@@ -1064,10 +1056,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Statue_of_Liberty",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:16:35.465Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "World War II",
@@ -1170,10 +1161,9 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Aaron_Rodgers",
       "hasLeadImage": true,
       "views": 65183,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T17:56:16.708Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Cleveland",
@@ -1183,10 +1173,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cleveland",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T18:35:16.970Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Internet meme",
@@ -1249,10 +1238,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Inc.",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:29:54.840Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Supernova",
@@ -1315,10 +1303,9 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Wayne_Rooney",
       "hasLeadImage": true,
       "views": 65036,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:09:32.306Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Constitution of the United States",
@@ -1341,10 +1328,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Japan",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:07:43.598Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Nintendo",
@@ -1424,10 +1410,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ant",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T18:31:44.026Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Immune system",
@@ -1494,10 +1479,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Germany",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T20:21:18.087Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Google",
@@ -1521,10 +1505,9 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Fernando_Mendoza",
       "hasLeadImage": true,
       "views": 37359,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-03T11:08:41.895Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Eastern Front (World War II)",
@@ -1551,10 +1534,9 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Political_philosophy",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-03T11:14:41.144Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z"
     },
     {
       "title": "Isis",
@@ -1649,11 +1631,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Phytoplankton_microbiome",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T19:08:52.695Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Central Monitoring System",
@@ -1754,11 +1735,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assisted_migration",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-30T07:19:43.247Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of economic inequality",
@@ -1861,11 +1841,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battle_of_Gettysburg",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T20:19:13.564Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Geneva Conventions",
@@ -1875,11 +1854,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Geneva_Conventions",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T20:28:32.382Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Diversity of tactics",
@@ -1987,11 +1965,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_sensitivity_testing",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T19:12:01.497Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Charter for European Security",
@@ -2043,11 +2020,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Clandestine_Insurgent_Rebel_Clown_Army",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-30T07:27:45.144Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Multi-sport event",
@@ -2155,11 +2131,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_rockets",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T20:31:10.289Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of penicillin",
@@ -2169,11 +2144,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_penicillin",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-12-01T07:38:33.585Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of the battery",
@@ -2211,11 +2185,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Constantinople",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T19:14:59.184Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Antimicrobial resistance",
@@ -2253,11 +2226,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-war_movement",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-30T07:37:29.861Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Conservation and restoration of immovable cultural property",
@@ -2399,11 +2371,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Darmstadt",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T20:33:28.350Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Merchant",
@@ -2413,11 +2384,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Merchant",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-30T07:43:12.891Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Critique of work",
@@ -2441,11 +2411,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cultural_heritage",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T20:20:46.889Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Balkan slave trade",
@@ -2593,7 +2562,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Magna_Carta",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-01T07:42:55.882Z"
     },
@@ -2636,7 +2605,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Social_democracy",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T18:32:16.399Z"
     },
@@ -2648,7 +2617,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Populism",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T20:17:22.359Z"
     },
@@ -2660,9 +2629,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Totalitarianism",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-02T20:28:02.373Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Colonialism",
@@ -3013,12 +2981,11 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Abolitionism",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 117023,
       "embeddedPhotoEstimate": 22,
-      "readinessScore": 75,
-      "publishedAt": "2026-12-14T13:10:20.248Z"
+      "readinessScore": 75
     },
     {
       "title": "Anti-fascism",
@@ -4777,7 +4744,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Microsoft",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-03T11:34:09.188Z"
     },
@@ -4789,7 +4756,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tencent",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -6801,9 +6768,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Castle",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-30T07:23:10.814Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Battleship",
@@ -6813,9 +6779,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battleship",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-30T07:34:01.180Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Atomic bombings of Hiroshima and Nagasaki",
@@ -6825,9 +6790,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-01T07:33:46.718Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "The Holocaust",
@@ -6865,9 +6829,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-01T08:07:43.995Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "World War I",
@@ -6877,7 +6840,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/World_War_I",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "A1-A2 CEFR gate failed: FKGL 7.47 exceeds max 6.8 (avg sentence 12.32w; shorten sentences and use simpler everyday A1-A2 words)",
@@ -7859,12 +7822,11 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Aircraft_carrier",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 151116,
       "embeddedPhotoEstimate": 34,
-      "readinessScore": 75,
-      "publishedAt": "2026-12-14T13:08:43.149Z"
+      "readinessScore": 75
     },
     {
       "title": "Firearm",
@@ -9118,7 +9080,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/ASEAN",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -9574,7 +9536,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_Nations",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -11050,9 +11012,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sgt._Pepper's_Lonely_Hearts_Club_Band",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-30T07:30:44.049Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "The Simpsons",
@@ -11176,7 +11137,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chinese_characters",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -13159,7 +13120,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/General_relativity",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -13387,12 +13348,11 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Star",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 151718,
       "embeddedPhotoEstimate": 26,
-      "readinessScore": 75,
-      "publishedAt": "2026-12-14T13:05:33.306Z"
+      "readinessScore": 75
     },
     {
       "title": "Neptune",
@@ -15231,7 +15191,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Archaea",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T20:17:47.261Z"
     },
@@ -15243,9 +15203,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bacteria",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-02T20:31:11.633Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Amphibian",
@@ -17388,7 +17347,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Influenza",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "C1-C2 page 4: body is 364 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
@@ -17538,7 +17497,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Malaria",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -18009,7 +17968,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Smallpox",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -19351,7 +19310,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Penicillin",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -19376,7 +19335,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Vaccination",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -19627,7 +19586,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Columbia_River",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "C1-C2 page 1: body is 373 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
@@ -20951,7 +20910,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cold_War",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -21782,9 +21741,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Underwater_diving",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-29T20:31:53.936Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Baseball",
@@ -21839,9 +21797,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/American_football",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-01T07:40:15.643Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Rock climbing",
@@ -21851,9 +21808,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rock_climbing",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-12-01T07:48:12.650Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "National Football League",
@@ -24040,7 +23996,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "published",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -25186,7 +25142,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "published",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
