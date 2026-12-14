@@ -50,6 +50,8 @@ import {
   applyPagePatchRepair,
   buildPagePatchRepairPrompt,
   buildCombinedPagePatchRepairPrompt,
+  validateDraftReaderContract,
+  readerWordBudgetGuidance,
   generateLoreCardsV2SinglePass,
   identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
@@ -881,4 +883,19 @@ test('14. Multi-level generation does not waste calls on a capped Groq route', a
   await router.invoke('small test',{role:'multi_level_patch',maxOutputTokens:12288})
   assert.equal(geminiCalls,2)
   assert.equal(groqCalls,0)
+})
+
+
+test('15. Reader preflight catches final UI word floors and caption limits before glossary requests', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Why River Water Shapes Green Valleys',pages:makeSamplePages(level)}]))
+  assert.equal(validateDraftReaderContract({variants}).ok,true)
+  variants['B1-B2'].pages[4].text=Array(26).fill('abcdefgh').join(' ').slice(0,233)+'.'
+  variants['C1-C2'].pages[4].caption='a'
+  const check=validateDraftReaderContract({variants})
+  assert.equal(check.ok,false)
+  assert.ok(check.errors.some(e=>e.startsWith('B1-B2 page 5: Reader contract words(')))
+  assert.ok(check.errors.some(e=>e.startsWith('C1-C2 page 5: Reader contract caption-chars(')))
+  assert.match(readerWordBudgetGuidance(),/A1-A2 30-58 words/)
+  assert.match(readerWordBudgetGuidance(),/B1-B2 28-54 words/)
+  assert.match(readerWordBudgetGuidance(),/C1-C2 24-50 words/)
 })
