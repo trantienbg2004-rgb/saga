@@ -9,6 +9,7 @@ import {
   buildBalancedQueue,
   computeCandidateReadinessScore,
   countLikelyPhotoFiles,
+  isSkippedTitle,
 } from '../build_wiki_queue.mjs'
 import { createEngineCache } from '../wiki/engineCache.mjs'
 import {
@@ -30,6 +31,7 @@ import {
 import { isApprovedPhotoOrigin, validateStoryContract } from '../lib/storyContract.mjs'
 import { analyzeRgbaPixels, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
 import {
+  assignFixedCardPhotos,
   collectTwoTierArticlePhotos,
   filterPhotosWithVision,
   preselectCardPhotos,
@@ -49,6 +51,14 @@ import {
   DEFAULT_VISION_MODEL,
   applyPagePatchRepair,
   buildPagePatchRepairPrompt,
+  buildCombinedPagePatchRepairPrompt,
+  buildSingleLevelPrompt,
+  optimizeThreeStepAltTexts,
+  validateDraftReaderContract,
+  readerWordBudgetGuidance,
+  selectLocalPatchChoices,
+  nearLexicalPatchTargets,
+  planResidualPageChoices,
   generateLoreCardsV2SinglePass,
   identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
@@ -835,6 +845,221 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     pageOnlyErrors
   )
   assert.match(patchPrompt, /currentLen=195/)
-  assert.match(patchPrompt, /sweetSpot=215-232/)
-  assert.match(patchPrompt, /ADD \+20 to \+37 chars/)
+  assert.match(patchPrompt, /sweetSpot=220-235/)
+  assert.match(patchPrompt, /ADD \+25 to \+40 chars/)
+})
+
+
+test('13. Combined page repairs send evidence once and cannot modify passing fields', () => {
+  const source = { sourceTitle: 'River Valley' }
+  const evidence = [{ id: 'P1', heading: 'Lead', text: 'River valley evidence marker supports the text.' }]
+  const variants = Object.fromEntries(LEVELS.map(level => [level, { headline: level, pages: makeSamplePages(level) }]))
+  const targets = { 'A1-A2': { fixHeadline: false, failingPageIndexes: [1] }, 'B1-B2': { fixHeadline: true, failingPageIndexes: [3] } }
+  const prompt = buildCombinedPagePatchRepairPrompt(source, evidence, [], variants, targets, {
+    'A1-A2': ['A1-A2 page 2: body too short'],
+    'B1-B2': ['B1-B2 page 4: body too short']
+  })
+  assert.equal(prompt.split('River valley evidence marker').length - 1, 1)
+  assert.match(prompt, /"pageIndex":1/)
+  assert.match(prompt, /"pageIndex":3/)
+  assert.doesNotMatch(prompt, /"pageIndex":0/)
+  const old = { headline: 'Keep The Passing Headline', pages: [{text:'keep this'}, {text:'old', paragraphs:['old']}] }
+  const patched = applyPagePatchRepair(old, {headline:'Unrequested', pages:[{pageIndex:0,text:'bad'}, {pageIndex:1,text:'new'}]}, [], targets['A1-A2'])
+  assert.equal(patched.headline, old.headline)
+  assert.equal(patched.pages[0].text, 'keep this')
+  assert.equal(patched.pages[1].text, 'new')
+  assert.equal(patched.pages[1].paragraphs, undefined)
+})
+
+test('14. Multi-level generation does not waste calls on a capped Groq route', async () => {
+  let geminiCalls = 0
+  let groqCalls = 0
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY:'fake-gem-key', GROQ_API_KEY:'fake-groq-key' },
+    geminiModels:['gemini-3.5-flash-lite'],
+    groqModels:['openai/gpt-oss-120b'],
+    callGeminiImpl: async (_prompt,opts) => {
+      geminiCalls++
+      assert.equal(opts.maxOutputTokens,12288)
+      return {draft:{ok:true},usage:{promptTokenCount:10,candidatesTokenCount:10,totalTokenCount:20}}
+    },
+    fetchImpl:async()=>{groqCalls++;throw Error('Unexpected Groq request')},
+    waitImpl:async()=>{},
+  })
+  await router.invoke('small test',{role:'single_pass',maxOutputTokens:12288})
+  await router.invoke('small test',{role:'multi_level_patch',maxOutputTokens:12288})
+  assert.equal(geminiCalls,2)
+  assert.equal(groqCalls,0)
+})
+
+
+test('15. Reader preflight catches final UI word floors and caption limits before glossary requests', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Why River Water Shapes Green Valleys',pages:makeSamplePages(level)}]))
+  assert.equal(validateDraftReaderContract({variants}).ok,true)
+  variants['B1-B2'].pages[4].text=Array(26).fill('abcdefgh').join(' ').slice(0,233)+'.'
+  variants['C1-C2'].pages[4].caption='a'
+  const check=validateDraftReaderContract({variants})
+  assert.equal(check.ok,false)
+  assert.ok(check.errors.some(e=>e.startsWith('B1-B2 page 5: Reader contract words(')))
+  assert.ok(check.errors.some(e=>e.startsWith('C1-C2 page 5: Reader contract caption-chars(')))
+  assert.match(readerWordBudgetGuidance(),/A1-A2 30-58 words/)
+  assert.match(readerWordBudgetGuidance(),/B1-B2 28-54 words/)
+  assert.match(readerWordBudgetGuidance(),/C1-C2 24-50 words/)
+})
+
+
+test('16. Local choice search combines valid alternatives without touching passing fields', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Keep My Passing Title',pages:[{text:'old one',imageId:'IMG_5'},{text:'old two',imageId:'IMG_2'}]}]))
+  const patches={'A1-A2':{headline:'Unwanted',pages:[{pageIndex:0,text:'bad rewrite',alternatives:[{text:'right one'}]},{pageIndex:1,text:'bad rewrite',alternatives:[{text:'right two'}]}]}}
+  const targets={'A1-A2':{fixHeadline:false,failingPageIndexes:[0,1]}}
+  const selected=selectLocalPatchChoices(variants,patches,targets,[{imageId:'IMG_5'},{imageId:'IMG_2'}],v=>[v['A1-A2'].pages.filter((p,i)=>p.text!==['right one','right two'][i]).length])
+  assert.deepEqual(selected.variants['A1-A2'].pages.map(p=>p.text),['right one','right two'])
+  assert.equal(selected.variants['A1-A2'].headline,variants['A1-A2'].headline)
+  assert.equal(selected.variants['A1-A2'].pages[0].imageId,'IMG_5')
+  assert.deepEqual(selected.variants['B1-B2'],variants['B1-B2'])
+  assert.ok(selected.evaluations<=72)
+})
+
+test('17. Photo preselection keeps original binding after reordering', () => {
+  const photos=makeSamplePhotos(6)
+  for(const [idx,photo] of photos.entries()){photo.sectionIndex=idx+1;photo.isLeadImage=false}
+  photos[2].sectionIndex=0
+  const selected=preselectCardPhotos(photos,{minCards:5,maxCards:5})
+  assert.equal(selected[0].url,photos[2].url)
+  assert.equal(selected[0].imageId,photos[2].imageId)
+  for(const photo of selected)assert.equal(photo.url,photos.find(p=>p.imageId===photo.imageId).url)
+})
+
+test('18. Narrow C-level lexical near miss targets only two pages', () => {
+  const v={headline:'Keep This Title',pages:makeSamplePages('C1-C2')}
+  const targets=nearLexicalPatchTargets('C1-C2',v,['C1-C2 b2PlusTypesPct 34.2% < min 35%'],{metrics:{'C1-C2':{b2PlusTypesPct:34.2}}},'River Valley')
+  assert.equal(targets.usePatch,true)
+  assert.equal(targets.failingPageIndexes.length,2)
+  assert.equal(targets.fixHeadline,false)
+})
+
+
+test('19. Final residual repair can choose either extreme of a parity mismatch and refuses broad errors', () => {
+  const variants=Object.fromEntries(LEVELS.map(level=>[level,{headline:'Keep This Title',pages:makeSamplePages(level)}]))
+  const plan=planResidualPageChoices(variants,[
+    'Cross-level length parity gap on page 4: 22 chars (228/230/208); must be <= 20 chars',
+    'B1-B2 page 3: caption too long (11 words, 54 chars; aim 5-8 words, max 64 chars)'
+  ],null,'River Valley')
+  assert.ok(plan)
+  assert.deepEqual(plan.targetsByLevel['A1-A2'].failingPageIndexes,[3])
+  assert.deepEqual(plan.targetsByLevel['C1-C2'].failingPageIndexes,[3])
+  assert.deepEqual(plan.targetsByLevel['B1-B2'].failingPageIndexes,[3,2])
+  assert.equal(planResidualPageChoices(variants,['B1-B2 c1PlusTypesPct 27.5% > max 8%'],null),null)
+  assert.equal(planResidualPageChoices(variants,['B1-B2: selected core facts lack page citations: F1'],null),null)
+})
+
+test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue noise filter', () => {
+  assert.equal(isSkippedTitle('.xxx'), true)
+  assert.equal(isSkippedTitle('2026 United States Senate elections'), true)
+  assert.equal(isSkippedTitle('XXX (film series)'), true)
+  assert.equal(isSkippedTitle('Roman Empire'), false)
+
+  const evidence = [
+    { id: 'P1', sectionIndex: 0, heading: 'Lead', text: 'Atmospheric currents transport oceanic moisture across the valley basin each spring.' },
+    { id: 'P2', sectionIndex: 1, heading: 'Rivers', text: 'River barges transport timber toward coastal markets each morning.' },
+    { id: 'P3', sectionIndex: 2, heading: 'Farms', text: 'Mountain rain refills underground reservoirs during dry months.' },
+  ]
+  const photos = makeSamplePhotos(5)
+  const blueprint = {
+    factSheet: { mainSubject: 'River Hydrology', coreFacts: [{ id: 'F1', fact: 'Rain refills reservoirs.', evidenceIds: ['P3'], hasUncertainty: false }, { id: 'F2', fact: 'Boats carry timber.', evidenceIds: ['P2'], hasUncertainty: false }] },
+    sharedCoreFactIds: ['F1', 'F2'],
+    levelPlans: Object.fromEntries(LEVELS.map(l => [l, { readerObjective: l, selectedFactIds: ['F1', 'F2'], depthNotes: l }])),
+  }
+  const outline = photos.map((p, idx) => ({ pageIndex: idx, imageId: p.imageId, focus: `Slice ${idx + 1}`, factIds: ['F1'], wikiCaption: p.wikiCaption }))
+
+  const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
+  assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
+  assert.match(aPrompt, /220–228 characters/)
+
+  const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
+  const goodA2 = variants['A1-A2'].pages[1].text
+  assert.ok(goodA2.length >= 205 && goodA2.length <= 245)
+  // Break primary A1-A2 page 2 (190 chars) and supply valid altText (220 chars) -> 0-AI optimizer rescues & strips altText
+  variants['A1-A2'].pages[1].text = goodA2.slice(0, 185) + '.'
+  variants['A1-A2'].pages[1].altText = goodA2
+
+  const opt = optimizeThreeStepAltTexts({ variants, source: { sourceTitle: 'River Hydrology' }, evidence, verifiedPhotos: photos, blueprint, lockedOutline: outline })
+  assert.equal(opt['A1-A2'].pages[1].text, goodA2)
+  assert.equal(opt['A1-A2'].pages[1].altText, undefined)
+})
+
+test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & planResidualPageChoices handles dry/length/lexical near-misses', () => {
+  const photos = makeSamplePhotos(5)
+  photos[0].fileTitle = 'File:Marble_statue_of_Athena_Varvakeion_National_Archaeological_Museum_Athens.jpg'
+  photos[0].wikiCaption = 'Marble votive statue of Athena Parthenos found near the Varvakeion school in Athens dating to the first half of the third century CE'
+  const variants = Object.fromEntries(LEVELS.map(l => [l, {
+    headline: `Why Marble Craft Shaped ${l}`,
+    pages: makeSamplePages(l).map((p, idx) => ({ ...p, imageId: photos[idx].imageId, caption: idx === 0 ? 'Sacred marble figure carving' : p.caption })),
+  }]))
+  const assigned = assignFixedCardPhotos(variants, {
+    source: { sourceTitle: 'Athena', sourceUrl: 'https://en.wikipedia.org/wiki/Athena', pageId: 101, sourceRevisionId: 999 },
+    articlePhotos: photos,
+    outline: photos.map((p, idx) => ({ pageIndex: idx, imageId: p.imageId })),
+  })
+  assert.equal(assigned.ok, true)
+  for (const level of LEVELS) {
+    for (const p of assigned.levelVariants[level].pages) {
+      assert.ok(p.caption.length > 0 && p.caption.length <= 64, `${level} caption overflow (${p.caption.length}): ${p.caption}`)
+    }
+  }
+
+  const absMetrics = {
+    metrics: {
+      'A1-A2': { a1a2TypesPct: 73.5, maxSentenceLength: 23 },
+      'B1-B2': { a1ToB2TypesPct: 86.2, maxSentenceLength: 27 },
+      'C1-C2': { b2PlusTypesPct: 31.8 },
+    },
+  }
+  const residual = planResidualPageChoices(variants, [
+    'A1-A2 page 1: dry encyclopedia opening detected ("X is a..."); rewrite with a vivid magazine hook',
+    'A1-A2 maxSentenceLength 23 > max 22',
+    'A1-A2 a1a2TypesPct 73.5% < min 75%',
+    'B1-B2 maxSentenceLength 27 > max 25',
+  ], absMetrics, 'River Valley')
+  assert.ok(residual)
+  assert.ok(residual.targetsByLevel['A1-A2'].failingPageIndexes.includes(0))
+  assert.ok(residual.targetsByLevel['B1-B2'].failingPageIndexes.length >= 1)
+
+  const gapPlan = planResidualPageChoices(variants, ['Difficulty gap B-A = 0.2 < min 0.22'], absMetrics, 'River Valley')
+  assert.ok(gapPlan)
+  assert.equal(gapPlan.targetsByLevel['A1-A2'].failingPageIndexes.length, 2)
+  assert.equal(gapPlan.targetsByLevel['B1-B2'].failingPageIndexes.length, 1)
+
+  const diffPlan = planResidualPageChoices(variants, [
+    'C1-C2 Difficulty 4.48 < min 4.6',
+    'Cross-level length parity gap on page 1: 30 chars (207/208/237)',
+    'Cross-level length parity gap on page 3: 35 chars (228/209/244)',
+  ], { metrics: { 'C1-C2': { difficulty: 4.48 } } }, 'River Valley')
+  assert.ok(diffPlan)
+  assert.ok(diffPlan.targetsByLevel['C1-C2'].failingPageIndexes.includes(0))
+  assert.ok(diffPlan.targetsByLevel['C1-C2'].failingPageIndexes.includes(2))
+
+  const glossPrompt = buildMicroGlossaryDeltaPrompt({ sourceTitle: 'Athena', variants, missingLemmas: ['a-ta-na', 'plato'] })
+  assert.match(glossPrompt, /EVERY target verbatim/)
+  assert.match(glossPrompt, /a-ta-na/)
+
+  const comb = buildCombinedPagePatchRepairPrompt(
+    { sourceTitle: 'River Valley' },
+    [
+      { id: 'P1', heading: 'Lead', text: 'Cited passage marker alpha.' },
+      { id: 'P2', heading: 'Unused', text: 'Uncited passage marker beta should not bloat repair prompt.' },
+    ],
+    [],
+    variants,
+    { 'A1-A2': { fixHeadline: false, failingPageIndexes: [0] } },
+    { 'A1-A2': ['A1-A2 avgSentenceLength 13.9 > max 13.5'] }
+  )
+  assert.match(comb, /sentenceWordCounts/)
+  assert.match(comb, /deltaChars/)
+  assert.match(comb, /Cited passage marker alpha/)
+  assert.doesNotMatch(comb, /Uncited passage marker beta/)
+
+  const dictPlan = planResidualPageChoices(variants, ['A1-A2 page 2: dictionary preflight rejects [foo]; replace nonessential words.'], absMetrics, 'River Valley')
+  assert.ok(dictPlan)
+  assert.deepEqual(dictPlan.targetsByLevel['A1-A2'].failingPageIndexes, [1])
 })

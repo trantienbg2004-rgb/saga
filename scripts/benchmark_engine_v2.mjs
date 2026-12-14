@@ -16,7 +16,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WIKI_TOPICS } from './wiki/discovery.mjs'
-import { runPublishWikiBatch } from './publish_wiki_batch.mjs'
+import { buildRoundRobinOrder, runPublishWikiBatch } from './publish_wiki_batch.mjs'
 import { prepareArticleCandidate, runPreparePool } from './wiki/preparePool.mjs'
 import { createEngineCache } from './wiki/engineCache.mjs'
 import { fetchOpenSourceCandidates } from './wiki/openSources.mjs'
@@ -28,6 +28,7 @@ const DEFAULT_QUEUE = path.join(ROOT, 'data', 'wiki_queue.json')
 function parseCliArgs(argv = process.argv.slice(2)) {
   const opts = {
     limit: 10,
+    offset: 0,
     mode: 'auto',
     liveSourceProbe: false,
     includeOpenSources: false,
@@ -40,6 +41,7 @@ function parseCliArgs(argv = process.argv.slice(2)) {
     const a = argv[i]
     if (a.startsWith('--limit=')) opts.limit = Math.max(1, Math.min(15, Number(a.split('=')[1]) || 10))
     else if (a === '--limit' && argv[i + 1]) opts.limit = Math.max(1, Math.min(15, Number(argv[++i]) || 10))
+    else if (a.startsWith('--offset=')) opts.offset = Math.max(0, Number(a.split('=')[1]) || 0)
     else if (a.startsWith('--mode=')) opts.mode = a.split('=')[1] || 'auto'
     else if (a === '--mode' && argv[i + 1]) opts.mode = argv[++i] || 'auto'
     else if (a === '--live-source-probe') opts.liveSourceProbe = true
@@ -152,41 +154,15 @@ export async function prepareIsolatedOutputRoot(rootDir, outputRoot) {
   await linkOrCopy(srcDict, path.join(outputRoot, 'public', 'dict'))
 }
 
-export function selectRepresentativeCandidates(queueItems = [], limit = 10) {
-  const buckets = new Map(WIKI_TOPICS.map(t => [t, []]))
-  for (const item of queueItems) {
-    if (item?.status !== 'pending' || !buckets.has(item.topic)) continue
-    buckets.get(item.topic).push(item)
-  }
-  for (const list of buckets.values()) {
-    list.sort((a, b) =>
-      ((b.readinessScore || 0) - (a.readinessScore || 0)) ||
-      ((b.embeddedPhotoEstimate || 0) - (a.embeddedPhotoEstimate || 0)) ||
-      (Number(!!b.hasLeadImage) - Number(!!a.hasLeadImage)) ||
-      ((b.views || 0) - (a.views || 0))
-    )
-  }
-  const picked = []
-  while (picked.length < limit) {
-    let advanced = false
-    for (const topic of WIKI_TOPICS) {
-      if (picked.length >= limit) break
-      const next = buckets.get(topic)?.shift()
-      if (next) {
-        picked.push(next)
-        advanced = true
-      }
-    }
-    if (!advanced) break
-  }
-  return picked
+export function selectRepresentativeCandidates(queueItems = [], limit = 10, offset = 0) {
+  return buildRoundRobinOrder(queueItems).slice(offset, offset + limit)
 }
 
-async function runLiveSourceProbe({ limit = 10, includeOpenSources = false } = {}) {
+async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources = false } = {}) {
   const startedAt = Date.now()
   const countingFetch = createCountingFetch(fetch)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
-  let candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
   if (includeOpenSources) {
     const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
     if (openCands.length) {
@@ -274,6 +250,7 @@ async function runLiveSourceProbe({ limit = 10, includeOpenSources = false } = {
 
 async function runRealStagingBenchmark({
   limit = 10,
+  offset = 0,
   mode = 'auto',
   includeOpenSources = false,
   warmCacheCheck = false,
@@ -315,7 +292,7 @@ async function runRealStagingBenchmark({
   const startedAt = Date.now()
   const countingFetch = createCountingFetch(fetch)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
-  let candidates = selectRepresentativeCandidates(queue.items || [], limit)
+  let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
   if (includeOpenSources) {
     const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
     if (openCands.length) {
@@ -473,6 +450,7 @@ async function runRealStagingBenchmark({
       singlePassSuccessRate: spAttempts ? Number((spSuccess / spAttempts).toFixed(3)) : 0,
       threeStepFallback: fallbacks,
       fallbackRate: spAttempts ? Number((fallbacks / spAttempts).toFixed(3)) : 0,
+      firstPassByLevel: res.firstPassByLevel || null,
       totalAiRequests,
       httpAiRequests,
       aiRequestDeltaHttpVsTelemetry: httpAiRequests - totalAiRequests,
@@ -511,9 +489,10 @@ async function runRealStagingBenchmark({
 async function main() {
   const opts = parseCliArgs()
   const result = opts.liveSourceProbe
-    ? await runLiveSourceProbe({ limit: opts.limit, includeOpenSources: opts.includeOpenSources })
+    ? await runLiveSourceProbe({ limit: opts.limit, offset: opts.offset, includeOpenSources: opts.includeOpenSources })
     : await runRealStagingBenchmark({
         limit: opts.limit,
+        offset: opts.offset,
         mode: opts.mode,
         includeOpenSources: opts.includeOpenSources,
         warmCacheCheck: opts.warmCacheCheck,
@@ -532,6 +511,10 @@ async function main() {
   } else {
     console.log('\n=== SAGA V2 FULL ISOLATED STAGING BENCHMARK ===')
     console.log(`Mode: ${result.editorialMode} | Candidates: ${result.candidatesAttempted} | Passed ALL Gates: ${result.publishedPassedAllGates} (${Math.round(result.candidatePassRate * 100)}%)`)
+    if (result.firstPassByLevel) {
+      const fpSummary = Object.entries(result.firstPassByLevel).map(([lvl, s]) => `${lvl}=${s.pass}/${s.total}`).join(', ')
+      console.log(`First-Pass By Level (pre-repair): ${fpSummary}`)
+    }
     console.log(`Single-Pass: ${result.singlePassSuccess}/${result.singlePassAttempts} (${Math.round(result.singlePassSuccessRate * 100)}%) | Fallbacks: ${result.threeStepFallback} (${Math.round(result.fallbackRate * 100)}%)`)
     console.log(`Total AI Requests (incl. Vision/retry/repair/failed): ${result.totalAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
     console.log(`Real HTTP Requests: ${result.httpRequests.totalHttpRequests} (avg/pub=${result.httpRequestsPerPublished ?? 'n/a'}, errors=${result.httpRequests.httpErrors})`)
@@ -541,6 +524,7 @@ async function main() {
   }
 
   if (result.blockedReason) process.exit(2)
+  if (!opts.liveSourceProbe && result.publishedPassedAllGates === 0) process.exitCode = 3
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -19,10 +19,10 @@ const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
 const WIKI_API='https://en.wikipedia.org/w/api.php'
 const PAGEVIEWS_API='https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access'
 
-const UNSUITABLE_TITLE=/^(?:main page|special:|wikipedia:|portal:|file:|help:|category:|template:|draft:|talk:|module:|book:|timedtext:|list of |lists of |index of |outline of |timeline of |glossary of |history of the |deaths in |20\d{2} in |19\d{2} in |\d{4}$)/i
-const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture)\b/i
+const UNSUITABLE_TITLE=/^(?:main page|special:|wikipedia:|portal:|file:|help:|category:|template:|draft:|talk:|module:|book:|timedtext:|list of |lists of |index of |outline of |timeline of |glossary of |history of the |deaths in |20\d{2} in |19\d{2} in |\d{4}$|\.[a-z0-9-]+$)|\b202[4-9]\b.*\belections?\b|\((?:film series|franchise)\)$/i
+const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
 const DISAMBIG_SUFFIX=/\((?:disambiguation|surname|given name)\)$/i
-const isSkippedTitle=title=>!title||title.includes(':')||UNSUITABLE_TITLE.test(title)||BRAND_UNSAFE_TITLE.test(title)||DISAMBIG_SUFFIX.test(title)
+export const isSkippedTitle=title=>!title||title.includes(':')||UNSUITABLE_TITLE.test(String(title).trim())||BRAND_UNSAFE_TITLE.test(title)||DISAMBIG_SUFFIX.test(title)
 
 /** Level 4 Vital Articles pages mapped by section heading patterns to our 10 exact topics. */
 const VITAL4_PAGES=[
@@ -143,7 +143,8 @@ export function countLikelyPhotoFiles(images=[]){
 
 /** Score candidate readiness for 100% photo-backed 5-7 card publishing. */
 export function computeCandidateReadinessScore({embeddedPhotoEstimate=0,hasLeadImage=false,pageLength=0,rankBoost=0,views=0}={}){
- const photoScore=Math.min(40,Math.max(0,Number(embeddedPhotoEstimate)||0)*5)+(hasLeadImage?10:0)
+ const est=Math.max(0,Number(embeddedPhotoEstimate)||0)
+ const photoScore=Math.min(40,est*5)+(est>=6?8:0)+(hasLeadImage?12:0)
  const len=Number(pageLength)||0
  const lengthScore=(len>=12000&&len<=180000)?15:(len>=7000?8:0)
  const viewScore=views>0?Math.min(12,Math.round(Math.log10(Number(views)+1)*2)):0
@@ -340,6 +341,7 @@ export function buildBalancedQueue({
   const itemKey=item.sourceOrigin&&item.sourceOrigin!=='wikipedia'?`open:${item.sourceOrigin}:${item.sourceId||item.sourceUrl||''}`:''
   const isPublishedInCatalog=(Number.isSafeInteger(item.pageId)&&publishedPageIds.has(item.pageId))||(itemKey&&publishedSourceKeys.has(itemKey))||publishedTitles.has(titleKey)
   const status=isPublishedInCatalog?'published':(item.status||'pending')
+  if(status==='pending'&&isSkippedTitle(item.title))continue
   if(seenTitles.has(titleKey)&&!isPublishedInCatalog)continue
   if(Number.isSafeInteger(item.pageId))seenPageIds.add(item.pageId)
   if(itemKey)seenSourceKeys.add(itemKey)
@@ -460,29 +462,66 @@ async function fetchRelatedLinkCandidates(publishedStories=[],{fetchImpl=fetch,s
  return raw
 }
 
-export async function runBuildWikiQueue({
- root=ROOT,
- queueFile=DEFAULT_QUEUE_FILE,
- targetPerTopic=160,
- minPending=0,
- includeOpenSources=false,
- fetchImpl=fetch,
- spacingMs=200
-}={}){
- let existingQueue=null
- try{
-  existingQueue=JSON.parse(await fs.readFile(queueFile,'utf8'))
- }catch{
-  existingQueue=null
+ export async function backfillQueueReadiness(existingQueue,{fetchImpl=fetch,spacingMs=250,maxItems=1500}={}){
+  if(!existingQueue||!Array.isArray(existingQueue.items))return 0
+  const unscored=existingQueue.items.filter(i=>i?.status==='pending'&&!isSkippedTitle(i.title)&&!Number.isFinite(i.readinessScore)).slice(0,maxItems)
+  if(!unscored.length)return 0
+  const enriched=await enrichCandidates(unscored,{fetchImpl,spacingMs})
+  const byTitle=new Map(enriched.map(e=>[normalizeTitleKey(e.title),e]))
+  const byPageId=new Map(enriched.filter(e=>Number.isSafeInteger(e.pageId)).map(e=>[e.pageId,e]))
+  let updated=0
+  for(const item of existingQueue.items){
+   if(item?.status!=='pending')continue
+   const hit=(Number.isSafeInteger(item.pageId)&&byPageId.get(item.pageId))||byTitle.get(normalizeTitleKey(item.title))
+   if(!hit)continue
+   item.pageLength=hit.pageLength
+   item.hasLeadImage=hit.hasLeadImage
+   item.embeddedPhotoEstimate=hit.embeddedPhotoEstimate
+   item.readinessScore=hit.readinessScore
+   if(Number.isSafeInteger(hit.pageId))item.pageId=hit.pageId
+   if(hit.sourceUrl)item.sourceUrl=hit.sourceUrl
+   updated++
+  }
+  return updated
  }
 
- if(minPending>0&&existingQueue){
-  const currentPending=(existingQueue.items||[]).filter(i=>i.status==='pending').length
-  if(currentPending>=minPending){
-   console.log(`[queue] Pending count (${currentPending}) >= ${minPending}; skipping refresh.`)
-   return existingQueue
+ export async function runBuildWikiQueue({
+  root=ROOT,
+  queueFile=DEFAULT_QUEUE_FILE,
+  targetPerTopic=160,
+  minPending=0,
+  includeOpenSources=false,
+  fetchImpl=fetch,
+  spacingMs=200
+ }={}){
+  let existingQueue=null
+  try{
+   existingQueue=JSON.parse(await fs.readFile(queueFile,'utf8'))
+  }catch{
+   existingQueue=null
   }
- }
+
+  if(minPending>0&&existingQueue){
+   const currentPending=(existingQueue.items||[]).filter(i=>i.status==='pending').length
+   if(currentPending>=minPending){
+    const backfilled=await backfillQueueReadiness(existingQueue,{fetchImpl,spacingMs,maxItems:250})
+    if(backfilled>0){
+     const catalog=await readWikiCatalog(root)
+     const rebuilt=buildBalancedQueue({existingQueue,publishedStories:catalog.stories,incomingCandidates:[],targetPerTopic})
+     await fs.mkdir(path.dirname(queueFile),{recursive:true})
+     const tmp=`${queueFile}.tmp-${process.pid}`
+     await fs.writeFile(tmp,JSON.stringify(rebuilt,null,2)+'\n','utf8')
+     await fs.rename(tmp,queueFile)
+     console.log(`[queue] Backfilled readinessScore for ${backfilled} pending candidate(s).`)
+     return rebuilt
+    }
+    console.log(`[queue] Pending count (${currentPending}) >= ${minPending}; skipping refresh.`)
+    return existingQueue
+   }
+  }
+  if(existingQueue){
+   await backfillQueueReadiness(existingQueue,{fetchImpl,spacingMs,maxItems:1500})
+  }
 
  const catalog=await readWikiCatalog(root)
  const publishedTitles=new Set(catalog.stories.flatMap(s=>[normalizeTitleKey(s.sourceTitle),normalizeTitleKey(s.title)]))

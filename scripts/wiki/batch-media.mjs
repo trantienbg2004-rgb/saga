@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto'
 import {load} from 'cheerio'
 import {wikiJson} from './source.mjs'
 import {eraCompatible} from './media.mjs'
-import {CAPTION_MAX_CHARS} from '../lib/storyContract.mjs'
+import {CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
 const sha256=text=>createHash('sha256').update(String(text||'')).digest('hex')
 
 const COMMONS_API='https://commons.wikimedia.org/w/api.php'
@@ -585,21 +585,41 @@ function normalizeImageId(value){
  return /^IMG_\d+$/.test(str)?str:null
 }
 
+function clampCaptionWords(value,maxChars=CAPTION_MAX_CHARS){
+ const clean=String(value||'').replace(/\s+/g,' ').trim()
+ if(!clean||clean.length<=maxChars)return clean
+ const parts=clean.split(/\s+/)
+ let acc=''
+ for(const w of parts){
+  const next=acc?`${acc} ${w}`:w
+  if(next.length>maxChars)break
+  acc=next
+ }
+ acc=acc.replace(/[,;:\-–—\s]+$/g,'').trim()
+ while(acc&&isTruncatedCaptionPhrase(acc)){
+  const cut=acc.lastIndexOf(' ')
+  if(cut<=0)break
+  acc=acc.slice(0,cut).replace(/[,;:\-–—\s]+$/g,'').trim()
+ }
+ return acc.length>=4&&acc.length<=maxChars?acc:clean.slice(0,maxChars).trim()
+}
 function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
- if(raw){
-  const formatted=formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10})
-  if(formatted&&formatted.split(/\s+/).length>=3){
-   // Ensure the generated caption does not alter meaning away from the photo's subject when photo metadata has specific terms
-   const photoSubject=buildPhotoSubject(photo)
-   const photoTerms=normalizeTerms(photoSubject)
-   if(!photoTerms.size||overlapCount(formatted,photoSubject)>=1){
-    return formatted
-   }
+ const formatted=raw?formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10}):''
+ const photoFallback=formatCompleteCaption(photo?.caption||photo?.wikiCaption||'',{maxChars:CAPTION_MAX_CHARS,maxWords:10})
+ if(formatted&&formatted.length>=6&&formatted.length<=CAPTION_MAX_CHARS&&formatted.split(/\s+/).length>=2&&!isTruncatedCaptionPhrase(formatted)){
+  const photoSubject=buildPhotoSubject(photo)
+  const photoTerms=normalizeTerms(photoSubject)
+  if(!photoTerms.size||overlapCount(formatted,photoSubject)>=1||!photoFallback){
+   return formatted
   }
  }
- return formatCompleteCaption(photo.caption||photo.wikiCaption||'',{maxChars:CAPTION_MAX_CHARS,maxWords:10})||
-  String(photo.caption||photo.wikiCaption||'').replace(/\s+/g,' ').trim()
+ if(photoFallback)return photoFallback
+ const fileTitleCaption=formatCompleteCaption(
+  String(photo?.fileTitle||'').replace(/^File:/i,'').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_\s]+/g,' ').trim(),
+  {maxChars:CAPTION_MAX_CHARS,maxWords:10}
+ )
+ return fileTitleCaption||formatted||clampCaptionWords(photo?.caption||photo?.wikiCaption||fileTitleCaption||'',CAPTION_MAX_CHARS)
 }
 
 /**
@@ -1310,7 +1330,8 @@ export function preselectCardPhotos(verifiedPhotos,{minCards=5,maxCards=6,usedIm
   pickPhoto(p)
  }
  if(picked.length<minCards)return null
- return picked.map((p,idx)=>({...p,imageId:`IMG_${idx}`}))
+ // Retain the original verified-pool ID: the selected order may differ.
+ return picked.map(p=>({...p,imageId:p.imageId||`IMG_${verifiedPhotos.indexOf(p)}`}))
 }
 
 /**
