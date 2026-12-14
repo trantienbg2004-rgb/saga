@@ -528,4 +528,41 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
     expect(roErrors).toEqual([])
     await ctx.close()
   })
+
+  test('BUG-006: Read toolbar buttons expand invisible >=44px hit-area without overlap', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await blockAuthRequests(ctx)
+    const page = await ctx.newPage()
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await waitForStoryAndImage(page)
+    const hitAreas = await page.evaluate(() => {
+      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const segs = [...layer.querySelectorAll('.saga-level-seg')]
+      const audio = layer.querySelector('.saga-toolbar-audio')
+      const measure = (el) => {
+        const r = el.getBoundingClientRect()
+        const cs = getComputedStyle(el, '::before')
+        const leftOff = parseFloat(cs.left) || 0
+        const rightOff = parseFloat(cs.right) || 0
+        const h = parseFloat(cs.height) || r.height
+        return {
+          label: el.getAttribute('aria-label'),
+          left: r.left + leftOff,
+          right: r.right - rightOff,
+          width: (r.right - rightOff) - (r.left + leftOff),
+          height: h,
+        }
+      }
+      return { segs: segs.map(measure), audio: measure(audio) }
+    })
+    expect(hitAreas.audio.height).toBeGreaterThanOrEqual(44)
+    expect(hitAreas.audio.width).toBeGreaterThanOrEqual(44)
+    for (const s of hitAreas.segs) {
+      expect(s.height).toBeGreaterThanOrEqual(44)
+    }
+    // Non-overlapping horizontal hit intervals between adjacent A, B, C
+    expect(hitAreas.segs[0].right).toBeLessThanOrEqual(hitAreas.segs[1].left + 0.5)
+    expect(hitAreas.segs[1].right).toBeLessThanOrEqual(hitAreas.segs[2].left + 0.5)
+    await ctx.close()
+  })
 })

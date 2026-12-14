@@ -8262,6 +8262,33 @@ html[data-theme] .app-shell .editorial-card-monogram-inner {
   color: var(--accent-ink, #F7F6F2);
 }
 
+/* BUG-006: invisible >=44px hit-area expansion without altering visible Read layout or overlapping siblings */
+.app-shell .saga-toolbar-audio::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+}
+
+.app-shell .saga-level-seg::before {
+  content: '';
+  position: absolute;
+  left: -3.5px;
+  right: -3.5px;
+  bottom: 0;
+  height: 44px;
+}
+
+.app-shell .saga-level-seg:first-of-type::before {
+  left: -16px;
+}
+
+.app-shell .saga-level-seg:last-of-type::before {
+  right: -18.5px;
+}
+
 .app-shell button.primary,
 .app-shell button.outline,
 .app-shell .story-end-cta,
