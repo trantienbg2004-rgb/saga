@@ -29,6 +29,7 @@ import {
   validateWikiStory,
 } from '../wiki/catalog.mjs'
 import { isApprovedPhotoOrigin, validateStoryContract } from '../lib/storyContract.mjs'
+import { runPrebuildCleanAndGuard } from '../prebuild-clean-public.mjs'
 import { analyzeRgbaPixels, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
 import {
   assignFixedCardPhotos,
@@ -1062,4 +1063,27 @@ test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & pla
   const dictPlan = planResidualPageChoices(variants, ['A1-A2 page 2: dictionary preflight rejects [foo]; replace nonessential words.'], absMetrics, 'River Valley')
   assert.ok(dictPlan)
   assert.deepEqual(dictPlan.targetsByLevel['A1-A2'].failingPageIndexes, [1])
+})
+
+test('22. prebuild-clean-public respects SAGA_KEEP_UNCOMMITTED_PUBLIC=1 in CI without wiping new shards', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prebuild-keep-'))
+  try {
+    await fs.mkdir(path.join(tmpDir, '.git'), { recursive: true })
+    await fs.mkdir(path.join(tmpDir, 'public', 'dict'), { recursive: true })
+    await fs.mkdir(path.join(tmpDir, 'public', 'wiki-reader'), { recursive: true })
+    await fs.writeFile(path.join(tmpDir, 'public', 'dict', 'learner-lexicon.json'), JSON.stringify({ pad: 'x'.repeat(1200) }))
+    await fs.writeFile(path.join(tmpDir, 'public', 'wiki-reader', 'manifest.json'), JSON.stringify({ ready: true, total: 1, chunks: 1 }))
+    await fs.writeFile(path.join(tmpDir, 'public', 'wiki-reader', '0000.json'), JSON.stringify([{ id: 'saga-wiki:1', editorialProfile: 'lore-cards-v3' }]))
+    const gitCalls = []
+    const res = runPrebuildCleanAndGuard({
+      root: tmpDir,
+      env: { CI: 'true', SAGA_KEEP_UNCOMMITTED_PUBLIC: '1' },
+      execSyncImpl: cmd => { gitCalls.push(cmd) },
+    })
+    assert.equal(res.ok, true)
+    assert.equal(res.didGitClean, false)
+    assert.deepEqual(gitCalls, [])
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
 })

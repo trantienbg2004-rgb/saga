@@ -212,7 +212,7 @@ jobs:
               echo "ERROR: Dry-run modified tracked catalog or queue files."
               exit 1
             fi
-            npm run build
+            SAGA_KEEP_UNCOMMITTED_PUBLIC=1 npm run build
           else
             echo "has_git_changes=false" >> "$GITHUB_OUTPUT"
           fi
@@ -229,6 +229,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/wiki-reader data/wiki_queue.json
+          if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null && [ -z "$(git diff --cached --name-only -- public/wiki-reader)" ]; then
+            echo "ERROR: PUBLISHED_COUNT=${PUBLISHED_COUNT} but public/wiki-reader has no staged changes."
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "No staged catalog or queue changes to commit."
             exit 0
