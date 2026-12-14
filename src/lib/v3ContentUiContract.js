@@ -53,9 +53,66 @@ export const V3_LEVEL_BUDGETS = Object.freeze({
 })
 
 export const V3_NEW_BATCH_PARITY = Object.freeze({
+  minChars: 205,
+  targetMinChars: 205,
+  targetMaxChars: 235,
   maxChars: 245,
   maxLevelDiffChars: 20,
 })
+
+/**
+ * Enforces the unified new-article length & A/B/C parity contract across all
+ * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
+ * - Same page count (4..8) and matching photo sequence across A1-A2, B1-B2, C1-C2
+ * - Every page (including the last page) within 205..245 visible graphemes
+ * - Max spread across A/B/C on the same page <= 20 visible graphemes
+ */
+export function validateNewBatchLengthParity(story, {
+  minChars = V3_NEW_BATCH_PARITY.minChars,
+  maxChars = V3_NEW_BATCH_PARITY.maxChars,
+  maxLevelDiffChars = V3_NEW_BATCH_PARITY.maxLevelDiffChars,
+} = {}) {
+  const errors = []
+  const variants = story?.levelVariants
+  if (!variants || typeof variants !== 'object') return errors
+  const pageLists = V3_LEVELS.map(lv => Array.isArray(variants[lv]?.pages) ? variants[lv].pages : [])
+  const counts = pageLists.map(p => p.length)
+  if (counts.some(c => c < V3_PAGE_COUNT_BOUNDS.min || c > V3_PAGE_COUNT_BOUNDS.max)) {
+    errors.push(`new_batch_parity:page_count_out_of_bounds(${counts.join('/')})`)
+  }
+  if (new Set(counts).size > 1) {
+    errors.push(`new_batch_parity:page_count_mismatch(${counts.join('/')})`)
+  }
+  const pageCount = Math.max(...counts, 0)
+  for (let i = 0; i < pageCount; i++) {
+    const lens = []
+    const imgs = []
+    for (let li = 0; li < V3_LEVELS.length; li++) {
+      const lv = V3_LEVELS[li]
+      const page = pageLists[li][i]
+      if (!page) continue
+      const len = countVisibleGraphemes(page.text || '')
+      lens.push(len)
+      imgs.push(String(page.image || '').trim())
+      if (len < minChars) {
+        errors.push(`new_batch_length:${lv}:page-${i + 1}:char_under_${minChars}(${len})`)
+      }
+      if (len > maxChars) {
+        errors.push(`new_batch_length:${lv}:page-${i + 1}:char_over_${maxChars}(${len})`)
+      }
+    }
+    if (lens.length === V3_LEVELS.length) {
+      const diff = Math.max(...lens) - Math.min(...lens)
+      if (diff > maxLevelDiffChars) {
+        errors.push(`new_batch_parity:page-${i + 1}:level_diff_${diff}_over_${maxLevelDiffChars}(${lens.join('/')})`)
+      }
+      if (imgs.some(Boolean) && new Set(imgs).size > 1) {
+        errors.push(`new_batch_parity:page-${i + 1}:image_order_mismatch`)
+      }
+    }
+  }
+  return errors
+}
 
 /**
  * Viewport-only typography & media-stage ceilings/floors.
@@ -384,7 +441,7 @@ export function computeAdaptiveReaderLayout({
   const estBodyH = worstLines * bodySize * bodyLineHeight
   const rawPhotoH = avH - estTitleH - estCaptionH - estBodyH - padTop - titleGap - mediaGap - bottomClearance
   const photoFloor = Math.round(lerpNum(96, 150, clampNum((avH - 395) / 48, 0, 1)))
-  const photoCeil = Math.min(Math.round(avH * 0.54), 420)
+  const photoCeil = Math.min(Math.round(avH * 0.58), 440)
   const fitStatus = (rawPhotoH < Math.min(photoFloor, 132) || avH < 395) ? 'too-short' : 'fit'
   const photoMaxH = Math.round(clampNum(rawPhotoH, photoFloor, Math.max(photoFloor, photoCeil)))
   const mediaMaxH = Math.round(photoMaxH + Math.ceil(2 * captionSize * captionLineHeight) + captionGap + 4)

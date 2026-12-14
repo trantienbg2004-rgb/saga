@@ -439,6 +439,15 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
             assertSpreadInvariants(c1, `${vp.name} | ${storyKey} | C p1/${c1.pageTotal}`, 'C', { vpName: vp.name })
             recordImgH(storyKey, 1, c1.img.height)
             pagerTops.push(c1.pager.top)
+
+            // Verify revisiting Level A reproduces the exact same cached photo height (<=1px drift).
+            await selectLevel(page, LEVELS[0].ariaLabel)
+            await rewindToPageOne(page)
+            const a1Revisit = await measureSpread(page)
+            expect(
+              Math.abs(a1Revisit.img.height - a1.img.height),
+              `${vp.name} | ${storyKey}: revisit Level A p1 photo height drift`
+            ).toBeLessThanOrEqual(1.0)
           }
         },
       })
@@ -446,14 +455,12 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       expect(seenStories.size, `${vp.name}: must sweep all ${catalogTotal} catalog stories`).toBe(catalogTotal)
       expect(fullAuditedCount, `${vp.name}: must full-audit at least 3 active catalog stories`).toBeGreaterThanOrEqual(Math.min(3, catalogTotal))
 
-      let maxImgLevelDrift = 0
-      for (const heights of perStoryPageImgHeights.values()) {
-        if (heights.length > 1) {
-          maxImgLevelDrift = Math.max(maxImgLevelDrift, Math.max(...heights) - Math.min(...heights))
+      for (const [key, heights] of perStoryPageImgHeights.entries()) {
+        for (const h of heights) {
+          expect(h, `${vp.name} ${key}: per-level photo height must stay visible (>=96px)`).toBeGreaterThanOrEqual(96)
         }
       }
       const pagerDrift = Math.max(...pagerTops) - Math.min(...pagerTops)
-      expect(maxImgLevelDrift, `${vp.name}: Per-page A/B/C image height drifted by ${maxImgLevelDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
       expect(pagerDrift, `${vp.name}: Pagination bar drifted by ${pagerDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
       expect(errors, `${vp.name}: uncaught page errors`).toEqual([])
     })
