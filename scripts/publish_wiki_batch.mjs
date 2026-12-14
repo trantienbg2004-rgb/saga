@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-7'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-8'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1647,7 +1647,7 @@ export function readerWordBudgetGuidance(level=null){
  const levels=level?[level]:LEVELS
  return 'EVERY PAGE must meet BOTH the 205-245 visible-character lock (sweet spot 220-230 chars, spaces included) and its Reader word budget: '+levels.map(l=>{
   const b=V3_LEVEL_BUDGETS[l].continuation
-  const target=l==='A1-A2'?'aim 39-43 words (~220-232 chars) in 3-4 short complete sentences':l==='B1-B2'?'aim 36-40 words (~220-232 chars) in 3 clear sentences':'aim 32-36 words (~220-232 chars) in 2 balanced sentences'
+  const target=l==='A1-A2'?'aim 39-43 words (~220-230 chars) in 4 short complete sentences (8-12w each)':l==='B1-B2'?'aim 36-40 words (~220-230 chars) in 2-3 clear sentences':'aim 33-38 words (~220-232 chars) in 2-3 balanced sentences (13-17w avg)'
   return l+' '+b.minWords+'-'+b.maxWords+' words ('+target+')'
  }).join('; ')+'. Use natural complete sentences and real source facts; never pad or truncate.'
 }
@@ -1679,7 +1679,7 @@ function levelProfileGuidance(level){
   return [
    'A1-A2 READER PROFILE (MANDATORY)',
    `- Simple, concrete everyday English (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} non-topic C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1A2TypesPct}% A1-A2, Difficulty <= ${t.maxDifficulty}).`,
-   '- Write 3 short, direct sentences per card (8–15 words each; NEVER write a sentence over 18 words). Use >= 80% common A1–A2 words (is, make, give, keep, grow, move, use, help, show).',
+   '- Write 4 short, clear sentences per card (8–12 words each; NEVER write a sentence over 16 words). Use >= 80% common A1–A2 words (is, make, give, keep, grow, move, use, help, show).',
    '- Explain any unavoidable topic word immediately in simple words. On Card 1, NEVER start with "[Topic] is a/an..." or "[Topic] was a/an...". Open with action, place, or surprise.',
    readerWordBudgetGuidance(level)
   ].join('\n')
@@ -1699,7 +1699,7 @@ function levelProfileGuidance(level){
   'C1-C2 READER PROFILE (MANDATORY)',
   `- Natural quality journalism in the style of The Economist: precise vocabulary only where it adds meaning, layered reasoning, qualifications, and contrasting interpretations.`,
   `- Must achieve >= ${t.minB2PlusTypesPct}% B2+, avg >= ${t.minAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, <= ${t.maxC2OrUnlistedPerPage} C2/OOV per page, <= ${t.maxSemicolonSentencesPerPage} semicolon sentence/page, Difficulty >= ${t.minDifficulty}. No thesaurus-stuffed jargon.`,
-  `- Aim for >= 38% B2+ vocabulary naturally (concrete analytical verbs/nouns/adjectives such as distinguish, regulate, persist, derive, structure, significance). Write 2–3 rich balanced sentences totaling 34–40 words (224–236 chars).`,
+  `- Aim for >= 38% B2+ vocabulary naturally (concrete analytical verbs/nouns/adjectives such as distinguish, regulate, persist, derive, structure, significance; include >= 4 distinct B2/C1 words per card while keeping <= 1 C2/OOV word per card). Write 2–3 rich balanced sentences totaling 33–38 words (avg 13–17w/sent, 220–232 chars).`,
   readerWordBudgetGuidance(level)
  ].join('\n')
 }
@@ -1761,8 +1761,8 @@ export function buildSourceCefrLexicalGuidance(level,passages,sourceTitle=''){
  if(level==='B1-B2'){
   return c1Plus.length?`VOCABULARY GUARD (B1-B2): Limit rare C1+/unlisted source words (max 3 per page, <= 8% overall). Prefer simpler B1-B2 synonyms for: [${c1Plus.slice(0,16).join(', ')}].`:''
  }
- const useNatural=[...new Set([...b2,...c1Plus])].slice(0,16)
- return useNatural.length?`VOCABULARY GUIDE (C1-C2): Use natural B2/C1 domain words like [${useNatural.join(', ')}] accurately without exceeding C2/unlisted ceiling (<= 1 C2/OOV per page).`:''
+ const useNatural=[...new Set([...b2.slice(0,12),...c1Plus.slice(0,6)])].slice(0,16)
+ return useNatural.length?`VOCABULARY GUIDE (C1-C2): Prioritize B2 words first and selected C1 words like [${useNatural.join(', ')}] accurately (>= 4 distinct B2/C1 words/card, <= 1 C2/OOV word/card).`:''
 }
 
 export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level){
@@ -1787,8 +1787,8 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- SWEET-SPOT LENGTH & PARITY: Write ~3 natural informative sentences for ` +'`text`'+` aiming strictly at 224–234 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop below 212 chars.`,
-  `- OPTIONAL altText: For each card, also provide "altText" (one complete 232–242 char rewrite of the same card's facts at the same CEFR level, never > 244 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
+  `- SWEET-SPOT LENGTH & PARITY: Write ~3–4 natural informative sentences (4 short ones for A1-A2) for ` +'`text`'+` aiming strictly at 220–230 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop below 212 or exceed 242 chars.`,
+  `- OPTIONAL altText: For each card, also provide "altText" (one distinct complete 216–234 char rewrite differing by ~8–12 chars from text at the same CEFR level, strictly <= 242 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
   `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
   `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars, 4–8 words): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
@@ -1882,7 +1882,9 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
     ?`TRIM -${Math.max(1,len-sweetMax)} to -${Math.max(5,len-sweetMin)} chars (MUST land in ${sweetMin}-${sweetMax}, NEVER > ${LORE_CARDS_CHAR_BOUNDS.max})`
     :`ADJUST into ${sweetMin}-${sweetMax} chars (stay within ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars of other levels)`)
   const lock=lockedOutline?.[idx]||{}
-  pageLines.push(`pageIndex=${idx} (currentLen=${len}, sweetSpot=${sweetMin}-${sweetMax}, hardBounds=${minLen}-${LORE_CARDS_CHAR_BOUNDS.max}, action=${delta}, photo="${lock.wikiCaption||lock.fileTitle||''}"):\n  text="${text}"\n  caption="${p.caption||''}"\n  evidenceIds=${JSON.stringify(p.evidenceIds||['P1'])}`)
+  const needSentInfo=/avgSentenceLength|maxSentenceLength|Difficulty gap/i.test(levelErrors.join(' '))
+  const sentCounts=needSentInfo?`, sentenceWordCounts=${JSON.stringify(text.split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length).filter(Boolean))}`:''
+  pageLines.push(`pageIndex=${idx} (currentLen=${len}, sweetSpot=${sweetMin}-${sweetMax}, hardBounds=${minLen}-${LORE_CARDS_CHAR_BOUNDS.max}, action=${delta}${sentCounts}, photo="${lock.wikiCaption||lock.fileTitle||''}"):\n  text="${text}"\n  caption="${p.caption||''}"\n  evidenceIds=${JSON.stringify(p.evidenceIds||['P1'])}`)
  }
  const relEvidence=(evidence||[]).filter(row=>citedIds.has(row.id))
  const passageSlice=formatCompactSourcePassages(relEvidence.length?relEvidence:(evidence||[]).slice(0,3),1400)
@@ -1890,6 +1892,7 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
   `Patch ONLY the failing fields of ${level} for "${source.sourceTitle}". Return JSON {headline?, pages:[{pageIndex, text, caption?, evidenceIds}]}.`,
   'ERRORS:',
   ...levelErrors.map((e,i)=>`${i+1}. ${e}`),
+  ...(level==='A1-A2'&&/avgSentenceLength|maxSentenceLength|Difficulty gap/i.test(levelErrors.join(' '))?['- SPLIT LONG SENTENCES: Rewrite each failing A1-A2 card into 4 short 8–12 word sentences so average sentence length drops cleanly <= 12w while keeping 218–232 chars.']:[]),
   choiceGuidance,
   '',
   levelProfileGuidance(level),
@@ -1942,7 +1945,7 @@ export const PAGE_PATCH_CHOICE_SCHEMA=simplifyEditorialSchema({
   }}
  }
 })
-const choiceGuidance='For each requested page with a near-miss length or lexical error, provide the primary rewrite and one distinct concise alternative under alternatives. Both must preserve the factual claims and source evidence. Aim for 224 characters, not the boundary. For a requested headline, supply up to two headlineAlternatives, each 5-8 words and 8-44 characters. Never alter passing fields.'
+const choiceGuidance='For each requested page with a near-miss length or lexical error, provide the primary rewrite and TWO distinct alternatives under alternatives (one ~10 chars shorter, one ~10 chars longer, both strictly 212–238 chars). All variants must preserve the factual claims and source evidence. Aim for 224 characters, not the boundary. For a requested headline, supply up to two headlineAlternatives, each 5-8 words and 8-44 characters. Never alter passing fields.'
 
 function compareRepairRanks(a,b){
  for(let i=0;i<Math.max(a.length,b.length);i++){
@@ -2083,6 +2086,19 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
    for(const level of LEVELS)add(level,Number(parity[1])-1,e)
    continue
   }
+  const gapMatch=e.match(/^Difficulty gap (B-A|C-B)\b/)
+  if(gapMatch){
+   if(gapMatch[1]==='B-A'){
+    const aPages=(variants['A1-A2']?.pages||[]).map((p,i)=>({i,avg:profileTextCEFR(p.text,{sourceTitle,targetLevel:'A1-A2'}).avgSentenceLength})).sort((x,y)=>y.avg-x.avg)
+    for(const row of aPages.slice(0,2))add('A1-A2',row.i,e)
+    const bPages=(variants['B1-B2']?.pages||[]).map((p,i)=>({i,b2:profileTextCEFR(p.text,{sourceTitle,targetLevel:'B1-B2'}).lexicalProfile.b2PlusC1C2OrUnlistedPct||0})).sort((x,y)=>x.b2-y.b2)
+    if(bPages[0])add('B1-B2',bPages[0].i,e)
+   }else{
+    const cPages=(variants['C1-C2']?.pages||[]).map((p,i)=>({i,b2:profileTextCEFR(p.text,{sourceTitle,targetLevel:'C1-C2'}).lexicalProfile.b2PlusC1C2OrUnlistedPct||0})).sort((x,y)=>x.b2-y.b2)
+    for(const row of cPages.slice(0,2))add('C1-C2',row.i,e)
+   }
+   continue
+  }
   const level=LEVELS.find(l=>e.startsWith(l))
   if(!level)return null
   const page=e.match(/\bpage\s+(\d+)\b/i)
@@ -2111,29 +2127,37 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
 // Targets are enforced by the patch application, not merely by the model prompt.
 export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,variants,targetsByLevel,errorsByLevel,blueprint={}){
  const blocks=[]
+ const citedIds=new Set()
  for(const level of LEVELS){
   const target=targetsByLevel[level]
   if(!target)continue
   const variant=variants[level]||{}
   const selected=new Set(blueprint.levelPlans?.[level]?.selectedFactIds||[])
   const facts=(blueprint.factSheet?.coreFacts||[]).filter(f=>selected.has(f.id))
+  const errBlob=(errorsByLevel[level]||[]).join(' ')
+  const needSentInfo=/avgSentenceLength|maxSentenceLength|Difficulty gap/i.test(errBlob)
   const lines=[]
   for(const idx of target.failingPageIndexes){
    const page=variant.pages?.[idx]
    if(!page)continue
+   for(const id of page.evidenceIds||[])citedIds.add(id)
    const len=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
    const peers=LEVELS.filter(l=>l!==level).map(l=>countVisibleGraphemes(splitParagraphs(variants[l]?.pages?.[idx]?.text).join(' ')))
-   lines.push(JSON.stringify({pageIndex:idx,currentChars:len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}))
+   const row={pageIndex:idx,currentChars:len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}
+   if(needSentInfo)row.sentenceWordCounts=String(page.text||'').split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length).filter(Boolean)
+   lines.push(JSON.stringify(row))
   }
-  blocks.push(level+'\n'+levelProfileGuidance(level)+'\nERRORS: '+JSON.stringify(errorsByLevel[level])+'\nREQUIRED SOURCE FACTS: '+JSON.stringify(facts)+'\n'+(target.fixHeadline?'HEADLINE TO REPAIR: '+variant.headline+'\n':'')+'ALLOWED PAGE PATCHES:\n'+lines.join('\n'))
+  const sentTip=level==='A1-A2'&&needSentInfo?'\nSENTENCE SPLIT TIP: Rewrite each failing A1-A2 card into 4 short 8–12 word sentences (avg <= 12w) keeping 218–232 chars.':''
+  blocks.push(level+'\n'+levelProfileGuidance(level)+sentTip+'\nERRORS: '+JSON.stringify(errorsByLevel[level])+'\nREQUIRED SOURCE FACTS: '+JSON.stringify(facts)+'\n'+(target.fixHeadline?'HEADLINE TO REPAIR: '+variant.headline+'\n':'')+'ALLOWED PAGE PATCHES:\n'+lines.join('\n'))
  }
+ const relEvidence=(evidence||[]).filter(row=>citedIds.has(row.id))
  return [
   'Repair only failing fields of "'+source.sourceTitle+'". Return JSON {"variants":{"LEVEL":{"headline":optional string,"pages":[{"pageIndex":integer,"text":string,"caption":optional string,"evidenceIds":[string]}]}}}. Include only requested levels. Omit unchanged pages. Never alter the locked photo or page count.',
   'Every changed body must have 205-245 characters including spaces, aim 224 (215-232); maximum 20 characters difference across the three levels on the same page. Verify actual length, complete sentences, natural CEFR phrasing, source facts and accurate passage citations. Preserve uncertainty; no filler. Repair only the listed errors.',
   choiceGuidance,
   ...blocks,
   'SOURCE PASSAGES (shared once):',
-  formatCompactSourcePassages(evidence,5500)
+  formatCompactSourcePassages(relEvidence.length?relEvidence:(evidence||[]).slice(0,3),2200)
  ].join('\n\n')
 }
 

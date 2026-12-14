@@ -974,7 +974,7 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
 
   const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
   assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
-  assert.match(aPrompt, /224–234 characters/)
+  assert.match(aPrompt, /220–230 characters/)
 
   const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
   const goodA2 = variants['A1-A2'].pages[1].text
@@ -1024,4 +1024,24 @@ test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & pla
   assert.ok(residual)
   assert.ok(residual.targetsByLevel['A1-A2'].failingPageIndexes.includes(0))
   assert.ok(residual.targetsByLevel['B1-B2'].failingPageIndexes.length >= 1)
+
+  const gapPlan = planResidualPageChoices(variants, ['Difficulty gap B-A = 0.2 < min 0.22'], absMetrics, 'River Valley')
+  assert.ok(gapPlan)
+  assert.equal(gapPlan.targetsByLevel['A1-A2'].failingPageIndexes.length, 2)
+  assert.equal(gapPlan.targetsByLevel['B1-B2'].failingPageIndexes.length, 1)
+
+  const comb = buildCombinedPagePatchRepairPrompt(
+    { sourceTitle: 'River Valley' },
+    [
+      { id: 'P1', heading: 'Lead', text: 'Cited passage marker alpha.' },
+      { id: 'P2', heading: 'Unused', text: 'Uncited passage marker beta should not bloat repair prompt.' },
+    ],
+    [],
+    variants,
+    { 'A1-A2': { fixHeadline: false, failingPageIndexes: [0] } },
+    { 'A1-A2': ['A1-A2 avgSentenceLength 13.9 > max 13.5'] }
+  )
+  assert.match(comb, /sentenceWordCounts/)
+  assert.match(comb, /Cited passage marker alpha/)
+  assert.doesNotMatch(comb, /Uncited passage marker beta/)
 })
