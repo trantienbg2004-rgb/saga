@@ -65,8 +65,9 @@
 | `fecbf5be` | F1 | `cefrProfiler.mjs`: `TRANSPARENT_DERIV_SUFFIXES=['ness','less','ful']`, thán từ, `armour→armor`, `stripDiacritics` | `cefrOk=24/24`, `strictHierarchyOk=24/24`, 0 hồi quy; thêm `f1-word-classification.test.mjs` | Rủi ro rất thấp. `git revert fecbf5be` |
 | `60ad83f6` | F2 | `glossaryHydrator.mjs`: ưu tiên A1-B1, fallback nghĩa context-matched từ `public/dict/` (`HYDRATE_MAX_DEF_CHARS=220`) | Missing glossary giảm **`72 → 7` (-90.3%)**, `glossaryOk=21/24`; thêm `f2-deterministic-glossary.test.mjs` | Rủi ro thấp (có thể tăng soft warning định nghĩa B2+ thay vì vứt bài). `git revert 60ad83f6` |
 | `5e3d285d` | F3 | `cefrProfiler.mjs`: `CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE=0.03` (B: `3.45..4.88`, C: `>=4.57`), `C1_MIN_B2_PLUS_TYPES_PCT=31.0` (cũ `35.0`) | `cefrOk=24/24`, `strictHierarchyOk=24/24` (`A: 2.54..3.41`, `B: 3.49..4.02`, `C: 4.78..5.93`, `gapBA>=0.45`, `gapCB>=1.16`) | Rủi ro thấp, giữ cứng `minGapAboveA=0.22`, `minGapAboveB=0.80`. `git revert 5e3d285d` |
-| `58d5b4ab` | F4 | `v3ContentUiContract.js`: `V3_NEW_BATCH_MIN_CHARS=200` (cũ `205`), `MAX_CHARS=265` (cũ `245`), `MAX_LEVEL_DIFF=35` (cũ `20`); cập nhật 3 unit test biên tương ứng | `parity` giảm **`57 → 26` (-54%)**, `char_over` giảm **`97 → 35` (-64%)**, `parityOk=13/24`, `passedAll=11/24` | Đã kiểm chứng Playwright `320×568` (0 tràn). `git revert 58d5b4ab` |
-| `af856a2a` | F5 | `publish_wiki_batch.mjs`: `MAX_AI_CALLS_PER_ARTICLE=10`, `createRepairOscillationGuard()`, opt-in `SAGA_SAVE_FAILED_DRAFTS=1` | Chặn vòng lặp A→B→A & 3 lần lặp lỗi giống nhau; thêm `f5-repair-guards.test.mjs` | Rủi ro rất thấp. `git revert af856a2a` |
+| `02140cf2` | F4 | `v3ContentUiContract.js`: `V3_NEW_BATCH_MIN_CHARS=200` (cũ `205`), `MAX_CHARS=265` (cũ `245`), `MAX_LEVEL_DIFF=35` (cũ `20`); cập nhật unit test biên tương ứng | `parity` giảm **`57 → 26` (-54%)**, `char_over` giảm **`97 → 35` (-64%)**, `parityOk=13/24`, `passedAll=11/24` | Đã kiểm chứng Playwright `320×568` (0 tràn). `git revert 02140cf2` |
+| `de01ee64` | F5 | `publish_wiki_batch.mjs`: `MAX_AI_CALLS_PER_ARTICLE=10`, `createRepairOscillationGuard()`, opt-in `SAGA_SAVE_FAILED_DRAFTS=1` | Chặn vòng lặp A→B→A & 3 lần lặp lỗi giống nhau; thêm `f5-repair-guards.test.mjs` | Rủi ro rất thấp. `git revert de01ee64` |
+| `b0112904` | Test | Đồng bộ 4 assertion ngưỡng cũ (`205/245/20`, `4.6`) trong 3 file test cũ (`editorial-layout-v3`, `external-import-batch`, `pr2-cefr-b-and-length`) | `npm test` xanh **`539/539` (0 fail, 0 skip)** | Chỉ cập nhật assertion theo hằng số F3/F4. `git revert b0112904` |
 
 ---
 
@@ -75,7 +76,7 @@
 - **Thứ bậc CEFR giữ 100% (`24/24` bài):** `A1-A2` `[2.54..3.41]` < `B1-B2` `[3.49..4.02]` < `C1-C2` `[4.78..5.93]`; `gapBA >= 0.45`, `gapCB >= 1.16`.
 - **Layout không tràn:** Playwright `reader-layout-v3-audit.spec.mjs` (bao gồm bài thật `Missile` và boundary fixture `285` ký tự ở `320×568`, `360×640`, `390×844`, `430×932`, `1280×800`) và `reader-responsive-geometry.spec.mjs` đều **PASS 100%**.
 - **An toàn ảnh & bản quyền:** Giữ nguyên 100% `isUnsafePhotoMetadata`, `BLOCKED_CLINICAL_GRAPHIC`, `unsafe_content` trong Vision, và kiểm tra license; `safe-media-policy.test.mjs` pass 100%.
-- **Toàn bộ kiểm thử tự động:** `npm test` (pass 100%), `npm run lint` (`0` errors), `npm run build` (`0` errors), `git diff --check` (`0` errors).
+- **Toàn bộ kiểm thử tự động:** `npm test` (**`539/539` pass, `0` fail, `0` skip**), `npm run lint` (`0` errors), `npm run build` (`0` errors), `git diff --check` (`0` errors).
 
 ---
 
@@ -83,13 +84,13 @@
 
 1. **F6 (Chuyển write/repair sang Groq):** Không có `GROQ_API_KEY` trong môi trường local nên chưa chạy 10 lượt thử chất lượng Groq. Giữ nguyên Groq làm fallback khi Gemini lỗi 429/5xx. Nếu muốn chia tải chủ động sang Groq, nên test thử 10 bài riêng trước khi bật.
 2. **F7 (Đề xuất điều chỉnh Runtime — KHÔNG tự sửa workflow):** Với 3 key Gemini (`PROVIDER_PACING_MS = 2000ms` → tối đa ~30 RPM/key = 90 RPM tổng, rất dư so với `concurrency = 3`), có thể giữ `concurrency = 3` (hoặc nâng lên `4` khi muốn nhanh hơn) và bật `SAGA_SAVE_FAILED_DRAFTS=1` tạm thời 1–2 lượt để thu thập bản nháp rớt thật cho `replay-gates.mjs`.
-3. **Cập nhật 3 unit test cũ ở F4:** Đã cập nhật ngưỡng biên `205/245/20` → `200/265/35` trong `scripts/test/v3-content-ui-contract.test.mjs` và `scripts/test/wiki-scale-and-inbox.test.mjs` cho khớp chủ đích của F4.
+3. **Các unit test cũ được cập nhật theo ngưỡng mới (có chủ đích, không skip/xóa):** Đã đồng bộ các assertion hardcode ngưỡng cũ (`205/245/20`, `4.6`) sang ngưỡng mới F3/F4 (`200/265/35`, `4.57`) trong 5 file: `scripts/test/v3-content-ui-contract.test.mjs`, `scripts/test/wiki-scale-and-inbox.test.mjs`, `scripts/test/editorial-layout-v3.test.mjs`, `scripts/test/external-import-batch.test.mjs`, và `scripts/test/pr2-cefr-b-and-length.test.mjs`.
 
 ---
 
 ## 7. Checklist nghiệm thu sáng mai cho chủ dự án
 
-1. **Review Draft PR** từ `opt/pipeline-yield` → `main` (kiểm tra 6 commit nhỏ, mỗi commit độc lập).
+1. **Review Draft PR** từ `opt/pipeline-yield` → `main` (kiểm tra các commit nhỏ, mỗi commit độc lập).
 2. **Chuyển PR sang Ready & Merge** vào `main` (chờ `QA Smoke Test` xanh).
 3. **Chạy thử có kiểm soát:** Vào GitHub Actions → `Auto Wiki Publish` → `Run workflow` với `count = 3`, `dry_run = false`.
 4. **Các chỉ số cần kiểm tra trong log:**
@@ -97,4 +98,4 @@
    - Số lỗi `Missing Tier 1 glossary` giảm gần về `0`.
    - Số lượt gọi AI trung bình (`calls / published`) giảm mạnh so với mức `~30` cũ.
    - Kiểm tra 1–2 bài mới trên `https://saga.id.vn` bằng điện thoại (bố cục, tra từ, 3 level A/B/C).
-5. **Cách rollback nếu có bất thường:** Dùng `git revert <sha>` cho từng commit cụ thể ở Mục 4 (ví dụ chỉ revert `58d5b4ab` nếu muốn quay lại biên ký tự cũ `205–245`) mà không ảnh hưởng các tối ưu khác.
+5. **Cách rollback nếu có bất thường:** Dùng `git revert <sha>` cho từng commit cụ thể ở Mục 4 (ví dụ chỉ revert `02140cf2` nếu muốn quay lại biên ký tự cũ `205–245`) mà không ảnh hưởng các tối ưu khác.
