@@ -1055,6 +1055,11 @@ test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & pla
     { 'A1-A2': ['A1-A2 avgSentenceLength 13.9 > max 13.5'] }
   )
   assert.match(comb, /sentenceWordCounts/)
+  assert.match(comb, /deltaChars/)
   assert.match(comb, /Cited passage marker alpha/)
   assert.doesNotMatch(comb, /Uncited passage marker beta/)
+
+  const dictPlan = planResidualPageChoices(variants, ['A1-A2 page 2: dictionary preflight rejects [foo]; replace nonessential words.'], absMetrics, 'River Valley')
+  assert.ok(dictPlan)
+  assert.deepEqual(dictPlan.targetsByLevel['A1-A2'].failingPageIndexes, [1])
 })

@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-10'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-11'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1476,17 +1476,6 @@ export function validateArticleQuality(draft,sourceTitle,{
   errors.push(...absGate.errors)
  }
 
- let glossaryGate=null
- if(enforceGlossaryTier1){
-  glossaryGate=validateStoryGlossaryTier1(draft.variants,{glossary:draft.glossary,inflections:draft.glossaryInflections},{sourceTitle})
-  if(!glossaryGate.ok){
-   errors.push(...glossaryGate.errors)
-  }
-  if(Array.isArray(glossaryGate.warnings)&&glossaryGate.warnings.length){
-   warnings.push(...glossaryGate.warnings)
-  }
- }
-
  // Source-grounding, cross-level factual consistency, and uncertainty preservation checks
  if((Array.isArray(evidence)&&evidence.length)||draft.factSheet||draft.outline){
   const factual=validateFactualConsistency(draft,{source,evidence:evidence||[],independentPages:editorialRhythm})
@@ -1495,6 +1484,17 @@ export function validateArticleQuality(draft,sourceTitle,{
   }
   if(Array.isArray(factual.warnings)&&factual.warnings.length){
    warnings.push(...factual.warnings)
+  }
+ }
+
+ let glossaryGate=null
+ if(enforceGlossaryTier1){
+  glossaryGate=validateStoryGlossaryTier1(draft.variants,{glossary:draft.glossary,inflections:draft.glossaryInflections},{sourceTitle})
+  if(!glossaryGate.ok){
+   errors.push(...glossaryGate.errors)
+  }
+  if(Array.isArray(glossaryGate.warnings)&&glossaryGate.warnings.length){
+   warnings.push(...glossaryGate.warnings)
   }
  }
 
@@ -2119,7 +2119,7 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
   const level=LEVELS.find(l=>e.startsWith(l))
   if(!level)return null
   const page=e.match(/\bpage\s+(\d+)\b/i)
-  if(page&&/body is \d+ characters|Reader contract (?:words|chars|caption-chars)|caption too long|caption is truncated|length parity repair|dry encyclopedia opening/i.test(e)){
+  if(page&&/body is \d+ characters|Reader contract (?:words|chars|caption-chars)|caption too long|caption is truncated|length parity repair|dry encyclopedia opening|dictionary preflight rejects/i.test(e)){
    add(level,Number(page[1])-1,e)
    continue
   }
@@ -2160,7 +2160,7 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
    for(const id of page.evidenceIds||[])citedIds.add(id)
    const len=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
    const peers=LEVELS.filter(l=>l!==level).map(l=>countVisibleGraphemes(splitParagraphs(variants[l]?.pages?.[idx]?.text).join(' ')))
-   const row={pageIndex:idx,currentChars:len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}
+   const row={pageIndex:idx,currentChars:len,targetChars:224,deltaChars:224-len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}
    if(needSentInfo)row.sentenceWordCounts=String(page.text||'').split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length).filter(Boolean)
    lines.push(JSON.stringify(row))
   }
@@ -3859,6 +3859,15 @@ async function repairAndHydrateLoreCardsDraft({
   if(metrics&&level!=='C1-C2'&&errors.some(e=>/c1PlusTypesPct|a1ToB2TypesPct|a1a2TypesPct|maxC1PerPage/i.test(e))){
    for(const row of metrics.pageC1Details||[])if(row.words?.length)errors.push(level+' page '+row.page+': simplify these nonessential above-level vocabulary items ['+row.words.join(', ')+'] while retaining source facts and target lengths.')
   }
+  if(metrics&&level==='C1-C2'&&errors.some(e=>/b2PlusTypesPct/i.test(e))){
+   const lowPages=(normalizedDraft?.variants?.['C1-C2']?.pages||[])
+    .map((p,i)=>({page:i+1,pct:profileTextCEFR(p.text,{sourceTitle:source.sourceTitle,targetLevel:'C1-C2'}).lexicalProfile.b2PlusC1C2OrUnlistedPct||0}))
+    .sort((a,b)=>a.pct-b.pct)
+    .slice(0,2)
+   for(const row of lowPages){
+    errors.push(`C1-C2 page ${row.page}: upgrade 3-4 everyday A1-B1 words to precise B2/C1 words (e.g. substantial, demonstrate, transform, establish, distinct, maintain, significant, mechanism, framework) while keeping 218-230 chars and <= 1 C2/OOV word.`)
+   }
+  }
   if(metrics&&level==='C1-C2'&&errors.some(e=>/maxC2OrUnlistedPerPage|C2\/OOV/i.test(e))){
    for(const row of metrics.pageC2Details||[])if(row.words?.length)errors.push(level+' page '+row.page+': reduce excess C2/OOV vocabulary ['+row.words.join(', ')+']; keep natural advanced syntax and factual precision.')
   }
@@ -4016,7 +4025,7 @@ async function repairAndHydrateLoreCardsDraft({
   }
  }
 
- for(let gTry=0;gTry<2&&!hydration.ok&&textErrors(quality).length===0;gTry++){
+ for(let gTry=0;gTry<3&&!hydration.ok&&textErrors(quality).length===0;gTry++){
   const prevMissingCount=(hydration.remainingMissing?.length||0)+(hydration.remainingNonSimple?.length||0)
   const fillPrompt=buildMicroGlossaryDeltaPrompt({
    sourceTitle:source.sourceTitle,
