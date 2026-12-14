@@ -48,7 +48,9 @@ import {
   DEFAULT_VISION_FALLBACK_MODELS,
   DEFAULT_VISION_MODEL,
   applyPagePatchRepair,
+  buildPagePatchRepairPrompt,
   generateLoreCardsV2SinglePass,
+  identifySingleLevelPatchTargets,
   resolveAutoSchedulePlan,
   runPublishWikiBatch,
 } from '../publish_wiki_batch.mjs'
@@ -812,4 +814,27 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
   assert.equal(tok.measuredTokens, 150)
   assert.equal(tok.estimatedCalls, 1)
   assert.ok(tok.estimatedTokens > 0)
+
+  // Verify 3+ page-scoped char-length errors route to surgical page_patch with explicit sweet-spot deltas
+  const samplePages = Array.from({ length: 5 }, (_, i) => ({ text: 'a'.repeat(i < 3 ? 195 : 222), caption: 'View', evidenceIds: ['P1'] }))
+  const pageOnlyErrors = [
+    'B1-B2 page 1: body is 195 characters; must be 205-245 characters',
+    'B1-B2 page 2: body is 195 characters; must be 205-245 characters',
+    'B1-B2 page 3: body is 195 characters; must be 205-245 characters',
+  ]
+  const targets = identifySingleLevelPatchTargets('B1-B2', { pages: samplePages }, pageOnlyErrors)
+  assert.equal(targets.usePatch, true)
+  assert.deepEqual(targets.failingPageIndexes, [0, 1, 2])
+  const patchPrompt = buildPagePatchRepairPrompt(
+    { sourceTitle: 'Moat' },
+    [{ id: 'P1', heading: 'Lead', text: 'A moat is a deep broad ditch filled with water.' }],
+    samplePages.map((_, i) => ({ pageIndex: i, wikiCaption: `Moat ${i}` })),
+    'B1-B2',
+    { headline: 'How Moats Guarded Stone Castles', pages: samplePages },
+    targets,
+    pageOnlyErrors
+  )
+  assert.match(patchPrompt, /currentLen=195/)
+  assert.match(patchPrompt, /sweetSpot=215-232/)
+  assert.match(patchPrompt, /ADD \+20 to \+37 chars/)
 })

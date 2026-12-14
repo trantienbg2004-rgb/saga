@@ -77,7 +77,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v2-compact-1'
+export const EDITORIAL_PROMPT_VERSION='v3-parity-sweetspot-1'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1736,7 +1736,7 @@ export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhoto
   '',
   'HARD RULES:',
   `- Headlines: 3 distinct Title Case hooks, 5-11 words, <= ${HEADLINE_MAX_CHARS} chars, NO colon lists, never repeat "${source.sourceTitle}".`,
-  `- Card body: ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars (~3 sentences; hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} including the final page; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference between the longest and shortest A/B/C body at the same pageIndex). No "X is a..." opener on Card 1; no filler closers (${BANNED_FILLER_CLOSERS.slice(0,2).join(' | ')}).`,
+  `- Card body: target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars — AIM FOR THE SWEET SPOT 215–232 chars (~3 sentences; hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} including the final page; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference between the longest and shortest A/B/C body at the same pageIndex; keeping every card in 215–232 automatically guarantees <= 20 diff and zero floor/ceiling misses). No "X is a..." opener on Card 1; no filler closers (${BANNED_FILLER_CLOSERS.slice(0,2).join(' | ')}).`,
   `- Captions: <= ${CAPTION_MAX_CHARS} chars, complete phrase matching each locked photo.`,
   '- factSheet: 5-10 concise facts (F1..Fn) with evidenceIds and hasUncertainty=true where disputed/estimated.',
   '- glossary: ONE shared array covering C1+/OOV words across all 3 levels (en_def using ONLY A1-B1 words + natural Vietnamese vi_context).',
@@ -1775,7 +1775,8 @@ export function identifySingleLevelPatchTargets(level,variant,levelErrors=[],abs
   }
  }
  const failingPageIndexes=[...pageSet].sort((a,b)=>a-b)
- const maxPatchPages=Math.max(2,Math.floor(pages.length/2))
+ const allErrorsScopedToPagesOrHeadline=errs.length>0&&errs.every(e=>/\bpage\s+\d+\b|headline|H1/i.test(e))
+ const maxPatchPages=allErrorsScopedToPagesOrHeadline?pages.length:Math.max(2,Math.floor(pages.length/2))
  const usePatch=(fixHeadline||failingPageIndexes.length>0)&&failingPageIndexes.length<=maxPatchPages
  return {usePatch,fixHeadline,failingPageIndexes}
 }
@@ -1784,15 +1785,22 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
  const pages=variant?.pages||[]
  const citedIds=new Set()
  const pageLines=[]
+ const sweetMin=Math.max(LORE_CARDS_CHAR_BOUNDS.min+10,215)
+ const sweetMax=Math.min(LORE_CARDS_CHAR_BOUNDS.targetMax-3,232)
  for(const idx of targets.failingPageIndexes||[]){
   const p=pages[idx]
   if(!p)continue
   for(const id of p.evidenceIds||[])citedIds.add(id)
   const text=String(p.text||'').replace(/\s+/g,' ').trim()
+  const len=countVisibleGraphemes(text)
   const minLen=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
-  const delta=text.length<minLen?`+${minLen-text.length} to +${LORE_CARDS_CHAR_BOUNDS.targetMax-text.length}`:(text.length>LORE_CARDS_CHAR_BOUNDS.max?`-${text.length-LORE_CARDS_CHAR_BOUNDS.targetMax}`:'0')
+  const delta=len<minLen
+   ?`ADD +${Math.max(1,sweetMin-len)} to +${Math.max(5,sweetMax-len)} chars (MUST land in ${sweetMin}-${sweetMax}, NEVER < ${minLen})`
+   :(len>LORE_CARDS_CHAR_BOUNDS.max
+    ?`TRIM -${Math.max(1,len-sweetMax)} to -${Math.max(5,len-sweetMin)} chars (MUST land in ${sweetMin}-${sweetMax}, NEVER > ${LORE_CARDS_CHAR_BOUNDS.max})`
+    :`ADJUST into ${sweetMin}-${sweetMax} chars (stay within ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars of other levels)`)
   const lock=lockedOutline?.[idx]||{}
-  pageLines.push(`pageIndex=${idx} (len=${text.length}, target=${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax}, delta=${delta}, photo="${lock.wikiCaption||lock.fileTitle||''}"):\n  text="${text}"\n  caption="${p.caption||''}"\n  evidenceIds=${JSON.stringify(p.evidenceIds||['P1'])}`)
+  pageLines.push(`pageIndex=${idx} (currentLen=${len}, sweetSpot=${sweetMin}-${sweetMax}, hardBounds=${minLen}-${LORE_CARDS_CHAR_BOUNDS.max}, action=${delta}, photo="${lock.wikiCaption||lock.fileTitle||''}"):\n  text="${text}"\n  caption="${p.caption||''}"\n  evidenceIds=${JSON.stringify(p.evidenceIds||['P1'])}`)
  }
  const relEvidence=(evidence||[]).filter(row=>citedIds.has(row.id))
  const passageSlice=formatCompactSourcePassages(relEvidence.length?relEvidence:(evidence||[]).slice(0,3),1400)
@@ -1840,11 +1848,17 @@ export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOut
   /c1PlusTypesPct.*>\s*max/i.test(errBlob)?'- LEXICAL TIP: Replace 2-3 rare/C1+ words with everyday B1-B2 words while keeping facts intact.':'',
   /(?:Difficulty|b2PlusTypesPct).*<\s*min/i.test(errBlob)?'- LEXICAL TIP: Use 2-3 more precise B2/C1 vocabulary words and slightly richer clauses to raise lexical level without padding.':'',
  ].filter(Boolean).join('\n')
+ const lengthAudit=(failedVariant?.pages||[]).map((p,idx)=>{
+  const len=countVisibleGraphemes(String(p?.text||'').replace(/\s+/g,' ').trim())
+  const status=len<LORE_CARDS_CHAR_BOUNDS.min?`TOO SHORT (+${220-len} chars)`:(len>LORE_CARDS_CHAR_BOUNDS.max?`TOO LONG (-${len-225} chars)`:'OK')
+  return `- pageIndex=${idx}: ${len} chars [${status}]`
+ }).join('\n')
  return [
   `Repair ONLY the ${level} version of "${source.sourceTitle}" to fix EVERY error listed below while preserving all locked imageIds and grounded Wikipedia facts. Return pure JSON matching {headline, pages, glossary}.`,
   '',
   'ERRORS TO FIX:',
   levelErrors.map((e,i)=>`${i+1}. ${e}`).join('\n'),
+  ...(lengthAudit?['','CURRENT PAGE LENGTHS (sweet spot 215–232 chars; hard bounds 205–245):',lengthAudit]:[]),
   ...(lexicalHint?['',lexicalHint]:[]),
   '',
   levelProfileGuidance(level),
@@ -3494,18 +3508,30 @@ async function repairAndHydrateLoreCardsDraft({
   return [...new Set(errors)]
  }
 
+ const levelCharOverflowDist=(variant)=>{
+  let dist=0
+  for(const p of variant?.pages||[]){
+   const len=countVisibleGraphemes(String(p?.text||'').replace(/\s+/g,' ').trim())
+   if(len<LORE_CARDS_CHAR_BOUNDS.min)dist+=LORE_CARDS_CHAR_BOUNDS.min-len
+   else if(len>LORE_CARDS_CHAR_BOUNDS.max)dist+=len-LORE_CARDS_CHAR_BOUNDS.max
+  }
+  return dist
+ }
+
  for(const level of LEVELS){
   let lvlErrs=collectLevelTextErrors(quality,level)
   let attempts=0
   while(lvlErrs.length>0&&attempts<maxRepairsPerLevel){
    attempts++
    const prevCount=lvlErrs.length
+   const prevCharDist=levelCharOverflowDist(normalizedDraft.variants?.[level])
    const targets=preferPagePatch
     ?identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],lvlErrs,quality.absGate)
     :{usePatch:false}
    if(targets.usePatch){
     const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,lvlErrs)
-    const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:1600})
+    const patchTokens=(targets.failingPageIndexes?.length||0)>=3?2400:1600
+    const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:patchTokens})
     geminiCalls++
     if(patchRes?.model)modelsUsed.add(patchRes.model)
     variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
@@ -3536,8 +3562,28 @@ async function repairAndHydrateLoreCardsDraft({
    quality=next.quality
    hydration=next.hydration
    lvlErrs=collectLevelTextErrors(quality,level)
-   // Monotonic repair guard: abort level repairs early if error count did not drop
-   if(lvlErrs.length>=prevCount)break
+   const nextCharDist=levelCharOverflowDist(normalizedDraft.variants?.[level])
+   // Monotonic repair guard: abort level repairs early only if neither error count nor char distance improved
+   if(lvlErrs.length>=prevCount&&nextCharDist>=prevCharDist)break
+  }
+ }
+
+ // Final single-shot parity sweep if an earlier level fix opened a cross-level parity gap
+ if((quality?.errors||[]).some(e=>/^Cross-level length parity gap/i.test(String(e)))){
+  for(const level of LEVELS){
+   const pErrs=collectLevelTextErrors(quality,level).filter(e=>/length parity repair/i.test(e))
+   if(!pErrs.length)continue
+   const targets=identifySingleLevelPatchTargets(level,normalizedDraft.variants[level],pErrs,quality.absGate)
+   if(!targets.usePatch)continue
+   const patchPrompt=buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,normalizedDraft.variants[level],targets,pErrs)
+   const patchRes=await invokeGemini(patchPrompt,{reserveMs:minRetryBudgetMs,schema:PAGE_PATCH_SCHEMA,role:'page_patch',maxOutputTokens:2400})
+   geminiCalls++
+   if(patchRes?.model)modelsUsed.add(patchRes.model)
+   variants[level]=applyPagePatchRepair(variants[level],patchRes?.draft||{},lockedOutline)
+   const next=await evalDraft()
+   normalizedDraft=next.normalizedDraft
+   quality=next.quality
+   hydration=next.hydration
   }
  }
 
