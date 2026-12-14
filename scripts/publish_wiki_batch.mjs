@@ -88,6 +88,29 @@ export const ARTICLE_MIN_WORDS=Object.freeze({'A1-A2':140,'B1-B2':140,'C1-C2':14
 export const PAGE_MIN_WORDS=Object.freeze({photo:28,text:28})
 export const MAX_ARTICLE_IMAGES=3
 export const REWRITE_MAX_REPAIR_ROUNDS=2
+export const MAX_AI_CALLS_PER_ARTICLE=10 // F5: old unbounded; caps quota burned on hopeless candidates
+
+export function errorSignature(errors=[]){
+ return [...new Set((errors||[]).map(e=>String(e||'').replace(/"[^"]+"/g,'').replace(/\d+(?:\.\d+)?/g,'N').trim()).filter(Boolean))].sort().join('|')
+}
+
+export function createRepairOscillationGuard(){
+ const counts=new Map()
+ let lastSig=''
+ return {
+  record(errors=[]){
+   const sig=errorSignature(errors)
+   if(!sig)return false
+   const prev=counts.get(sig)||0
+   const isPingPong=prev>=1&&sig!==lastSig // A -> B -> A oscillation
+   const isStuck=prev>=2 // 3rd identical failure in a row
+   counts.set(sig,prev+1)
+   lastSig=sig
+   return isPingPong||isStuck
+  },
+  size(){return counts.size}
+ }
+}
 
 /**
  * Evaluate whether an existing published Wiki story needs regeneration/enrichment
@@ -5277,8 +5300,11 @@ export async function runPublishWikiBatch({
     // before spending the independent CEFR reviewer call.
     quality=await auditEditorial(normalizedDraft,quality)
     let initialRepairTargets=identifyRepairTargets(normalizedDraft,quality)
-    while(!quality.ok&&(initialRepairTargets.structuralParityFailed||isCheapDeterministicCefrOrCharError(quality.errors)||callGeminiImpl!==callGeminiFlashLite)&&canRunRepairRound()){
+    const oscGuard=createRepairOscillationGuard()
+    oscGuard.record(quality.errors)
+    while(!quality.ok&&articleGeminiCalls<MAX_AI_CALLS_PER_ARTICLE&&(initialRepairTargets.structuralParityFailed||isCheapDeterministicCefrOrCharError(quality.errors)||callGeminiImpl!==callGeminiFlashLite)&&canRunRepairRound()){
      const repairOutcome=await runOneTargetedRepair({source,item,trimmed,verifiedPhotos,normalizedDraft,quality})
+     articleGeminiCalls++
      if(repairOutcome.budgetHit){
       console.warn(`[batch]   -> Runtime budget reached before structural repair (${Math.max(0,Math.round(remainingBudget()/1000))}s left). Leaving "${item.title}" ${prevQueueStatus||'pending'} and stopping gracefully.`)
       budgetStopped=true
@@ -5290,6 +5316,10 @@ export async function runPublishWikiBatch({
      generationModelsUsed.add(usedModel)
      normalizedDraft=repairOutcome.normalizedDraft
      quality=repairOutcome.quality
+     if(!quality.ok&&oscGuard.record(quality.errors)){
+      console.warn(`[batch]   -> Repair oscillation detected for "${item.title}" after round ${repairRounds}; stopping early to preserve quota.`)
+      break
+     }
      initialRepairTargets=identifyRepairTargets(normalizedDraft,quality)
      if(effectiveMaxRepairRounds===null||callGeminiImpl===callGeminiFlashLite)break
     }
@@ -5397,6 +5427,19 @@ export async function runPublishWikiBatch({
      errors:quality.errors.slice(0,10),
      ...(normalizedDraft?.variants?{levelVariants:normalizedDraft.variants}:{})
     })
+    if(process.env.SAGA_SAVE_FAILED_DRAFTS==='1'&&normalizedDraft?.variants){
+     try{
+      const fdDir=path.join(writeRoot,'data','failed-drafts')
+      await fs.mkdir(fdDir,{recursive:true})
+      const fdName=`${String(source.pageId||item.title||'draft').replace(/[^a-z0-9_-]/gi,'_').slice(0,60)}.json`
+      await fs.writeFile(path.join(fdDir,fdName),JSON.stringify({
+       title:item.title,sourceTitle:source.sourceTitle,pageId:source.pageId,
+       errors:quality.errors.slice(0,15),glossary:normalizedDraft.glossary||{},
+       glossaryInflections:normalizedDraft.glossaryInflections||{},
+       levelVariants:normalizedDraft.variants,savedAt:new Date().toISOString()
+      },null,2))
+     }catch{/* best-effort */}
+    }
     if(!item._regenerate){
      item.status='skipped_quality'
      if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
