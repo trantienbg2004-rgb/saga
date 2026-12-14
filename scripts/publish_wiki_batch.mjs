@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-9'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-10'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1647,7 +1647,7 @@ export function readerWordBudgetGuidance(level=null){
  const levels=level?[level]:LEVELS
  return 'EVERY PAGE must meet BOTH the 205-245 visible-character lock (sweet spot 220-230 chars, spaces included) and its Reader word budget: '+levels.map(l=>{
   const b=V3_LEVEL_BUDGETS[l].continuation
-  const target=l==='A1-A2'?'aim 39-43 words (~220-228 chars) in 4 short complete sentences (8-12w each)':l==='B1-B2'?'aim 36-40 words (~220-228 chars) in 2-3 clear sentences':'aim 34-38 words (~220-230 chars) in EXACTLY 2 sentences (17-19w each, 6-8 distinct B2/C1 words/card)'
+  const target=l==='A1-A2'?'aim 39-43 words (~220-228 chars) in 4 short complete sentences (8-12w each)':l==='B1-B2'?'aim 36-40 words (~220-228 chars) in 3 clear sentences (10-15w each)':'aim 31-36 words (~218-230 chars) in 2 balanced sentences (15-17w each, 5-6 distinct B2/C1 words/card)'
   return l+' '+b.minWords+'-'+b.maxWords+' words ('+target+')'
  }).join('; ')+'. Use natural complete sentences and real source facts; never pad or truncate.'
 }
@@ -1689,8 +1689,8 @@ function levelProfileGuidance(level){
   return [
    'B1-B2 READER PROFILE (MANDATORY)',
    `- Intermediate B1-B2 learners: clear, natural expression with straightforward factual flow, cause-and-effect links, and relevant chronology.`,
-   `- Minimize rare academic or literary vocabulary (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1ToB2TypesPct}% A1-B2, Difficulty ${t.minDifficulty}-${t.maxDifficulty}).`,
-   '- Write 2–3 clear sentences per card (10–18 words each; NEVER over 20 words). Explain any unavoidable technical term naturally inside its sentence.',
+   '- Minimize rare academic or literary vocabulary (<= '+t.maxC1PlusTypesPct+'% C1+/OOV, <= '+t.maxC1PerPage+' C1+ per page, avg <= '+t.maxAvgSentenceLength+'w/sent, max '+t.maxSingleSentenceLength+'w/sent, >= '+t.minA1ToB2TypesPct+'% A1-B2, Difficulty '+t.minDifficulty+'-'+t.maxDifficulty+').',
+   '- Write 3 clear sentences per card (10–15 words each; NEVER over 18 words). Explain any unavoidable technical term naturally inside its sentence.',
    readerWordBudgetGuidance(level)
   ].join('\n')
  }
@@ -1699,7 +1699,7 @@ function levelProfileGuidance(level){
   'C1-C2 READER PROFILE (MANDATORY)',
   `- Natural quality journalism in the style of The Economist: precise vocabulary only where it adds meaning, layered reasoning, qualifications, and contrasting interpretations.`,
   `- Must achieve >= ${t.minB2PlusTypesPct}% B2+, avg >= ${t.minAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, <= ${t.maxC2OrUnlistedPerPage} C2/OOV per page, <= ${t.maxSemicolonSentencesPerPage} semicolon sentence/page, Difficulty >= ${t.minDifficulty}. No thesaurus-stuffed jargon.`,
-  `- MANDATORY STRUCTURE & LEXIS: Write EXACTLY 2 well-crafted sentences per card, 17–19 words each (total 34–38 words, 220–230 chars, NEVER 3 short sentences). Include 6–8 distinct B2/C1 content words per card (avoid repeating the same B2 words across cards) while keeping <= 1 C2/OOV word per card.`,
+  `- Write 2 balanced, natural sentences per card (15–17 words each, total 31–36 words, 218–230 chars; NEVER exceed 238 chars). Include 5–6 distinct B2/C1 content words per card while keeping <= 1 C2/OOV word per card.`,
   readerWordBudgetGuidance(level)
  ].join('\n')
 }
@@ -1787,7 +1787,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- SWEET-SPOT LENGTH & PARITY: Write ~3–4 natural informative sentences (4 short 8–12w ones for A1-A2; EXACTLY 2 sentences 17–19w each for C1-C2) for ` +'`text`'+` aiming strictly at 220–228 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER exceed 238 chars.`,
+  `- SWEET-SPOT LENGTH & PARITY: Write 3–4 short sentences for A1-A2 (8–12w each), 3 clear sentences for B1-B2 (10–15w each), and 2 balanced sentences for C1-C2 (15–17w each) for ` +'`text`'+` aiming strictly at 220–228 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER exceed 238 chars.`,
   `- OPTIONAL altText: For each card, also provide "altText" (one distinct complete 214–234 char rewrite differing by ~8–10 chars from text at the same CEFR level, strictly <= 238 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
   `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
@@ -1945,7 +1945,7 @@ export const PAGE_PATCH_CHOICE_SCHEMA=simplifyEditorialSchema({
   }}
  }
 })
-const choiceGuidance='For each requested page with a near-miss length or lexical error, provide the primary rewrite and TWO distinct alternatives under alternatives (one ~10 chars shorter, one ~10 chars longer, both strictly 212–238 chars). All variants must preserve the factual claims and source evidence. Aim for 224 characters, not the boundary. For a requested headline, supply up to two headlineAlternatives, each 5-8 words and 8-44 characters. Never alter passing fields.'
+const choiceGuidance='For each requested page with a near-miss length or lexical error, provide the primary rewrite and one distinct concise alternative under alternatives (strictly 215–235 chars). Both must preserve the factual claims and source evidence. Aim for 224 characters, not the boundary. For a requested headline, supply up to two headlineAlternatives, each 5-8 words and 8-44 characters. Never alter passing fields.'
 
 function compareRepairRanks(a,b){
  for(let i=0;i<Math.max(a.length,b.length);i++){
@@ -3830,7 +3830,7 @@ async function repairAndHydrateLoreCardsDraft({
    const dictKey=sha256(JSON.stringify(normalized.variants))
    let check=dictMemo.get(dictKey)
    if(!check){
-    check=await validateStoryDictionaryPreflight({title:normalized.variants['B1-B2'].headline,levelVariants:normalized.variants},{rootDir:preflightDraftRoot})
+    check=await validateStoryDictionaryPreflight({title:normalized.variants['B1-B2'].headline,levelVariants:normalized.variants},{rootDir:preflightDraftRoot,maxArticleMissingPct:2.1})
     dictMemo.set(dictKey,check)
    }
    quality.errors.push(...dictionaryDraftErrors(normalized,check))

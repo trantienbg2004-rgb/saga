@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
+      GEMINI_MODEL: 'gemini-3.6-flash'
       SAGA_EDITORIAL_LAYOUT: '4'
       SAGA_VISION_FILTER: '1'
       SAGA_PIXEL_FILTER: '1'
