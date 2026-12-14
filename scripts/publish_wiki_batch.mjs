@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-residual-choice-5'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-6'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -498,11 +498,18 @@ const SHARED_BLUEPRINT_SCHEMA=simplifyEditorialSchema({
  },
  required:['factSheet','outline','levelPlans','sharedCoreFactIds']
 })
+const SINGLE_LEVEL_PAGE_SCHEMA={
+ ...PAGE_SCHEMA,
+ properties:{
+  ...PAGE_SCHEMA.properties,
+  altText:{type:'string'}
+ }
+}
 const SINGLE_LEVEL_ARTICLE_SCHEMA=simplifyEditorialSchema({
  type:'object',
  properties:{
   headline:{type:'string'},
-  pages:{type:'array',items:PAGE_SCHEMA},
+  pages:{type:'array',items:SINGLE_LEVEL_PAGE_SCHEMA},
   glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA}
  },
  required:['headline','pages','glossary']
@@ -996,6 +1003,7 @@ export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(
    ((b.embeddedPhotoEstimate||0)-(a.embeddedPhotoEstimate||0))||
    (Number(!!b.hasLeadImage)-Number(!!a.hasLeadImage))||
    ((a.priority??1)-(b.priority??1))||
+   ((b.rankBoost||0)-(a.rankBoost||0))||
    ((b.views||0)-(a.views||0))
   )
  }
@@ -1637,11 +1645,11 @@ export function validateDraftReaderContract(draft){
 
 export function readerWordBudgetGuidance(level=null){
  const levels=level?[level]:LEVELS
- return 'EVERY PAGE must meet BOTH the 205-245 visible-character lock and its Reader word budget (spaces included in character count): '+levels.map(l=>{
+ return 'EVERY PAGE must meet BOTH the 205-245 visible-character lock (sweet spot 220-230 chars, spaces included) and its Reader word budget: '+levels.map(l=>{
   const b=V3_LEVEL_BUDGETS[l].continuation
-  const target=l==='A1-A2'?'aim 34-39 words in 3-4 short sentences':l==='B1-B2'?'aim 30-34 words in 3 clear sentences':'aim 26-30 words in 2 balanced sentences'
-  return l+' '+b.minWords+'-'+b.maxWords+' words, '+target
- }).join('; ')+'. Use complete natural sentences and real source facts; never pad or truncate.'
+  const target=l==='A1-A2'?'aim 39-43 words (~220-232 chars) in 3-4 short complete sentences':l==='B1-B2'?'aim 36-40 words (~220-232 chars) in 3 clear sentences':'aim 32-36 words (~220-232 chars) in 2 balanced sentences'
+  return l+' '+b.minWords+'-'+b.maxWords+' words ('+target+')'
+ }).join('; ')+'. Use natural complete sentences and real source facts; never pad or truncate.'
 }
 
 function dictionaryDraftErrors(draft,check){
@@ -1715,7 +1723,7 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
  const passages=formatCompactSourcePassages(evidence,4200)
  const imageCatalog=formatEmbeddedImageCatalog(verifiedPhotos)
  const cardCountMin=Math.min(5,Math.max(LORE_CARDS_PAGE_BOUNDS.min,verifiedPhotos.length||5))
- const cardCountMax=Math.min(7,Math.max(cardCountMin,verifiedPhotos.length||7))
+ const cardCountMax=Math.min(6,Math.max(cardCountMin,verifiedPhotos.length||6))
  return [
   'Create ONE shared factual blueprint and locked visual outline for a 3-level SAGA English learner article. Return pure JSON only.',
   `Title: ${source.sourceTitle}`,
@@ -1726,8 +1734,8 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
   'STEP 1 — FACT SHEET (factSheet)',
   '- Extract 6–10 concise, verifiable facts from the supplied passages (IDs F1, F2...) with valid evidenceIds and hasUncertainty=true wherever disputed, estimated, or qualified.',
   '',
-  `STEP 2 — SHARED THIN-SLICE OUTLINE (outline: ${cardCountMin}–${cardCountMax} cards, reduce to 4 ONLY if real facts are scarce)`,
-  `- Slice the topic into 5–7 thin, single-idea moments/slices so each card fits 6–7 phone lines (~${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, ~38–46 words, ~3 natural sentences; never > ${LORE_CARDS_CHAR_BOUNDS.max} chars). NEVER cram 2–3 big ideas onto one card.`,
+  `STEP 2 — SHARED THIN-SLICE OUTLINE (outline: prefer 5 cards, use ${cardCountMax} ONLY if distinct major facts require it; min ${cardCountMin})`,
+  `- Slice the topic into 5 thin, single-idea moments/slices (max ${cardCountMax}) so each card fits 220–230 chars cleanly with ZERO repeated ideas across cards. NEVER cram 2–3 big ideas onto one card.`,
   '- Each slot has pageIndex (0..N-1), focus (ONE small concrete idea or moment), factIds (1–2 facts from factSheet), imageId (UNIQUE verified imageId from AVAILABLE EMBEDDED IMAGES matching both that slice AND historical era; NEVER null, NEVER duplicate, NEVER diagrams/charts/graphic medical injury), and imageReason.',
   '',
   'STEP 3 — THREE LEVEL PLANS (sharedCoreFactIds + levelPlans)',
@@ -1741,14 +1749,31 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
  ].join('\n')
 }
 
+export function buildSourceCefrLexicalGuidance(level,passages,sourceTitle=''){
+ const prof=profileTextCEFR(String(passages||''),{targetLevel:level,sourceTitle})
+ const c1Plus=(prof.overLevelWords||[]).slice(0,18)
+ const b2=(prof.b2Words||[]).slice(0,16)
+ if(level==='A1-A2'){
+  const avoid=[...new Set([...c1Plus,...b2])].slice(0,20)
+  return avoid.length?`VOCABULARY GUARD (A1-A2): Avoid using these B2/C1+ words from the source unless replaced by simple everyday A1-A2 words: [${avoid.join(', ')}].`:''
+ }
+ if(level==='B1-B2'){
+  return c1Plus.length?`VOCABULARY GUARD (B1-B2): Limit rare C1+/unlisted source words (max 3 per page, <= 8% overall). Prefer simpler B1-B2 synonyms for: [${c1Plus.slice(0,16).join(', ')}].`:''
+ }
+ const useNatural=[...new Set([...b2,...c1Plus])].slice(0,16)
+ return useNatural.length?`VOCABULARY GUIDE (C1-C2): Use natural B2/C1 domain words like [${useNatural.join(', ')}] accurately without exceeding C2/unlisted ceiling (<= 1 C2/OOV per page).`:''
+}
+
 export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level){
  const passages=formatCompactSourcePassages(evidence,3200)
  const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}" | focus="${op.focus}" | factIds=[${(op.factIds||[]).join(', ')}]`).join('\n')
  const plan=blueprint?.levelPlans?.[level]||{}
+ const vocabGuide=buildSourceCefrLexicalGuidance(level,passages,source.sourceTitle)
  return [
   `Write ONLY the ${level} version of the SAGA article "${source.sourceTitle}" (${topic}) using the locked shared outline and photos below. Return pure JSON only.`,
   '',
   levelProfileGuidance(level),
+  vocabGuide,
   '',
   'LOCKED SHARED OUTLINE & PHOTOS (DO NOT CHANGE CARD COUNT OR imageId)',
   slotGuide,
@@ -1760,16 +1785,17 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   JSON.stringify(blueprint?.factSheet||{}),
   '',
   'MANDATORY WRITING RULES',
-  `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–11 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- UNIFIED 6–7 LINE CARD LENGTH: Write ~3 natural, informative sentences per card. Target 220–235 characters per card body (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars including the final card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across A/B/C on each page; spaces included, headline & caption excluded). Especially for A1-A2 and B1-B2, do NOT write under ${LORE_CARDS_CHAR_BOUNDS.min} chars; if short, add real facts from FACT SHEET, never filler.`,
-  `- If short, add real facts from SOURCE PASSAGES. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
+  `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
+  `- SWEET-SPOT LENGTH & PARITY: Write ~3 natural informative sentences for ` +'`text`'+` aiming strictly at 220–230 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop at 180–204 chars.`,
+  `- OPTIONAL altText: For each card, also provide "altText" (one complete 224–234 char rewrite of the same card's facts at the same CEFR level) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
+  `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (no "X is a..." encyclopedia opener).`,
-  `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
-  `- GLOSSARY (TIER 1 MANDATORY): Cover 100% of remaining C1+/OOV words in your ${level} text (including topic terms like "smallpox", excluding proper nouns). Write original English definitions ("en_def") using ONLY A1–B1 words.`,
+  `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars, 4–8 words): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
+  `- GLOSSARY (TIER 1 MANDATORY): Cover 100% of remaining C1+/OOV words in your ${level} text (excluding proper nouns). Write original English definitions ("en_def") using ONLY A1–B1 words + natural Vietnamese "vi_context".`,
   '',
   'SOURCE PASSAGES (evidence IDs are authoritative)',
   passages
- ].join('\n')
+ ].filter(Boolean).join('\n')
 }
 
 export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhotos=[]){
@@ -4055,6 +4081,63 @@ export async function generateLoreCardsV2SinglePass({
  }
 }
 
+export function optimizeThreeStepAltTexts({
+ variants,
+ source,
+ evidence,
+ verifiedPhotos=[],
+ blueprint,
+ lockedOutline=[]
+}={}){
+ const cleanVariants=Object.fromEntries(LEVELS.map(level=>[
+  level,
+  {
+   headline:variants?.[level]?.headline||'',
+   pages:(variants?.[level]?.pages||[]).map(p=>{
+    const {altText:_alt,...rest}=p||{}
+    return rest
+   })
+  }
+ ]))
+ const targetsByLevel={}
+ const patches={}
+ let hasAlt=false
+ for(const level of LEVELS){
+  const srcPages=variants?.[level]?.pages||[]
+  const altPages=[]
+  const idxs=[]
+  for(let idx=0;idx<srcPages.length;idx++){
+   const raw=srcPages[idx]
+   const alt=typeof raw?.altText==='string'?raw.altText.replace(/\s+/g,' ').trim():''
+   const cur=typeof raw?.text==='string'?raw.text.replace(/\s+/g,' ').trim():''
+   if(alt&&alt!==cur){
+    hasAlt=true
+    idxs.push(idx)
+    altPages.push({pageIndex:idx,text:cur||alt,alternatives:[{text:alt}]})
+   }
+  }
+  if(idxs.length){
+   targetsByLevel[level]={fixHeadline:false,failingPageIndexes:idxs}
+   patches[level]={pages:altPages}
+  }
+ }
+ if(!hasAlt)return cleanVariants
+ const score=candidate=>{
+  const draft=normalizeDraftForCatalog({
+   factSheet:blueprint?.factSheet,
+   outline:lockedOutline.map(({pageIndex,focus,imageId,imageReason})=>({pageIndex,focus,imageId,imageReason:imageReason||focus||''})),
+   levelPlans:blueprint?.levelPlans,
+   sharedCoreFactIds:blueprint?.sharedCoreFactIds,
+   variants:candidate
+  },{source,evidence,verifiedPhotos})
+  const q=validateArticleQuality(draft,source.sourceTitle,{source,evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true})
+  const ui=validateDraftReaderContract(draft)
+  const nonGlossaryErrs=new Set([...(q.errors||[]).filter(e=>!(q.glossaryGate?.errors||[]).includes(e)),...(ui.errors||[])])
+  return [nonGlossaryErrs.size,editorialDeficit(draft,q)]
+ }
+ return selectLocalPatchChoices(cleanVariants,patches,targetsByLevel,lockedOutline,score,{beamWidth:4,maxEvaluations:96}).variants
+}
+
 export async function generateLoreCardsV2ThreeStep({
  source,
  topic,
@@ -4070,9 +4153,9 @@ export async function generateLoreCardsV2ThreeStep({
  let geminiCalls=0
  const modelsUsed=new Set()
 
- // Step 1: 1 Gemini call -> shared factSheet + outline + levelPlans, then lock photos
+ // Step 1: 1 call -> shared factSheet + outline + levelPlans, then lock photos
  const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
- const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint'})
+ const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
  geminiCalls++
  if(bpRes?.model)modelsUsed.add(bpRes.model)
  const blueprint=bpRes?.draft||{}
@@ -4114,7 +4197,7 @@ export async function generateLoreCardsV2ThreeStep({
  })
 
  // Step 2: 3 independent calls (A1-A2, B1-B2, C1-C2) with unwrap + 2x incomplete-variant retry
- const variants={}
+ let variants={}
  const perLevelGlossaries={}
  for(const level of LEVELS){
   const baseLvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
@@ -4124,7 +4207,7 @@ export async function generateLoreCardsV2ThreeStep({
    const attemptPrompt=attempt===0
     ?baseLvlPrompt
     :`${baseLvlPrompt}\n\nIMPORTANT RETRY (${attempt}/2): Return a top-level JSON object with "headline", "pages" (an array of EXACTLY ${lockedOutline.length} page objects, NOT ${pages.length}), and "glossary".`
-   const lvlRes=await invokeGemini(attemptPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'single_level'})
+   const lvlRes=await invokeGemini(attemptPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'single_level',maxOutputTokens:6144})
    geminiCalls++
    if(lvlRes?.model)modelsUsed.add(lvlRes.model)
    rawLvl=unwrapSingleLevelPayload(lvlRes?.draft||{},level)
@@ -4141,6 +4224,26 @@ export async function generateLoreCardsV2ThreeStep({
   perLevelGlossaries[level]=Array.isArray(rawLvl.glossary)?rawLvl.glossary:[]
  }
 
+ // Zero-AI local optimizer picks the optimal text/altText combination across A/B/C before repair calls
+ variants=optimizeThreeStepAltTexts({variants,source,evidence,verifiedPhotos,blueprint,lockedOutline})
+
+ const firstPassDraft=normalizeDraftForCatalog({
+  factSheet:blueprint.factSheet,
+  outline:lockedOutline.map(({pageIndex,focus,imageId,imageReason})=>({pageIndex,focus,imageId,imageReason:imageReason||focus||''})),
+  levelPlans:blueprint.levelPlans,
+  sharedCoreFactIds:blueprint.sharedCoreFactIds,
+  variants
+ },{source,evidence,verifiedPhotos})
+ const firstPassQ=validateArticleQuality(firstPassDraft,source.sourceTitle,{source,evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true})
+ const firstPassUi=validateDraftReaderContract(firstPassDraft)
+ const firstPassByLevel=Object.fromEntries(LEVELS.map(level=>{
+  const hasLvlErr=[...(firstPassQ.errors||[]),...(firstPassUi.errors||[])].some(e=>{
+   const s=String(e||'')
+   return s.startsWith(level)||(level==='B1-B2'&&s.startsWith('Difficulty gap B-A'))||(level==='C1-C2'&&s.startsWith('Difficulty gap C-B'))
+  })
+  return [level,!hasLvlErr]
+ }))
+
  const mergedGlossary=mergeLevelGlossaries(perLevelGlossaries)
  const repairOutcome=await repairAndHydrateLoreCardsDraft({
   source,
@@ -4156,6 +4259,7 @@ export async function generateLoreCardsV2ThreeStep({
   minRetryBudgetMs,
   maxRepairsPerLevel,
   preferPagePatch:Boolean(cache),
+  preferCombinedPatch:Boolean(cache),
   preflightDraftRoot,
   cache,
   modelsUsed
@@ -4163,6 +4267,7 @@ export async function generateLoreCardsV2ThreeStep({
 
  return {
   ...repairOutcome,
+  firstPassByLevel,
   geminiCalls:geminiCalls+repairOutcome.geminiCalls
  }
 }
@@ -4587,6 +4692,7 @@ export async function runPublishWikiBatch({
  let singlePassUsed=0
  let singlePassSuccess=0
  let threeStepFallback=0
+ const firstPassByLevel=Object.fromEntries(LEVELS.map(l=>[l,{pass:0,total:0}]))
  let zeroSuccessStreak=0
  let streakStopped=false
  const consumedPoolKeys=new Set()
@@ -4970,7 +5076,7 @@ export async function runPublishWikiBatch({
     normalizedDraft=normalizeDraftForCatalog(makeDryRunDraft(source,trimmed.evidence,verifiedPhotos),{source,evidence:trimmed.evidence,verifiedPhotos})
     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
    }else if(effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
-    const canSinglePass=editorialMode==='single-pass'||(editorialMode==='auto'&&(!useMultiProviderRouter||llmRouter.hasHighOutputRoute()))
+    const canSinglePass=editorialMode==='single-pass'
     let stepOutcome=null
     let usedThreeStepForItem=false
     if(canSinglePass){
@@ -4990,9 +5096,9 @@ export async function runPublishWikiBatch({
      })
      articleGeminiCalls+=stepOutcome.geminiCalls||0
     }
-    if(!stepOutcome||(stepOutcome.incompleteStructure&&editorialMode==='auto')){
-     usedThreeStepForItem=true
-     threeStepFallback++
+    if(!stepOutcome){
+     usedThreeStepForItem=canSinglePass
+     if(canSinglePass)threeStepFallback++
      const threeStep=await generateLoreCardsV2ThreeStep({
       source,
       topic:item.topic,
@@ -5007,6 +5113,14 @@ export async function runPublishWikiBatch({
      })
      articleGeminiCalls+=threeStep.geminiCalls||0
      stepOutcome={...threeStep,geminiCalls:articleGeminiCalls}
+    }
+    if(stepOutcome?.firstPassByLevel){
+     for(const lvl of LEVELS){
+      if(stepOutcome.firstPassByLevel[lvl]!==undefined){
+       firstPassByLevel[lvl].total++
+       if(stepOutcome.firstPassByLevel[lvl])firstPassByLevel[lvl].pass++
+      }
+     }
     }
     consecutiveInfraFailures=0
     for(const m of stepOutcome.modelsUsed||[])generationModelsUsed.add(m)
@@ -5660,7 +5774,10 @@ export async function runPublishWikiBatch({
   schedulePlan,
   editorialMode,
   singlePassUsed,
+  singlePassSuccess,
+  singlePassSuccessRate,
   threeStepFallback,
+  firstPassByLevel,
   preparedPoolHits,
   editorialCacheHits,
   sourceRequests,

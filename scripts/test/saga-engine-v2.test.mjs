@@ -9,6 +9,7 @@ import {
   buildBalancedQueue,
   computeCandidateReadinessScore,
   countLikelyPhotoFiles,
+  isSkippedTitle,
 } from '../build_wiki_queue.mjs'
 import { createEngineCache } from '../wiki/engineCache.mjs'
 import {
@@ -50,6 +51,8 @@ import {
   applyPagePatchRepair,
   buildPagePatchRepairPrompt,
   buildCombinedPagePatchRepairPrompt,
+  buildSingleLevelPrompt,
+  optimizeThreeStepAltTexts,
   validateDraftReaderContract,
   readerWordBudgetGuidance,
   selectLocalPatchChoices,
@@ -947,4 +950,39 @@ test('19. Final residual repair can choose either extreme of a parity mismatch a
   assert.deepEqual(plan.targetsByLevel['B1-B2'].failingPageIndexes,[3,2])
   assert.equal(planResidualPageChoices(variants,['B1-B2 c1PlusTypesPct 27.5% > max 8%'],null),null)
   assert.equal(planResidualPageChoices(variants,['B1-B2: selected core facts lack page citations: F1'],null),null)
+})
+
+test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue noise filter', () => {
+  assert.equal(isSkippedTitle('.xxx'), true)
+  assert.equal(isSkippedTitle('2026 United States Senate elections'), true)
+  assert.equal(isSkippedTitle('XXX (film series)'), true)
+  assert.equal(isSkippedTitle('Roman Empire'), false)
+
+  const evidence = [
+    { id: 'P1', sectionIndex: 0, heading: 'Lead', text: 'Atmospheric currents transport oceanic moisture across the valley basin each spring.' },
+    { id: 'P2', sectionIndex: 1, heading: 'Rivers', text: 'River barges transport timber toward coastal markets each morning.' },
+    { id: 'P3', sectionIndex: 2, heading: 'Farms', text: 'Mountain rain refills underground reservoirs during dry months.' },
+  ]
+  const photos = makeSamplePhotos(5)
+  const blueprint = {
+    factSheet: { mainSubject: 'River Hydrology', coreFacts: [{ id: 'F1', fact: 'Rain refills reservoirs.', evidenceIds: ['P3'], hasUncertainty: false }, { id: 'F2', fact: 'Boats carry timber.', evidenceIds: ['P2'], hasUncertainty: false }] },
+    sharedCoreFactIds: ['F1', 'F2'],
+    levelPlans: Object.fromEntries(LEVELS.map(l => [l, { readerObjective: l, selectedFactIds: ['F1', 'F2'], depthNotes: l }])),
+  }
+  const outline = photos.map((p, idx) => ({ pageIndex: idx, imageId: p.imageId, focus: `Slice ${idx + 1}`, factIds: ['F1'], wikiCaption: p.wikiCaption }))
+
+  const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
+  assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
+  assert.match(aPrompt, /220–230 characters/)
+
+  const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
+  const goodA2 = variants['A1-A2'].pages[1].text
+  assert.ok(goodA2.length >= 205 && goodA2.length <= 245)
+  // Break primary A1-A2 page 2 (190 chars) and supply valid altText (220 chars) -> 0-AI optimizer rescues & strips altText
+  variants['A1-A2'].pages[1].text = goodA2.slice(0, 185) + '.'
+  variants['A1-A2'].pages[1].altText = goodA2
+
+  const opt = optimizeThreeStepAltTexts({ variants, source: { sourceTitle: 'River Hydrology' }, evidence, verifiedPhotos: photos, blueprint, lockedOutline: outline })
+  assert.equal(opt['A1-A2'].pages[1].text, goodA2)
+  assert.equal(opt['A1-A2'].pages[1].altText, undefined)
 })
