@@ -33,9 +33,9 @@ function makeMockStory({ pageId = 90001, title = 'How Canal Locks Link Two Ocean
     },
     evidenceIds: ['P1'],
   }))
-  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips across the sea.')
-  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, saving shipping time.')
-  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers transformed global maritime logistics. Transcontinental shipping corridors shrank dramatically as large vessels bypassed treacherous southern capes.')
+  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel on long sea trips.')
+  const b1 = makePages('Engineers designed a major waterway to link two oceans across a narrow strip of land. Large cargo ships pass through concrete locks instead of sailing around distant southern coasts.')
+  const c1 = makePages('Civil engineers built an interoceanic waterway whose hydraulic lock chambers reshaped global maritime logistics. Cargo vessels avoided long southern routes and crossed continents faster.')
   return {
     id: `saga-wiki:${pageId}`,
     title,
@@ -81,31 +81,47 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   await fs.mkdir(inboxDir, { recursive: true })
 
   const validStory = makeMockStory({ pageId: 90001, title: 'How Canal Locks Link Two Oceans' })
+  // Negative control: legacy 234/242/266 (diff=32 > 20, C1-C2 > 245) MUST be rejected and never written to catalog.
+  const parityFailStory = makeMockStory({ pageId: 90002, title: 'How Legacy Drift Fails Parity Gate' })
+  parityFailStory.levelVariants['A1-A2'].pages.forEach((p, i) => {
+    p.text = `Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips across the sea. Part ${i + 1} adds clear facts.`
+  })
+  parityFailStory.levelVariants['B1-B2'].pages.forEach((p, i) => {
+    p.text = `Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, saving shipping time. Part ${i + 1} adds clear facts.`
+  })
+  parityFailStory.levelVariants['C1-C2'].pages.forEach((p, i) => {
+    p.text = `Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers transformed global maritime logistics. Transcontinental shipping corridors shrank dramatically as large vessels bypassed treacherous southern capes. Part ${i + 1} adds clear facts.`
+  })
+  parityFailStory.pages = parityFailStory.levelVariants['B1-B2'].pages
   const invalidShort = {
     wikipediaTitle: 'Too Short Article',
     topic: 'History & Geography',
     variants: { 'A1-A2': { headline: 'Short', pages: [{ text: 'Too short.' }] } },
   }
   const batchPath = path.join(inboxDir, 'batch-01.json')
-  await fs.writeFile(batchPath, JSON.stringify({ articles: [validStory, invalidShort] }, null, 2))
+  await fs.writeFile(batchPath, JSON.stringify({ articles: [validStory, parityFailStory, invalidShort] }, null, 2))
 
   // 1. Dry-run validates without writing catalog
   const passRender = async () => ({ ok: true })
   const dry = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: true, strictCefr: false, renderGateFn: passRender })
   assert.equal(dry.imported, 1, JSON.stringify(dry.details?.rejected))
-  assert.equal(dry.rejected, 1)
+  assert.equal(dry.rejected, 2)
+  assert.ok(
+    (dry.details?.rejected || []).some(r => r.title === parityFailStory.title && String(r.reason).includes('char_over_245') && String(r.reason).includes('level_diff_32_over_20')),
+    `Expected parityFailStory rejected for 234/242/266 parity breach, got ${JSON.stringify(dry.details?.rejected)}`
+  )
   assert.equal((await readWikiCatalog(tmpRoot)).stories.length, 0)
 
-  // 2. Real import merges valid story, rejects invalid story, and passes verifyWikiRelease
+  // 2. Real import merges valid story, rejects invalid & parity-failing stories, and passes verifyWikiRelease
   const live = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false, renderGateFn: passRender })
   assert.equal(live.imported, 1)
-  assert.equal(live.rejected, 1)
+  assert.equal(live.rejected, 2)
   assert.equal(live.catalogTotal, 1)
   const verified = await verifyWikiRelease(tmpRoot)
   assert.equal(verified.total, 1)
   assert.equal(verified.ready, true)
 
-  // 3. Re-running the same batch is 100% idempotent (skips duplicate)
+  // 3. Re-running the same batch is 100% idempotent (skips duplicate, still rejects parityFailStory + invalidShort)
   const second = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false, renderGateFn: passRender })
   assert.equal(second.imported, 0)
   assert.equal(second.skippedDuplicates, 1)

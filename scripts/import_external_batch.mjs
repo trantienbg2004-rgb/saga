@@ -32,6 +32,7 @@ import { validateBatchDictionaryPreflight } from './lib/dictionaryPreflightGate.
 import { runSharedPublishGate } from './lib/sharedPublishGate.mjs'
 import { verifyCandidateBindingBeforeWrite } from './lib/stagedLayoutGate.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
+import { countVisibleGraphemes, validateNewBatchLengthParity } from '../src/lib/v3ContentUiContract.js'
 import {
   BANNED_FILLER_CLOSERS,
   CAPTION_MAX_CHARS,
@@ -108,8 +109,8 @@ function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' }
     for (let i = 0; i < v.pages.length; i++) {
       const pageText = String(v.pages[i]?.text || '').trim()
       const wc = wordCount(pageText)
-      const chars = pageText.length
-      const minChars = i === v.pages.length - 1 ? CONTRACT_PAGE_CHAR_BOUNDS.lastMin : CONTRACT_PAGE_CHAR_BOUNDS.min
+      const chars = countVisibleGraphemes(pageText)
+      const minChars = CONTRACT_PAGE_CHAR_BOUNDS.min
       total += wc
       if (wc < MIN_PAGE_WORDS || wc > MAX_PAGE_WORDS) {
         pushIssue(level, i + 1, 'text', 'page_word_density', `${level}:page_${i + 1}_word_density(${wc}w)`)
@@ -132,6 +133,12 @@ function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' }
     }
     if (total < MIN_LEVEL_WORDS[level]) {
       pushIssue(level, null, 'pages', 'total_words_too_short', `${level}:total_words_too_short(${total}w<${MIN_LEVEL_WORDS[level]}w)`)
+    }
+  }
+  const parityErrors = validateNewBatchLengthParity({ levelVariants: variants })
+  for (const pe of parityErrors) {
+    if (!errors.includes(pe)) {
+      pushIssue('ALL', null, 'pages', 'new_batch_parity', pe)
     }
   }
   if (!errors.length && strictCefr) {

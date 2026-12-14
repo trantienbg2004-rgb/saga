@@ -155,7 +155,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
        "topic": "<EXACT topic provided below>",
        "variants": {
          "A1-A2": {
-           "headline": "<5-10 words, <= 65 chars, engaging editorial title>",
+           "headline": "<5-10 words, <= 44 chars, engaging editorial title>",
            "pages": [ { "text": "..." } ],
            "glossary": [ { "surface": "<exact word/phrase in this level's text>", "lemma": "<base form>", "pos": "noun|verb|adj|adv|phrase", "en_def": "<simple Cambridge-style English definition, <= 14 words>", "cefr": "A1|A2|B1|B2|C1|C2" } ]
          },
@@ -184,10 +184,10 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
      * A1-A2 (Beginner — Warm, Concrete, Effortless): >= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].minA1A2TypesPct}% A1-A2 content lemmas, <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct}% C1+/OOV, <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PerPage} non-topic C1+ words per page, avg <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxAvgSentenceLength} words/sentence, HARD MAX ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxSingleSentenceLength} words in any single sentence, Difficulty <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxDifficulty}. Example ("Vaccination"): "Vaccination: How Shots Protect Our Bodies" — "A vaccine helps your body fight a dangerous germ before you get sick."
      * B1-B2 (Intermediate — Sharp Magazine Journalism): >= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minA1ToB2TypesPct}% A1-B2 content lemmas, <= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PlusTypesPct}% C1+/OOV, avg <= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxAvgSentenceLength} words/sentence (max ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxSingleSentenceLength}), Difficulty ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minDifficulty}-${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxDifficulty} (>= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minGapAboveA} above A1-A2). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"
      * C1-C2 (Advanced — Prestige Analytical Prose): >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minB2PlusTypesPct}% B2+ content lemmas AND avg >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minAvgSentenceLength} words/sentence, max ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxSingleSentenceLength}w/sent, <= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage} non-topic C2/OOV per page, Difficulty >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty} (>= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minGapAboveB} above B1-B2). Example ("Vaccination"): "Vaccination: Immunological Priming and Population Protection"
-   - Headlines: Craft 3 distinct editorial headlines (5-10 words, <= 65 chars). A1-A2 H1 must have ZERO non-topic C1+ or academic jargon (never "Pathogenesis", "Eradication", etc.).
+   - Headlines: Craft 3 distinct editorial headlines (5-10 words, <= 44 chars). A1-A2 H1 must have ZERO non-topic C1+ or academic jargon (never "Pathogenesis", "Eradication", etc.).
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
-   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **38 to 52 words** (aim <= ${CONTRACT_PAGE_CHAR_TARGET} chars; hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page so every spread fits cleanly beneath the fixed ~39% Media Stage with zero image crushing).
+   - EVERY SINGLE PAGE (including the last page) in A1-A2, B1-B2, and C1-C2 MUST target **205–235 visible characters** (hard CI gate: **205–245 characters** on every page, and max **20 characters** difference between the longest and shortest level on the same page; companion CEFR word bounds: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page). Distinguish CEFR by vocabulary, grammar, and natural phrasing — NOT by making A1-A2 shorter.
    - Write 2 to 4 complete sentences per page ending cleanly with ".", "!", or "?". No bullet points, no headings inside page text, no ellipses cutoffs.
    - Include 4 to 6 high-value contextual "glossary" entries per level (exact substrings appearing in that level's pages, using the schema {"surface","lemma","pos","en_def","cefr"} so SAGA's 0ms instant tap-dictionary works immediately).
 
@@ -195,7 +195,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Before printing the JSON, verify for EVERY article:
      [x] Exact wikipediaTitle & topic copied verbatim.
      [x] Exact pageCount matched across A1-A2, B1-B2, and C1-C2.
-     [x] Every single page is 38-52 words (<= ${CONTRACT_PAGE_CHAR_TARGET} chars — split longer narratives onto an extra photo-paired page rather than overloading one spread).
+     [x] Every single page (including the last page) is 205-245 visible characters (target 205-235) and A/B/C differ by <= 20 characters on every page.
      [x] Page P directly matches IMG_{P-1} AND [PAGE P SOURCE FACTS] with zero invented numbers/facts.
      [x] Clear CEFR separation across A1-A2 (8-12w/sent), B1-B2 (13-17w/sent), C1-C2 (18-24w/sent).
      [x] Valid, unescaped, parseable JSON array only.

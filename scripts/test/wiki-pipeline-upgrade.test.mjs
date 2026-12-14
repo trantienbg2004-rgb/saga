@@ -241,13 +241,13 @@ test('crash-resilient progress tracking preserves hasValidChanges=true after par
     variants:{
      'A1-A2':{headline:'How First Topic Helps People Daily',pages:mkPages(i=>i===0
       ?'People use clear tools in small towns today. They see fast results at school. Many families use the new plan at home every day. Simple steps make daily work easy and safe for every young learner in the town.'
-      :'Teams test small steps in local schools. They write short notes in plain books. Good habits help workers save time and share clear facts with friends and neighbors across the whole town every week. Everyone learns a useful skill at work and home.')},
+      :'Teams test small steps in local schools. They write short notes in plain books. Good habits help workers save time and share clear facts with friends and kind neighbors across the whole town every single week.')},
      'B1-B2':{headline:'Inside the Steady Growth of First Topic',pages:mkPages(i=>i===0
-      ?'During the early years, careful teams compared written records from several towns. Their practical notes helped local groups improve daily work and build reliable habits across regional schools and public libraries.'
-      :'As more groups joined the shared project, trained staff tested better tools and published clear guides. These steady improvements helped local communities solve practical problems over many months while building strong public standards. They saved limited resources, energy, and public funds across busy regions every year.')},
+      ?'During early decades, trained staff compared written records from several nearby towns. Their practical notes helped local schools improve daily routines and build reliable habits across regional libraries.'
+      :'As more local groups joined the shared project, experienced staff tested better tools and published clear guides. Steady gains helped regional communities solve practical problems and maintain high standards.')},
      'C1-C2':{headline:'Why First Topic Reshaped Modern Practice',pages:mkPages(i=>i===0
-      ?'Comparative historical records reveal how sustained empirical inquiry gradually transformed established regional practices across several generations of dedicated civic, scholarly, and educational collaboration throughout neighboring towns and public institutions.'
-      :'Although early observers debated the pace of institutional reform, transparent documentation enabled diverse communities to evaluate competing methods carefully. Over time, these measured adjustments produced durable standards that balanced practical reliability with broader institutional adaptability across changing regional conditions and public expectations.')}
+      ?'Comparative archival records demonstrate how sustained empirical inquiry reshaped civic practice in many towns as public schools and local scholars built durable collaborative habits over many long decades.'
+      :'Although early observers debated civic reform, transparent public archives enabled diverse regional groups to evaluate competing methods with rigor and set clear norms balancing steady craft and agile habits.')}
     }
    }
   }

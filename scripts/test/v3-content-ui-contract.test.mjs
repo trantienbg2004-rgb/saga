@@ -239,4 +239,82 @@ test('validateNewBatchLengthParity enforces 205..245 chars, <=20 A/B/C diff, mat
   const badImg = makeStory([220, 220, 220])
   badImg.levelVariants['C1-C2'].pages[0].image = 'https://example.org/different.jpg'
   assert.ok(validateNewBatchLengthParity(badImg).some(e => e.includes('image_order_mismatch')))
+  // Missing level rejected
+  const missingLvl = makeStory([220, 220, 220])
+  delete missingLvl.levelVariants['C1-C2']
+  assert.ok(validateNewBatchLengthParity(missingLvl).some(e => e.includes('missing_level(C1-C2)')))
+})
+
+test('runSharedPublishGate enforces exact 205/245 and diff 20/21 boundaries across all entry profiles with zero catalog mutation on rejection', async () => {
+  const dir = path.resolve(process.cwd(), 'public', 'wiki-reader')
+  const shard0 = JSON.parse(fs.readFileSync(path.join(dir, '0000.json'), 'utf8'))
+  const template = structuredClone(shard0[0])
+  const makeExactWords = (n) => {
+    const words = ['Early', 'builders', 'shaped', 'strong', 'stone', 'bridges', 'across', 'wide', 'river', 'valleys', 'to', 'help', 'local', 'traders', 'carry', 'grain', 'salt', 'wood', 'and', 'cloth', 'safely', 'through', 'every', 'season', 'while', 'careful', 'records', 'saved', 'clear', 'proof', 'for', 'modern', 'readers', 'today', 'across', 'many', 'towns', 'and', 'busy', 'ports', 'near', 'the', 'coast']
+    let s = ''
+    let idx = 0
+    while (s.length + words[idx % words.length].length + 2 < n) {
+      s += (s ? ' ' : '') + words[idx++ % words.length]
+    }
+    const rem = n - s.length - 1
+    if (rem >= 2) s += ' ' + 'a'.repeat(rem - 1)
+    else if (rem === 1) s += 'a'
+    return (s + '.').slice(0, n)
+  }
+  const buildCand = (idNum, [la, lb, lc], opts = {}) => {
+    const c = structuredClone(template)
+    c.id = `saga-wiki:${idNum}`
+    c.sourcePageId = idNum
+    c.sourceUrl = `https://en.wikipedia.org/wiki/Parity_Gate_${idNum}`
+    c.title = `How Parity Gate Story ${idNum} Works`
+    if (opts.legacyProfile) {
+      c.editorialProfile = 'lore-v1'
+      delete c.editorialLayout
+      c.schemaVersion = 2
+    }
+    const map = { 'A1-A2': la, 'B1-B2': lb, 'C1-C2': lc }
+    for (const [lv, len] of Object.entries(map)) {
+      c.levelVariants[lv].headline = c.title
+      c.levelVariants[lv].pages = c.levelVariants[lv].pages.slice(0, 5).map(p => ({
+        ...p,
+        text: makeExactWords(len),
+        ...(opts.stripImages ? { image: '' } : {}),
+      }))
+    }
+    if (opts.dropLevel) delete c.levelVariants[opts.dropLevel]
+    if (opts.popPage) c.levelVariants['C1-C2'].pages.pop()
+    if (opts.swapImg) c.levelVariants['C1-C2'].pages[0].image = c.levelVariants['C1-C2'].pages[1].image
+    c.pages = structuredClone(c.levelVariants['B1-B2']?.pages || [])
+    return c
+  }
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-parity-bounds-'))
+  try {
+    fs.cpSync(dir, path.join(tmpRoot, 'public', 'wiki-reader'), { recursive: true })
+    const manifestBefore = fs.readFileSync(path.join(tmpRoot, 'public', 'wiki-reader', 'manifest.json'), 'utf8')
+    const opts = { skipDict: true, cefrGateFn: () => ({ ok: true }), renderGateFn: async () => ({ ok: true }) }
+
+    // Positive controls: exact 205..225 (diff=20) and exact 225..245 (diff=20) accepted
+    const okLow = buildCand(990001, [205, 215, 225])
+    const okHigh = buildCand(990002, [225, 235, 245])
+    const passRes = await runSharedPublishGate(tmpRoot, [okLow, okHigh], opts)
+    assert.equal(passRes.accepted.length, 2, `Expected 205/245/diff=20 accepted, got rejected: ${JSON.stringify(passRes.rejected.map(r => r.reason))}`)
+
+    // Negative controls: 204, 246, diff=21, missing level, page count mismatch, image order mismatch, non-V3 profile bypass attempt
+    const negs = [
+      buildCand(990003, [204, 214, 220]),
+      buildCand(990004, [230, 240, 246]),
+      buildCand(990005, [210, 220, 231]),
+      buildCand(990006, [220, 220, 220], { dropLevel: 'C1-C2' }),
+      buildCand(990007, [220, 220, 220], { popPage: true }),
+      buildCand(990008, [220, 220, 220], { swapImg: true }),
+      buildCand(990009, [205, 235, 250], { legacyProfile: true, stripImages: true }),
+    ]
+    const failRes = await runSharedPublishGate(tmpRoot, negs, opts)
+    assert.equal(failRes.accepted.length, 0, `Expected all 7 negative controls rejected, accepted: ${JSON.stringify(failRes.accepted.map(s => s.id))}`)
+    assert.equal(failRes.rejected.length, negs.length)
+    assert.equal(fs.readFileSync(path.join(tmpRoot, 'public', 'wiki-reader', 'manifest.json'), 'utf8'), manifestBefore)
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
 })

@@ -75,7 +75,13 @@ export function validateNewBatchLengthParity(story, {
   const errors = []
   const variants = story?.levelVariants
   if (!variants || typeof variants !== 'object') return errors
-  const pageLists = V3_LEVELS.map(lv => Array.isArray(variants[lv]?.pages) ? variants[lv].pages : [])
+  const pageLists = V3_LEVELS.map(lv => {
+    if (!variants[lv] || !Array.isArray(variants[lv].pages)) {
+      errors.push(`new_batch_parity:missing_level(${lv})`)
+      return []
+    }
+    return variants[lv].pages
+  })
   const counts = pageLists.map(p => p.length)
   if (counts.some(c => c < V3_PAGE_COUNT_BOUNDS.min || c > V3_PAGE_COUNT_BOUNDS.max)) {
     errors.push(`new_batch_parity:page_count_out_of_bounds(${counts.join('/')})`)

@@ -23,6 +23,7 @@ import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mj
 import {runSharedPublishGate} from './lib/sharedPublishGate.mjs'
 import {verifyCandidateBindingBeforeWrite} from './lib/stagedLayoutGate.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
+import {V3_LEVEL_BUDGETS,V3_NEW_BATCH_PARITY,countVisibleGraphemes} from '../src/lib/v3ContentUiContract.js'
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
@@ -146,9 +147,10 @@ export function assessStoryEnrichmentNeed(story,{
     pages.forEach((p,idx)=>{
      const cap=String(p?.caption||'').trim()
      if(cap.length>CAPTION_MAX_CHARS&&!reasons.includes('caption_over_44'))reasons.push('caption_over_44')
-     const bodyLen=String(p?.text||'').replace(/\s+/g,' ').trim().length
+     const bodyLen=countVisibleGraphemes(String(p?.text||'').replace(/\s+/g,' ').trim())
      const minLen=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
-     if((bodyLen<minLen||bodyLen>LORE_CARDS_CHAR_BOUNDS.max)&&!reasons.includes('card_chars_out_of_bounds')){
+     const legacyMax=LORE_CARDS_CHAR_BOUNDS.legacyMax||285
+     if((bodyLen<minLen||bodyLen>legacyMax)&&!reasons.includes('card_chars_out_of_bounds')){
       reasons.push('card_chars_out_of_bounds')
      }
     })
@@ -191,7 +193,7 @@ export function selectOutdatedWikiStories(stories,{
  })
  return assessed.map(entry=>entry.story)
 }
-const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 230–258 characters (~38–46 words, ~3 natural sentences; never exceed 285 characters) per card body across ALL three levels.'
+const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–6 thin single-idea cards (4–8 allowed only when source depth requires it) with the same shared outline and verified photos, targeting 205–235 characters (hard bounds 205–245 characters including the final page, and <= 20 characters difference between longest and shortest level on the same page) per card body across ALL three levels.'
 const measuredGuidance=budgets=>budgets?[
  'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 205–235 characters (~3 natural sentences; hard bounds 205–245 characters on EVERY page including the last page, and max 20 characters difference between the longest and shortest level on the same page). Distinguish levels by vocabulary, grammar, and natural phrasing — NOT by making A1-A2 shorter. Expand only with real facts from factSheet, never filler.',
 ].join('\n'):' '
@@ -1277,7 +1279,7 @@ export function validateArticleQuality(draft,sourceTitle,{
     }else{
      seenLevelImageIds.add(token)
     }
-    const chars=flatText.length
+    const chars=countVisibleGraphemes(flatText)
     const minCardChars=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
     if(chars<minCardChars||chars>LORE_CARDS_CHAR_BOUNDS.max){
      errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${minCardChars}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars)`)
@@ -1328,7 +1330,7 @@ export function validateArticleQuality(draft,sourceTitle,{
    errors.push(`${level}: too many images (${levelPhotoCount}; maximum is ${MAX_ARTICLE_IMAGES} images per article so text-only pages stay rich and balanced)`)
   }
   const totalLevelWords=pageWordCounts.reduce((sum,n)=>sum+n,0)
-  const minArticleWords=ARTICLE_MIN_WORDS[level]||190
+  const minArticleWords=ARTICLE_MIN_WORDS[level]||140
   if(!loreCardsV2&&totalLevelWords<minArticleWords){
    errors.push(`${level}: total article word count too short (${totalLevelWords} words; requires at least ${minArticleWords} words, aim 220-320 words of source-grounded prose across all pages)`)
   }
@@ -1346,6 +1348,18 @@ export function validateArticleQuality(draft,sourceTitle,{
   metrics[level].sentenceLengthDiagnostic=sentBand
    ?{withinBroadGuide:stats.avgSentenceWords>=sentBand.min&&stats.avgSentenceWords<=sentBand.max,target:sentBand.targetMin+'-'+sentBand.targetMax}
    :null
+ }
+
+ if(loreCardsV2){
+  const pageLists=LEVELS.map(lvl=>Array.isArray(draft.variants?.[lvl]?.pages)?draft.variants[lvl].pages:[])
+  const sharedPageCount=Math.min(...pageLists.map(p=>p.length))
+  for(let idx=0;idx<sharedPageCount;idx++){
+   const lens=pageLists.map(list=>countVisibleGraphemes(splitParagraphs(normalizeParagraphText(list[idx]?.text,list[idx]?.paragraphs)).join(' ')))
+   const diff=Math.max(...lens)-Math.min(...lens)
+   if(diff>V3_NEW_BATCH_PARITY.maxLevelDiffChars){
+    errors.push(`Cross-level length parity gap on page ${idx+1}: ${diff} chars (${lens.join('/')}); must be <= ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars (keep all 3 levels within ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} chars, target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax})`)
+   }
+  }
  }
 
  // Measurable CEFR progression & objective Lexical + FKGL gates across A1-A2, B1-B2, C1-C2
@@ -1493,7 +1507,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- CURIOSITY-DRIVEN HEADLINE RULE (MANDATORY): Hook the reader on the single most intriguing detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out", "How One Press Put Books in Every Hand"). FORBIDDEN: textbook "[Topic]: [A, B, and C]" formulas or colon-joined lists.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   ...(loreCardsV2
-   ?['- UNIFIED CARD LENGTH (MANDATORY FOR ALL 3 LEVELS A1-A2, B1-B2, C1-C2): Write ONE cohesive paragraph of ~3 natural sentences (~38–46 words; avoid stubby 2-sentence cards) ending cleanly with ".", "!", or "?" per card. Target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters per card body across ALL 3 levels (hard floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, hard ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars; spaces included, headline & caption excluded) so A, B, and C display 6–7 balanced mobile lines.',
+   ?['- UNIFIED CARD LENGTH (MANDATORY FOR ALL 3 LEVELS A1-A2, B1-B2, C1-C2): Write ONE cohesive paragraph of ~3 natural sentences ending cleanly with ".", "!", or "?" per card. Target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters per card body across ALL 3 levels (hard bounds '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' chars on EVERY card including the last card; max '+V3_NEW_BATCH_PARITY.maxLevelDiffChars+' chars difference between the longest and shortest level on the same page; spaces included, headline & caption excluded).',
      '- If a card is short, add concrete real facts from the Wikipedia passages; if the source lacks enough real facts, reduce total card count (minimum 4 cards).',
      '- BANNED GENERIC CLOSERS (NEVER USE): '+BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')+'. Never write vague concluding platitudes.',
      '- Keep CEFR levels genuinely distinct in vocabulary and syntax while respecting the unified '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
@@ -1879,7 +1893,7 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
   loreCardsV2
-   ?'- UNIFIED CARD LENGTH (MANDATORY): Every card body in A1-A2, B1-B2, AND C1-C2 MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars; target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars; for C1-C2, write 2 complex information-dense sentences ~16–19 words/sent or 3 balanced sentences ~12 words/sent to satisfy both '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' chars and avgSentenceLength >= 11.5). Expand short cards with real Wikipedia facts or reduce card count (min 4); never use generic closing filler. Keep headlines <= '+HEADLINE_MAX_CHARS+' chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve all imageIds.'
+   ?'- UNIFIED CARD LENGTH (MANDATORY): Every card body in A1-A2, B1-B2, AND C1-C2 MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (including the last card; target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars; max '+V3_NEW_BATCH_PARITY.maxLevelDiffChars+' chars difference between A1-A2, B1-B2, and C1-C2 on the same page; for C1-C2, write 2 complex information-dense sentences or 3 balanced sentences to satisfy both '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' chars and avgSentenceLength >= 11.5). Expand short cards with real Wikipedia facts or reduce card count (min 4); never use generic closing filler. Keep headlines <= '+HEADLINE_MAX_CHARS+' chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve all imageIds.'
    :'- ARTICLE LENGTH TARGET: Keep every level crisp and evenly paced (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars/card, floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars). Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
@@ -2062,7 +2076,7 @@ export function identifyRepairTargets(draft,qualityResult){
    if(failingPages[lvl]&&idx>=0&&idx<levelCount(lvl))failingPages[lvl].add(idx)
    continue
   }
-  const crossPageMatch=msg.match(/^Cross-level (?:factual drift|date mismatch) on page (\d+)/i)
+  const crossPageMatch=msg.match(/^Cross-level (?:factual drift|date mismatch|length parity gap) on page (\d+)/i)
   if(crossPageMatch){
    const idx=Number(crossPageMatch[1])-1
    if(idx>=0&&idx<pageCount){
@@ -2135,7 +2149,7 @@ ${issues}${cefrBlock}
 
 REMINDERS:
 ${loreCardsV2?`- LORE-CARDS-V2: Keep ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max} fixed cards with 100% UNIQUE relevant imageId on every card (identical across A1-A2, B1-B2, C1-C2; never null, never duplicated).
-- UNIFIED CHARACTER LOCK: Every single card body across all 3 levels MUST be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Headline <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons).`:`${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
+- UNIFIED CHARACTER LOCK: Every single card body across all 3 levels MUST be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (including the last card; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across A/B/C on the same page, 2-4 complete sentences ending with ".", "!", or "?"). Headline <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons).`:`${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
 - Use coherent, reasonably short paragraphs separated by "\\n\\n" (never pad with filler; flexible length around advisory pacing targets).
 ${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Advisory photo section targets: ${photoLine}\n- Advisory text-only section targets: ${textLine}`}`}
 - Keep C1-C2 nuanced and natural (no artificial academic jargon), and preserve all dates, quantities, exceptions, and uncertainty.
@@ -2193,7 +2207,7 @@ TARGETED RULES:
 - Include ONLY the levels, headlines, levelPlans, and pageIndexes listed in ITEMS TO REPAIR below.
 - For a levelPlan target, return 2-10 selectedFactIds chosen ONLY from that item's validFactIds. Preserve all sharedCoreFactIds, readerObjective and depthNotes. Never invent, rename, or guess a fact ID.
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
-${loreCardsV2?`- UNIFIED CHARACTER LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Add real Wikipedia facts if short; never use banned generic closing filler (${BANNED_FILLER_CLOSERS.join(' | ')}). Keep headlines <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Unified card target: ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars/card (floor ${LORE_CARDS_CHAR_BOUNDS.min}, last >= ${LORE_CARDS_CHAR_BOUNDS.lastMin}, cap ${LORE_CARDS_CHAR_BOUNDS.max}); expand with source-grounded Wikipedia detail rather than filler.`}
+${loreCardsV2?`- UNIFIED CHARACTER LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (including the last card; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across A1-A2, B1-B2, and C1-C2 on the same page, 2-4 complete sentences ending with ".", "!", or "?"). Add real Wikipedia facts if short; never use banned generic closing filler (${BANNED_FILLER_CLOSERS.join(' | ')}). Keep headlines <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Unified card target: ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars/card (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max}, max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars A/B/C diff); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
 - Headlines: clean English Title Case, ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (<= ${HEADLINE_MAX_CHARS} chars), distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
@@ -3376,6 +3390,7 @@ export function classifyQualityErrorBucket(errMsg){
   return 'editorial_layout'
  }
  if(/editorial card body/i.test(msg))return 'editorial_card_bounds'
+ if(/length parity gap|body is \d+ characters/i.test(msg))return 'card_length_parity'
  if(/page count/i.test(msg))return 'page_count'
  if(/CEFR descriptor review/i.test(msg))return 'cefr_descriptor_review'
  if(/level plan|selectedFactIds|reader objective|depth notes/i.test(msg))return 'level_plan'

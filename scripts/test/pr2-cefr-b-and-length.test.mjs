@@ -63,16 +63,18 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 215-285 char bounds (last >= 205), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 205-245 char bounds (<=20 A/B/C diff), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 215,
+    min: 205,
     lastMin: 205,
-    max: 285,
-    targetMin: 230,
-    targetMax: 258,
+    max: 245,
+    targetMin: 205,
+    targetMax: 235,
+    maxLevelDiff: 20,
+    legacyMax: 285,
   })
 
   // Opening quotes (", “, ', ‘, (, [) must glue to the following word so they never orphan at line end
@@ -135,12 +137,12 @@ test('PR 2 (2.2 & 2.3): unified 215-285 char bounds (last >= 205), banned closer
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short non-last card (< 215) fails, while >=205-char last card passes char check
+  // Short card (< 205) fails, while >=205-char card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-285')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 205-245')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
@@ -185,11 +187,17 @@ test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only faili
     stories[0]
   )
   assert.ok(genRel)
-  // Keep valid V3 cards <= 285 chars without trimming CEFR-calibrated B1-B2 text
+  // Normalize catalog fixture into the 205..245 (<=20 A/B/C diff) new-article contract without losing CEFR separation
   for (const lvl of ['A1-A2', 'B1-B2', 'C1-C2']) {
     for (const p of genRel.levelVariants[lvl].pages) {
-      if (p.text.length > 280) {
-        p.text = p.text.slice(0, 276).replace(/\s+\S*$/, '') + '.'
+      if (p.text.length > 235) {
+        p.text = p.text.slice(0, 232).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '') + '.'
+      }
+      while (p.text.length < 218) {
+        p.text = `${p.text} Clear notes confirm this.`
+      }
+      if (p.text.length > 238) {
+        p.text = p.text.slice(0, 235).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '') + '.'
       }
     }
   }

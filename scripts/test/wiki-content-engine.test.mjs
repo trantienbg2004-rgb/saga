@@ -100,27 +100,21 @@ function makeVerifiedPhoto(source,{fileTitle,caption,sectionIndex=0,sectionHeadi
 }
 
 function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertainty=false}={}){
- const a1P3=p2ImgId
-  ?`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall so local guests could admire the craft.`
-  :`Later in 1912, skilled builders drew plans for a big new wing at ${title}. Workers lifted tall stone arches and hung heavy bronze gates at the main door. They added long cool walks to block the hot sun. Careful artists also cut neat shapes into the north wall. Today, guests still walk under those arches and admire that patient work.`
- const b1P3=p2ImgId
-  ?`During the 1912 work, builders added tall stone arches and strong metal gates. They also built shaded walks along the walls of ${title}. Those open halls blocked midday heat during busy summer markets. Local artists also carved scenes on the north wall.`
-  :`During the 1912 building work, skilled builders added tall stone arches, strong metal gates, and shaded walks around ${title}. Those wide halls blocked hot midday sun during crowded summer markets and weekly town fairs. Later teams drew carved stone scenes along the north wall showing proud local styles.`
- const c1P3=p2ImgId
-  ?`Throughout its 1912 architectural expansion, regional designers integrated vaulted stone arches, heavy bronze gates, and shaded walkways around ${title} to moderate summer heat. Simultaneously, specialized craft guilds created carved reliefs along the northern wall that historians continue examining for evidence of regional municipal support.`
-  :`Throughout its 1912 architectural expansion, prominent regional designers incorporated vaulted stone arches, heavy bronze entry gates, and deeply shaded outer walkways built specifically to moderate extreme summer heat around ${title}. Simultaneously, specialized craft guilds created detailed carved reliefs along the northern wall that historians continue analyzing for evidence of regional craft networks and municipal support.`
+ const a1P3=`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall for guests to admire.`
+ const b1P3=`During the 1912 expansion, experienced builders constructed tall stone arches, strong bronze gates, and covered walks around ${title}. Those shaded halls reduced summer heat while artists carved detailed patterns.`
+ const c1P3=`Throughout its 1912 architectural expansion, prominent designers incorporated vaulted stone arches, cast bronze gates, and shaded colonnades around ${title} to moderate summer heat while artisans carved stone reliefs.`
 
  const a1P4=withUncertainty
-  ?`Doctors warn that ${title} may cause serious harm if used without care. Some experts still debate its long-term safety limits. High doses can bring real health risks for patients. Careful teams keep checking new health notes and field reports every year. People need clear medical guidance and honest warning signs before making any choice.`
-  :`Over many years, heavy winter rain and steady foot steps slowly wore down the old stone blocks. In 1998, modern care teams stepped in to check 15 percent wet spots and small cracks every week. Local museums saved old maps and notes in clear computer files. That patient work keeps the stonework safe from storms.`
+  ?`Doctors warn that ${title} may cause serious harm if used without care. Some experts still debate its long-term safety limits. High doses can bring real health risks, so careful teams keep checking field reports yearly.`
+  :`Over many years, winter rain and steady foot steps wore down the old stone blocks. In 1998, care teams began checking 15 percent wet spots each week. Museums also saved old maps and notes to guide steady stonework care.`
 
  const b1P4=withUncertainty
-  ?`Medical reviews warn that ${title} may cause serious side effects and toxic harm at high doses. Experts still disagree about safe long-term limits for daily use. Because each body reacts in its own way, doctors stress close care instead of one fixed rule. Independent teams keep checking lab notes and field reports so public advice stays honest.`
-  :`In 1998, trained care teams set up regular checks around ${title} to track damp air, winter rain, and 15 percent moisture shifts. Large yearly crowds also wear down older steps. Local museums scanned old plans and notes. Engineers use them to guide careful repairs today.`
+  ?`Medical reviews warn that ${title} may cause serious side effects and toxic harm at high doses. Experts still disagree on safe long-term limits. Trained teams monitor lab notes and field reports every single year.`
+  :`In 1998, trained specialists organized regular inspections around ${title} to measure humidity and 15 percent moisture shifts. Regional museums also saved historic building plans so engineers can guide repairs.`
 
  const c1P4=withUncertainty
-  ?`Contemporary clinical reviews caution that ${title} may provoke severe adverse effects and measurable toxicity at high dosages, while specialists continue disputing definitive long-term safety limits. Because bodily responses remain varied across populations, oversight committees emphasize disciplined risk disclosure and ongoing empirical review rather than treating early consensus as settled medical certainty.`
-  :`Faced with climate shifts and sustained visitor pressure, conservation teams instituted regular monitoring around ${title} in 1998 to evaluate 15 percent humidity changes and cumulative stone wear. Concurrently, archival specialists digitized fragile plans and field surveys so engineers can execute reversible repairs without damaging historic stonework.`
+  ?`Contemporary clinical reviews caution that ${title} may provoke severe adverse effects and measurable toxicity at high dosages, while specialists dispute definitive long-term safety limits through ongoing empirical review.`
+  :`Faced with environmental stress in 1998, conservation teams instituted quantitative monitoring around ${title} to measure 15 percent humidity changes and wear while archival specialists digitized fragile blueprints.`
 
  return {
   factSheet:{
@@ -147,32 +141,32 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
     headline:`How ${title} Shaped Life`,
     pages:[
      {text:`Back in 1884, local workers built ${title} from pale stone on a hill. They added strong wood beams and deep water paths. Soon, people met near the tall walls. This bold work changed daily life across the valley.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
-     {text:`In 1892, old town books told a warm story about trade. Traders walked 40 kilometers down dusty roads to reach ${title} each spring. They set up busy stalls along the wide open square. Parents brought kids to buy cloth, grain, and fresh fruit. Town leaders also stood on the steps to share local news with families.`,imageId:null,caption:'',evidenceIds:['P2']},
+     {text:`In 1892, old town books told a warm story about trade. Traders walked 40 kilometers down dusty roads to reach ${title} each spring. They set up busy stalls along the wide open square to sell cloth, grain, and fresh food.`,imageId:null,caption:'',evidenceIds:['P2']},
      {text:a1P3,imageId:p2ImgId,caption:p2ImgId?'Stone arches along north wing':'',evidenceIds:['P3']},
      {text:a1P4,imageId:null,caption:'',evidenceIds:['P4']},
-     {text:`Today, ${title} stands as a real lesson in smart planning and patient care. Plain stone and wood can last for ages when towns work together to guard them. Each new guest sees how past skill still shapes public spaces every day. Schools bring students here to study local life up close. Good work still guides people.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
+     {text:`Today, ${title} stands as a clear lesson in smart planning and patient care. Plain stone and wood can last for ages when towns work together to guard them. Each guest sees how past skill still shapes public spaces daily.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
     ],
     glossary:[]
    },
    'B1-B2':{
     headline:`Civic Craft of ${title}`,
     pages:[
-     {text:`When regional builders finished ${title} in 1884, they joined pale stone blocks with strong timber frames and deep drains. That solid plan soon turned an open ridge into a trusted center for nearby towns.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
-     {text:`Town records from 1892 show how ${title} shaped local trade across 40 kilometers of valley roads each spring. Along the wide central terrace, visiting traders sold spices, woven cloth, fresh grain, and sturdy farm tools. Nearby, town leaders met to set shared rules that built steady trust across the valley.`,imageId:null,caption:'',evidenceIds:['P2']},
+     {text:`Early builders finished ${title} in 1884 using heavy stone blocks and strong wooden frames. They also built deep drains for winter storms, creating a reliable public center for nearby valley communities.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
+     {text:`Town records from 1892 explain how ${title} reshaped regional trade across 40 kilometers of valley roads. Visiting merchants sold cloth, grain, and tools on the wide terrace while local councils met nearby.`,imageId:null,caption:'',evidenceIds:['P2']},
      {text:b1P3,imageId:p2ImgId,caption:p2ImgId?'Stone arches and bronze gates':'',evidenceIds:['P3']},
      {text:b1P4,imageId:null,caption:'',evidenceIds:['P4']},
-     {text:`Taken together, these standing stone arches and saved records show why ${title} means far more than a scenic stop. They give clear proof that smart public design and steady local care protect shared history across generations. Today, local schools still study these stones to keep public value alive.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
+     {text:`Taken together, these standing stone arches and historic records prove why ${title} still matters today. Careful public planning and steady maintenance protect shared cultural history for future generations.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
     ],
     glossary:[]
    },
    'C1-C2':{
     headline:`Why ${title} Guides Urban Heritage`,
     pages:[
-     {text:`When regional builders completed ${title} in 1884, they combined interlocking limestone masonry, resilient timber framing, and concealed drainage channels. That disciplined engineering transformed an exposed hillside into an enduring landmark.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
-     {text:`Municipal archives from 1892 demonstrate how ${title} drove sustained commercial growth across 40 kilometers of seasonal trade routes, gathering visiting merchants alongside civic assemblies upon its central terrace. Within those recurring public meetings, commercial negotiation routinely intersected with regional governance and customs oversight, offering historians clear evidence of earlier urban coordination.`,imageId:null,caption:'',evidenceIds:['P2']},
+     {text:`When civic engineers completed ${title} in 1884, they joined pale limestone walls, sturdy timber beams, and hidden drainage channels, crafting a rare architectural anchor on a bare hill above the whole town.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
+     {text:`Municipal records from 1892 reveal how ${title} fostered regional commerce across 40 kilometers of seasonal roads, hosting spring merchants beside civic assemblies that set formal norms for local markets.`,imageId:null,caption:'',evidenceIds:['P2']},
      {text:c1P3,imageId:p2ImgId,caption:p2ImgId?'Vaulted arches of north facade':'',evidenceIds:['P3']},
      {text:c1P4,imageId:null,caption:'',evidenceIds:['P4']},
-     {text:`Viewed within a broader institutional perspective, the long record of ${title} illustrates how enduring civic infrastructure depends equally upon original engineering skill and transparent scientific care across changing eras. Rather than surviving merely as an old monument, the site provides modern planners an instructive framework demanding sustained collaboration among engineers, historians, and local communities.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
+     {text:`Viewed in a broad institutional frame, the long endurance of ${title} exemplifies how resilient civic architecture relies on both bold original craft and sustained scientific stewardship by local towns.`,imageId:null,caption:'',evidenceIds:['P1','P4']}
     ],
     glossary:[]
    }
@@ -277,7 +271,7 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  const prompt=buildBatchPrompt(source,'History & Geography',trimmed.evidence,[leadPhoto])
  assert.match(prompt,/factSheet/)
  assert.match(prompt,/outline/)
- assert.match(prompt,/230–258 characters/)
+ assert.match(prompt,/205–235 characters/)
  assert.match(prompt,/5–7 thin-slice mobile pages/)
  assert.match(prompt,new RegExp(`${HEADLINE_WORD_BOUNDS.min} to ${HEADLINE_WORD_BOUNDS.max} words`))
  assert.match(prompt,new RegExp(`${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} PAGE OUTLINE`))
