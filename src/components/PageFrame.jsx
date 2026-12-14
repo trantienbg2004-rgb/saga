@@ -38,9 +38,14 @@ export default function PageFrame({
         if (!reported && onOverflow) { reported = true; onOverflow({ overflowPx: Math.round(over), kind, contract: PAGE_CONTRACT.version }) }
       }
     }
-    const ro = new ResizeObserver(check)
+    let frame = 0
+    const scheduleCheck = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(check)
+    }
+    const ro = new ResizeObserver(scheduleCheck)
     document.fonts?.ready?.then(() => { if (!cancelled) { check(); ro.observe(grid) } })
-    return () => { cancelled = true; ro.disconnect() }
+    return () => { cancelled = true; cancelAnimationFrame(frame); ro.disconnect() }
   }, [onOverflow, kind])
 
   return (

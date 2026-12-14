@@ -410,14 +410,31 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   }, [image, background, photoVersion])
   useEffect(() => {
     if (!asset?.url) return undefined
+    let frame = 0
+    let lastW = 0
+    let lastH = 0
     const sync = () => fitPhoto(imgRef.current, asset)
     sync()
     const figure = figureRef.current
     const observeTarget = figure?.closest?.('.article-media') || figure
     if (!observeTarget || typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(sync)
+    lastW = observeTarget.clientWidth
+    lastH = observeTarget.clientHeight
+    const scheduleSync = () => {
+      const nextW = observeTarget.clientWidth
+      const nextH = observeTarget.clientHeight
+      if (nextW === lastW && nextH === lastH) return
+      lastW = nextW
+      lastH = nextH
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(sync)
+    }
+    const ro = new ResizeObserver(scheduleSync)
     ro.observe(observeTarget)
-    return () => ro.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      ro.disconnect()
+    }
   }, [asset?.url, asset?.width, asset?.height])
   useEffect(() => {
     if (!zoomed) return
@@ -1442,12 +1459,18 @@ function App() {
     }
 
     applyAdaptiveLayout()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(applyAdaptiveLayout) : null
+    let frame = 0
+    const scheduleAdaptiveLayout = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(applyAdaptiveLayout)
+    }
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleAdaptiveLayout) : null
     if (ro) ro.observe(shell)
-    window.addEventListener('resize', applyAdaptiveLayout)
+    window.addEventListener('resize', scheduleAdaptiveLayout)
     return () => {
+      cancelAnimationFrame(frame)
       ro?.disconnect()
-      window.removeEventListener('resize', applyAdaptiveLayout)
+      window.removeEventListener('resize', scheduleAdaptiveLayout)
     }
   }, [tab, readerMode, appHeight])
 

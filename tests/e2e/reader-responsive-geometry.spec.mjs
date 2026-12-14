@@ -508,4 +508,24 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       }
     }
   })
+
+  test('BUG-003: zero ResizeObserver pageerrors across level and page switches', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await blockAuthRequests(ctx)
+    const page = await ctx.newPage()
+    const roErrors = []
+    page.on('pageerror', err => {
+      if (/ResizeObserver/i.test(err.message)) roErrors.push(err.message)
+    })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await waitForStoryAndImage(page)
+    for (const lv of LEVELS) {
+      await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
+      await page.waitForTimeout(120)
+      await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
+      await page.waitForTimeout(120)
+    }
+    expect(roErrors).toEqual([])
+    await ctx.close()
+  })
 })
