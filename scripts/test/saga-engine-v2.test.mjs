@@ -974,7 +974,7 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
 
   const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
   assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
-  assert.match(aPrompt, /220–230 characters/)
+  assert.match(aPrompt, /220–228 characters/)
 
   const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
   const goodA2 = variants['A1-A2'].pages[1].text
@@ -1029,6 +1029,19 @@ test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & pla
   assert.ok(gapPlan)
   assert.equal(gapPlan.targetsByLevel['A1-A2'].failingPageIndexes.length, 2)
   assert.equal(gapPlan.targetsByLevel['B1-B2'].failingPageIndexes.length, 1)
+
+  const diffPlan = planResidualPageChoices(variants, [
+    'C1-C2 Difficulty 4.48 < min 4.6',
+    'Cross-level length parity gap on page 1: 30 chars (207/208/237)',
+    'Cross-level length parity gap on page 3: 35 chars (228/209/244)',
+  ], { metrics: { 'C1-C2': { difficulty: 4.48 } } }, 'River Valley')
+  assert.ok(diffPlan)
+  assert.ok(diffPlan.targetsByLevel['C1-C2'].failingPageIndexes.includes(0))
+  assert.ok(diffPlan.targetsByLevel['C1-C2'].failingPageIndexes.includes(2))
+
+  const glossPrompt = buildMicroGlossaryDeltaPrompt({ sourceTitle: 'Athena', variants, missingLemmas: ['a-ta-na', 'plato'] })
+  assert.match(glossPrompt, /EVERY target verbatim/)
+  assert.match(glossPrompt, /a-ta-na/)
 
   const comb = buildCombinedPagePatchRepairPrompt(
     { sourceTitle: 'River Valley' },

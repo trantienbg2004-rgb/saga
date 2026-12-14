@@ -279,7 +279,7 @@ export function buildMicroGlossaryDeltaPrompt({ sourceTitle, variants, missingLe
     : ''
   return [
     `Fill ONLY these Tier 1 glossary lemmas for "${sourceTitle}". Return JSON {entries, inflections, phrases}.`,
-    'Rules: en MUST use ONLY A1-B1 English words (use "way", "kind", "thing", "war", "idea", "plan", NEVER B2+ words like "version", "system", "process", "method", "concept"); include ipa, pos, cefr, vi.',
+    'Rules: en MUST use ONLY A1-B1 English words (use "way", "kind", "thing", "war", "idea", "plan", NEVER B2+ words like "version", "system", "process", "method", "concept"); include EVERY target verbatim with ipa, pos, cefr, vi.',
     badLine,
     'Targets:',
     ...snippets,

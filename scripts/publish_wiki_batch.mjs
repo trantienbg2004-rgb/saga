@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-8'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-9'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1647,7 +1647,7 @@ export function readerWordBudgetGuidance(level=null){
  const levels=level?[level]:LEVELS
  return 'EVERY PAGE must meet BOTH the 205-245 visible-character lock (sweet spot 220-230 chars, spaces included) and its Reader word budget: '+levels.map(l=>{
   const b=V3_LEVEL_BUDGETS[l].continuation
-  const target=l==='A1-A2'?'aim 39-43 words (~220-230 chars) in 4 short complete sentences (8-12w each)':l==='B1-B2'?'aim 36-40 words (~220-230 chars) in 2-3 clear sentences':'aim 33-38 words (~220-232 chars) in 2-3 balanced sentences (13-17w avg)'
+  const target=l==='A1-A2'?'aim 39-43 words (~220-228 chars) in 4 short complete sentences (8-12w each)':l==='B1-B2'?'aim 36-40 words (~220-228 chars) in 2-3 clear sentences':'aim 34-38 words (~220-230 chars) in EXACTLY 2 sentences (17-19w each, 6-8 distinct B2/C1 words/card)'
   return l+' '+b.minWords+'-'+b.maxWords+' words ('+target+')'
  }).join('; ')+'. Use natural complete sentences and real source facts; never pad or truncate.'
 }
@@ -1699,7 +1699,7 @@ function levelProfileGuidance(level){
   'C1-C2 READER PROFILE (MANDATORY)',
   `- Natural quality journalism in the style of The Economist: precise vocabulary only where it adds meaning, layered reasoning, qualifications, and contrasting interpretations.`,
   `- Must achieve >= ${t.minB2PlusTypesPct}% B2+, avg >= ${t.minAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, <= ${t.maxC2OrUnlistedPerPage} C2/OOV per page, <= ${t.maxSemicolonSentencesPerPage} semicolon sentence/page, Difficulty >= ${t.minDifficulty}. No thesaurus-stuffed jargon.`,
-  `- Aim for >= 38% B2+ vocabulary naturally (concrete analytical verbs/nouns/adjectives such as distinguish, regulate, persist, derive, structure, significance; include >= 4 distinct B2/C1 words per card while keeping <= 1 C2/OOV word per card). Write 2–3 rich balanced sentences totaling 33–38 words (avg 13–17w/sent, 220–232 chars).`,
+  `- MANDATORY STRUCTURE & LEXIS: Write EXACTLY 2 well-crafted sentences per card, 17–19 words each (total 34–38 words, 220–230 chars, NEVER 3 short sentences). Include 6–8 distinct B2/C1 content words per card (avoid repeating the same B2 words across cards) while keeping <= 1 C2/OOV word per card.`,
   readerWordBudgetGuidance(level)
  ].join('\n')
 }
@@ -1787,8 +1787,8 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- SWEET-SPOT LENGTH & PARITY: Write ~3–4 natural informative sentences (4 short ones for A1-A2) for ` +'`text`'+` aiming strictly at 220–230 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop below 212 or exceed 242 chars.`,
-  `- OPTIONAL altText: For each card, also provide "altText" (one distinct complete 216–234 char rewrite differing by ~8–12 chars from text at the same CEFR level, strictly <= 242 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
+  `- SWEET-SPOT LENGTH & PARITY: Write ~3–4 natural informative sentences (4 short 8–12w ones for A1-A2; EXACTLY 2 sentences 17–19w each for C1-C2) for ` +'`text`'+` aiming strictly at 220–228 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER exceed 238 chars.`,
+  `- OPTIONAL altText: For each card, also provide "altText" (one distinct complete 214–234 char rewrite differing by ~8–10 chars from text at the same CEFR level, strictly <= 238 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
   `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
   `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars, 4–8 words): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
@@ -2034,22 +2034,29 @@ export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle
  const m=absGate?.metrics?.[level]
  if(!m||!errors.length)return null
  const t=CEFR_ABSOLUTE_THRESHOLDS[level]||{}
- const lexicalMatch=errors.every(e=>/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e)||/\bpage\s+\d+\b|headline|H1|dry encyclopedia opening/i.test(e))
+ const lexicalMatch=errors.every(e=>/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength|Difficulty(?!\s+gap))/i.test(e)||/\bpage\s+\d+\b|headline|H1|dry encyclopedia opening/i.test(e))
  if(!lexicalMatch)return null
- const isGlobalGap=errors.some(e=>/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e))
+ const errBlob=errors.join(' ')
+ const isGlobalGap=/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength|Difficulty(?!\s+gap))/i.test(errBlob)
  if(!isGlobalGap)return null
- if(/b2PlusTypesPct/i.test(errors.join(' '))&&level==='C1-C2'&&m.b2PlusTypesPct<(t.minB2PlusTypesPct||0)-7)return null
- if(/a1a2TypesPct/i.test(errors.join(' '))&&level==='A1-A2'&&m.a1a2TypesPct<(t.minA1A2TypesPct||0)-6)return null
- if(/a1ToB2TypesPct/i.test(errors.join(' '))&&level==='B1-B2'&&m.a1ToB2TypesPct<(t.minA1ToB2TypesPct||0)-6)return null
- if(/c1PlusTypesPct/i.test(errors.join(' '))&&m.c1PlusTypesPct>(t.maxC1PlusTypesPct||0)+4)return null
+ if(/b2PlusTypesPct/i.test(errBlob)&&level==='C1-C2'&&m.b2PlusTypesPct<(t.minB2PlusTypesPct||0)-10)return null
+ if(/Difficulty(?!\s+gap)/i.test(errBlob)&&level==='C1-C2'&&m.difficulty<(t.minDifficulty||0)-0.55)return null
+ if(/Difficulty(?!\s+gap)/i.test(errBlob)&&level==='A1-A2'&&m.difficulty>(t.maxDifficulty||0)+0.55)return null
+ if(/a1a2TypesPct/i.test(errBlob)&&level==='A1-A2'&&m.a1a2TypesPct<(t.minA1A2TypesPct||0)-6)return null
+ if(/a1ToB2TypesPct/i.test(errBlob)&&level==='B1-B2'&&m.a1ToB2TypesPct<(t.minA1ToB2TypesPct||0)-6)return null
+ if(/c1PlusTypesPct/i.test(errBlob)&&m.c1PlusTypesPct>(t.maxC1PlusTypesPct||0)+4)return null
  const base=identifySingleLevelPatchTargets(level,variant,errors,absGate)
  const pages=variant?.pages||[]
  const maxSentWords=txt=>Math.max(0,...String(txt||'').split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length))
  const ranked=pages.map((p,i)=>{
   const prof=profileTextCEFR(p.text,{sourceTitle,targetLevel:level})
   let score=0
-  if(/maxSentenceLength|avgSentenceLength/i.test(errors.join(' '))){
+  if(/maxSentenceLength|avgSentenceLength/i.test(errBlob)){
    score=(level==='C1-C2'?prof.avgSentenceLength:-maxSentWords(p.text))
+  }else if(/Difficulty(?!\s+gap)/i.test(errBlob)&&level==='C1-C2'){
+   score=(prof.lexicalProfile.b2PlusC1C2OrUnlistedPct||0)*0.5+(prof.avgSentenceLength||0)*2
+  }else if(/Difficulty(?!\s+gap)/i.test(errBlob)&&level==='A1-A2'){
+   score=-(prof.avgSentenceLength||0)
   }else if(level==='A1-A2'){
    score=(prof.lexicalProfile.a1a2Pct||0)-(prof.lexicalProfile.c1c2OrUnlistedPct||0)*2
   }else if(level==='B1-B2'){
@@ -2078,12 +2085,22 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
   if(headline)t.fixHeadline=true
   if(Number.isInteger(idx)&&idx>=0&&idx<(variants[level]?.pages||[]).length&&!t.failingPageIndexes.includes(idx))t.failingPageIndexes.push(idx)
  }
+ const parityCount=errors.filter(e=>/^Cross-level length parity gap on page /.test(String(e))).length
  for(const issue of errors){
   const e=String(issue)
-  const parity=e.match(/^Cross-level length parity gap on page (\d+): (\d+) chars/)
+  const parity=e.match(/^Cross-level length parity gap on page (\d+): (\d+) chars(?:\s*\((\d+)\/(\d+)\/(\d+)\))?/)
   if(parity){
-   if(Number(parity[2])>42)return null
-   for(const level of LEVELS)add(level,Number(parity[1])-1,e)
+   if(Number(parity[2])>46)return null
+   const pIdx=Number(parity[1])-1
+   if(parityCount>=2&&parity[3]&&parity[4]&&parity[5]){
+    const lens=[Number(parity[3]),Number(parity[4]),Number(parity[5])]
+    const minL=lens.indexOf(Math.min(...lens))
+    const maxL=lens.indexOf(Math.max(...lens))
+    add(LEVELS[minL],pIdx,e)
+    if(maxL!==minL)add(LEVELS[maxL],pIdx,e)
+   }else{
+    for(const level of LEVELS)add(level,pIdx,e)
+   }
    continue
   }
   const gapMatch=e.match(/^Difficulty gap (B-A|C-B)\b/)
@@ -2110,7 +2127,7 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
    add(level,null,e,true)
    continue
   }
-  if(/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e)){
+  if(/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength|Difficulty(?!\s+gap))/i.test(e)){
    const target=nearLexicalPatchTargets(level,variants[level],[e],absGate,sourceTitle)
    if(!target)return null
    for(const i of target.failingPageIndexes)add(level,i,e)
@@ -2119,7 +2136,7 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
   return null
  }
  const total=Object.values(targetsByLevel).reduce((n,t)=>n+t.failingPageIndexes.length+Number(t.fixHeadline),0)
- if(total<1||total>7)return null
+ if(total<1||total>10)return null
  return {targetsByLevel,errorsByLevel}
 }
 
@@ -4021,7 +4038,7 @@ async function repairAndHydrateLoreCardsDraft({
   quality=afterG.quality
   hydration=afterG.hydration
   const nextMissingCount=(hydration.remainingMissing?.length||0)+(hydration.remainingNonSimple?.length||0)
-  if(nextMissingCount>=prevMissingCount)break
+  if(gTry>0&&nextMissingCount>=prevMissingCount)break
  }
 
  if(quality.ok){
