@@ -31,7 +31,7 @@ import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-promp
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
-import {createLLMRouter} from './lib/llmRouter.mjs'
+import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -4134,6 +4134,13 @@ export async function runPublishWikiBatch({
  }
 
  const modelChain=resolveGeminiModelChain({model,fallbackModels})
+ if(!dryRun&&callGeminiImpl===callGeminiFlashLite&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)){
+  assertFreeTierGuard({
+   env:process.env,
+   models:[...modelChain,...reviewerModelChain,...visionModelChain,...DEFAULT_GROQ_MODELS],
+   requireConfirmation:true
+  })
+ }
 
  const configuredScanCap=Number.isFinite(Number(maxCandidates))&&Number(maxCandidates)>0
   ?Math.floor(Number(maxCandidates))
@@ -4508,7 +4515,9 @@ export async function runPublishWikiBatch({
    let usedModel=dryRun?'dry-run':(keyState.preferredModel||modelChain[0])
    let articleGeminiCalls=0
    const sourceVersionToken=source.sourceRevisionId||source.sourceContentHash||''
-   const editorialCacheKey=itemCanonicalKey?sha256(`${itemCanonicalKey}|${sourceVersionToken}|${EDITORIAL_PROMPT_VERSION}|${effectiveMinPhotos}`):''
+   const photoSig=sha256(verifiedPhotos.map(p=>p.url).join('|')).slice(0,12)
+   const qualityGateVersion='v3-layout4-cefr2'
+   const editorialCacheKey=itemCanonicalKey?sha256(`${itemCanonicalKey}|${sourceVersionToken}|${photoSig}|${EDITORIAL_PROMPT_VERSION}|${modelChain[0]}|${qualityGateVersion}|${effectiveMinPhotos}`):''
    const cachedEditorial=(!dryRun&&!item._regenerate&&activeCache&&editorialCacheKey)?activeCache.get('editorial',editorialCacheKey):null
    let usedEditorialCache=false
    if(cachedEditorial?.normalizedDraft){
@@ -5121,6 +5130,10 @@ export async function runPublishWikiBatch({
   inputTokens:(baseTokens.inputTokens||0)+directTokenStats.inputTokens,
   outputTokens:(baseTokens.outputTokens||0)+directTokenStats.outputTokens,
   totalTokens:(baseTokens.totalTokens||0)+directTokenStats.totalTokens,
+  measuredCalls:(baseTokens.measuredCalls||0)+(directTokenStats.totalTokens>0?directTokenStats.calls:0),
+  measuredTokens:(baseTokens.measuredTokens||0)+directTokenStats.totalTokens,
+  estimatedCalls:baseTokens.estimatedCalls||0,
+  estimatedTokens:baseTokens.estimatedTokens||0,
   directCalls:directTokenStats.calls,
   directFailedCalls:directTokenStats.failedCalls,
   byRole:mergedByRole

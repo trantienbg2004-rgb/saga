@@ -46,7 +46,7 @@ import {
   resolveAutoSchedulePlan,
   runPublishWikiBatch,
 } from '../publish_wiki_batch.mjs'
-import { createLLMRouter } from '../lib/llmRouter.mjs'
+import { assertFreeTierGuard, createLLMRouter } from '../lib/llmRouter.mjs'
 
 const sha256 = text => createHash('sha256').update(String(text || '')).digest('hex')
 const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
@@ -759,4 +759,43 @@ test('11. Staging benchmark countingFetch preserves isLiveFetch and verifyFreeTi
   const freeCheck = verifyFreeTierRoutes({ GEMINI_API_KEY: 'dummy', GEMINI_MODEL: 'gemini-3.5-flash-lite', SAGA_FREE_TIER_CONFIRMED: '1' })
   assert.equal(freeCheck.freeTierRoutesOnly, true)
   assert.equal(freeCheck.ownerFreeTierConfirmed, true)
+})
+
+test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid models, and llmRouter separates measured vs estimated tokens', async () => {
+  assert.throws(
+    () => assertFreeTierGuard({ env: {}, models: ['gemini-3.5-flash-lite'], requireConfirmation: true }),
+    err => err.code === 'FREE_TIER_NOT_CONFIRMED'
+  )
+  assert.throws(
+    () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-2.5-pro'], requireConfirmation: true }),
+    err => err.code === 'PAID_MODEL_BLOCKED'
+  )
+  const okGuard = assertFreeTierGuard({
+    env: { SAGA_FREE_TIER_CONFIRMED: '1' },
+    models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'openai/gpt-oss-120b'],
+    requireConfirmation: true,
+  })
+  assert.equal(okGuard.ok, true)
+  assert.equal(okGuard.confirmed, true)
+
+  let callNum = 0
+  const router = createLLMRouter({
+    geminiApiKeys: ['fake-key-1'],
+    geminiModels: ['gemini-3.5-flash-lite'],
+    callGeminiImpl: async () => {
+      callNum++
+      if (callNum === 1) {
+        return { draft: { ok: true }, rawText: '{"ok":true}', usage: { promptTokenCount: 120, candidatesTokenCount: 30, totalTokenCount: 150 } }
+      }
+      return { draft: { ok: true }, rawText: '{"ok":true}' } // no usageMetadata -> estimated
+    },
+    waitImpl: async () => {},
+  })
+  await router.invoke('Prompt one', { role: 'single_pass' })
+  await router.invoke('Prompt two', { role: 'repair' })
+  const tok = router.getTokenStats()
+  assert.equal(tok.measuredCalls, 1)
+  assert.equal(tok.measuredTokens, 150)
+  assert.equal(tok.estimatedCalls, 1)
+  assert.ok(tok.estimatedTokens > 0)
 })

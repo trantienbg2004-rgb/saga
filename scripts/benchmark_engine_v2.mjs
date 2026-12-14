@@ -17,14 +17,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { runPublishWikiBatch } from './publish_wiki_batch.mjs'
-import { prepareArticleCandidate } from './wiki/preparePool.mjs'
+import { prepareArticleCandidate, runPreparePool } from './wiki/preparePool.mjs'
 import { createEngineCache } from './wiki/engineCache.mjs'
 import { fetchOpenSourceCandidates } from './wiki/openSources.mjs'
+import { DEFAULT_GROQ_MODELS, FREE_TIER_ALLOWED_MODEL_RE, assertFreeTierGuard } from './lib/llmRouter.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_QUEUE = path.join(ROOT, 'data', 'wiki_queue.json')
-
-const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
 
 function parseCliArgs(argv = process.argv.slice(2)) {
   const opts = {
@@ -115,6 +114,7 @@ export function verifyFreeTierRoutes(env = process.env) {
     ...(String(env.GEMINI_FALLBACK_MODELS || '').split(',').map(s => s.trim()).filter(Boolean)),
     env.SAGA_VISION_MODEL || 'gemini-3.1-flash-lite',
     env.CEFR_REVIEW_MODEL || 'gemini-3.1-flash-lite',
+    ...DEFAULT_GROQ_MODELS,
   ]
   const disallowedPaidModels = configuredModels.filter(m => !FREE_TIER_ALLOWED_MODEL_RE.test(m))
 
@@ -297,6 +297,15 @@ async function runRealStagingBenchmark({
       message: `Refusing to run non-free-tier models: ${routeCheck.disallowedPaidModels.join(', ')}`,
     }
   }
+  if (!routeCheck.ownerFreeTierConfirmed) {
+    return {
+      ok: false,
+      reportType: 'full-staging-benchmark',
+      blockedReason: 'free_tier_not_confirmed',
+      message: 'Zero-cost guard failed closed: set SAGA_FREE_TIER_CONFIRMED=1 after verifying API keys are free-tier.',
+    }
+  }
+  assertFreeTierGuard({ env: process.env, models: DEFAULT_GROQ_MODELS, requireConfirmation: true })
 
   // Match production SAGA_EDITORIAL_LAYOUT=4 and full Pixel + Vision filters
   process.env.SAGA_EDITORIAL_LAYOUT = '4'
@@ -317,7 +326,7 @@ async function runRealStagingBenchmark({
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-staging-v2-'))
   const outputRoot = path.join(tmpDir, 'out')
   const stagingQueueFile = path.join(tmpDir, 'staging_queue.json')
-  const isolatedPoolFile = path.join(tmpDir, 'empty_pool.json')
+  const isolatedPoolFile = path.join(tmpDir, 'prepared_pool.json')
   const cacheDir = path.join(tmpDir, 'cache')
 
   try {
@@ -329,6 +338,26 @@ async function runRealStagingBenchmark({
     }, null, 2) + '\n', 'utf8')
 
     const isolatedCache = createEngineCache({ cacheDir })
+
+    // Stage 1: Real Prepared Pool (0 AI calls, full Pixel diagram filter enabled)
+    const prepStartedAt = Date.now()
+    const prepRes = await runPreparePool({
+      root: outputRoot,
+      queueFile: stagingQueueFile,
+      poolFile: isolatedPoolFile,
+      targetReady: candidates.length,
+      maxScan: candidates.length,
+      maxRuntimeMs: 8 * 60_000,
+      minPhotos: 5,
+      includeOpenSources: false,
+      fetchImpl: countingFetch,
+      cache: isolatedCache,
+      skipPixel: false,
+    })
+    const prepElapsedSeconds = Number(((Date.now() - prepStartedAt) / 1000).toFixed(2))
+    const httpAfterPrep = countingFetch.getStats()
+
+    // Stage 2: Full AI Editorial + Vision + CEFR + Dictionary + Factual + Rendered Layout Gate
     const res = await runPublishWikiBatch({
       root: ROOT,
       outputRoot,
@@ -402,6 +431,10 @@ async function runRealStagingBenchmark({
     const spSuccess = Number(res.singlePassSuccess || 0)
     const fallbacks = Number(res.threeStepFallback || 0)
 
+    const finalHttp = countingFetch.getStats()
+    const httpAiRequests = Number(finalHttp.byCategory.gemini || 0) + Number(finalHttp.byCategory.groq || 0)
+    const httpSourceRequests = finalHttp.totalHttpRequests - httpAiRequests
+
     return {
       ok: true,
       reportType: 'full-staging-benchmark',
@@ -410,6 +443,7 @@ async function runRealStagingBenchmark({
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,
         pixelFilterEnabled: true,
         visionFilterEnabled: true,
+        preparedPoolUsed: true,
         renderedLayoutGateEnabled: true,
         isolatedOutputRoot: true,
         isolatedCache: true,
@@ -422,29 +456,47 @@ async function runRealStagingBenchmark({
       },
       editorialMode: mode,
       candidatesAttempted: candidates.length,
+      preparedPoolStage: {
+        readyCount: prepRes.ready,
+        eligibleRate: candidates.length ? Number((prepRes.ready / candidates.length).toFixed(3)) : 0,
+        skippedNoImage: prepRes.skippedNoImage,
+        elapsedSeconds: prepElapsedSeconds,
+        httpRequests: httpAfterPrep.totalHttpRequests,
+      },
+      preparedPoolHits: res.preparedPoolHits || 0,
       scannedCount: res.scannedCount,
       publishedPassedAllGates: published,
       candidatePassRate: candidates.length ? Number((published / candidates.length).toFixed(3)) : 0,
+      eligiblePassRate: prepRes.ready ? Number((published / prepRes.ready).toFixed(3)) : 0,
       singlePassAttempts: spAttempts,
       singlePassSuccess: spSuccess,
       singlePassSuccessRate: spAttempts ? Number((spSuccess / spAttempts).toFixed(3)) : 0,
       threeStepFallback: fallbacks,
       fallbackRate: spAttempts ? Number((fallbacks / spAttempts).toFixed(3)) : 0,
       totalAiRequests,
+      httpAiRequests,
+      aiRequestDeltaHttpVsTelemetry: httpAiRequests - totalAiRequests,
       routerCalls: routerTotalCalls,
       directAndVisionCalls: directCalls,
       directFailedCalls: Number(res.tokenStats?.directFailedCalls || 0),
       aiRequestsPerPublished: published ? Number((totalAiRequests / published).toFixed(2)) : null,
+      sourceHttpRequests: httpSourceRequests,
+      sourceHttpRequestsPerPublished: published ? Number((httpSourceRequests / published).toFixed(2)) : null,
       inputTokens,
       outputTokens,
       totalTokens,
+      measuredCalls: Number(res.tokenStats?.measuredCalls || 0),
+      measuredTokens: Number(res.tokenStats?.measuredTokens || 0),
+      estimatedCalls: Number(res.tokenStats?.estimatedCalls || 0),
+      estimatedTokens: Number(res.tokenStats?.estimatedTokens || 0),
       tokensPerPublished: published ? Math.round(totalTokens / published) : null,
       byRole: res.tokenStats?.byRole || {},
-      httpRequests: countingFetch.getStats(),
-      httpRequestsPerPublished: published ? Number((countingFetch.getStats().totalHttpRequests / published).toFixed(2)) : null,
+      httpRequests: finalHttp,
+      httpRequestsPerPublished: published ? Number((finalHttp.totalHttpRequests / published).toFixed(2)) : null,
       cacheStats: res.cacheStats || {},
       warmCacheResult,
       elapsedSeconds: Number(((Date.now() - startedAt) / 1000).toFixed(2)),
+      secondsPerPublished: published ? Number((((Date.now() - startedAt) / 1000) / published).toFixed(2)) : null,
       stopReason: res.stopReason,
       skippedNoLeadImage: res.skippedNoLeadImageCount || 0,
       skippedQuality: res.skippedQualityCount || 0,

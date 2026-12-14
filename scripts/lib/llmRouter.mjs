@@ -23,6 +23,26 @@ export const DEFAULT_GEMINI_MODELS = Object.freeze([
   'gemini-3.8-flash',
 ])
 
+export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
+
+export function assertFreeTierGuard({ env = process.env, models = [], requireConfirmation = true } = {}) {
+  const uniqueModels = [...new Set((models || []).map(m => String(m || '').trim()).filter(Boolean))]
+  const disallowedPaidModels = uniqueModels.filter(m => !FREE_TIER_ALLOWED_MODEL_RE.test(m))
+  if (disallowedPaidModels.length) {
+    const err = new Error(`Zero-cost guard blocked non-free-tier model(s): ${disallowedPaidModels.join(', ')}`)
+    err.code = 'PAID_MODEL_BLOCKED'
+    err.disallowedPaidModels = disallowedPaidModels
+    throw err
+  }
+  const confirmed = String(env?.SAGA_FREE_TIER_CONFIRMED || '').trim() === '1'
+  if (requireConfirmation && !confirmed) {
+    const err = new Error('Zero-cost guard failed closed: SAGA_FREE_TIER_CONFIRMED=1 is required to confirm free-tier API accounts before live AI requests.')
+    err.code = 'FREE_TIER_NOT_CONFIRMED'
+    throw err
+  }
+  return { ok: true, confirmed, checkedModels: uniqueModels }
+}
+
 export const PROVIDER_PACING_MS = Object.freeze({
   groq: 2000,
   gemini: 2000,
@@ -563,6 +583,10 @@ export function createLLMRouter({
     inputTokens: 0,
     outputTokens: 0,
     totalTokens: 0,
+    measuredCalls: 0,
+    measuredTokens: 0,
+    estimatedCalls: 0,
+    estimatedTokens: 0,
   })
   const stats = {
     gemini: makeStat(),
@@ -571,16 +595,17 @@ export function createLLMRouter({
   const byRole = new Map()
   const ensureRoleStat = role => {
     const r = String(role || 'generate')
-    if (!byRole.has(r)) byRole.set(r, { calls: 0, success: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 })
+    if (!byRole.has(r)) byRole.set(r, { calls: 0, success: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0, measuredCalls: 0, estimatedCalls: 0 })
     return byRole.get(r)
   }
   const extractTokenUsage = (usage, fallbackInput, fallbackOutput = 0) => {
+    const isMeasured = Boolean(usage && (usage.promptTokenCount != null || usage.prompt_tokens != null || usage.totalTokenCount != null || usage.total_tokens != null))
     const inTok = Number(usage?.promptTokenCount ?? usage?.prompt_tokens ?? fallbackInput) || 0
     const outBase = Number(usage?.candidatesTokenCount ?? usage?.completion_tokens ?? fallbackOutput) || 0
     const thinkTok = Number(usage?.thoughtsTokenCount ?? 0) || 0
     const outTok = outBase + thinkTok
     const totTok = Number(usage?.totalTokenCount ?? usage?.total_tokens ?? (inTok + outTok)) || (inTok + outTok)
-    return { inTok, outTok, totTok }
+    return { inTok, outTok, totTok, isMeasured }
   }
 
   const routeId = (p, m, k) => `${p}::${m}::${k}`
@@ -839,10 +864,19 @@ export function createLLMRouter({
             const rStat = ensureRoleStat(role)
             rStat.success++
             const estOut = Math.ceil(String(out?.rawText || '').length / 3.5)
-            const { inTok, outTok, totTok } = extractTokenUsage(out?.usage, estInputTokens, estOut)
+            const { inTok, outTok, totTok, isMeasured } = extractTokenUsage(out?.usage, estInputTokens, estOut)
             stats[route.provider].inputTokens += inTok
             stats[route.provider].outputTokens += outTok
             stats[route.provider].totalTokens += totTok
+            if (isMeasured) {
+              stats[route.provider].measuredCalls++
+              stats[route.provider].measuredTokens += totTok
+              rStat.measuredCalls++
+            } else {
+              stats[route.provider].estimatedCalls++
+              stats[route.provider].estimatedTokens += totTok
+              rStat.estimatedCalls++
+            }
             rStat.inputTokens += inTok
             rStat.outputTokens += outTok
             rStat.totalTokens += totTok
@@ -1023,10 +1057,18 @@ export function createLLMRouter({
     const inputTokens = stats.gemini.inputTokens + stats.groq.inputTokens
     const outputTokens = stats.gemini.outputTokens + stats.groq.outputTokens
     const totalTokens = stats.gemini.totalTokens + stats.groq.totalTokens
+    const measuredCalls = stats.gemini.measuredCalls + stats.groq.measuredCalls
+    const measuredTokens = stats.gemini.measuredTokens + stats.groq.measuredTokens
+    const estimatedCalls = stats.gemini.estimatedCalls + stats.groq.estimatedCalls
+    const estimatedTokens = stats.gemini.estimatedTokens + stats.groq.estimatedTokens
     return {
       inputTokens,
       outputTokens,
       totalTokens,
+      measuredCalls,
+      measuredTokens,
+      estimatedCalls,
+      estimatedTokens,
       byRole: Object.fromEntries(byRole.entries()),
     }
   }
