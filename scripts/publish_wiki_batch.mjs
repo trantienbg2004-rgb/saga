@@ -47,8 +47,7 @@ export const DEFAULT_CEFR_REVIEW_MODEL='gemini-3.1-flash-lite'
 export const DEFAULT_CEFR_REVIEW_FALLBACK_MODELS=[
  'gemini-3.5-flash-lite',
  'gemini-3.6-flash',
- 'gemini-3.8-flash',
- 'gemini-4-hydrogen'
+ 'gemini-3.8-flash'
 ]
 export const DEFAULT_VISION_MODEL='gemini-3.1-flash-lite'
 export const DEFAULT_VISION_FALLBACK_MODELS=[

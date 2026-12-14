@@ -41,6 +41,12 @@ import {
   hydrateGlossaryDeterministic,
 } from '../wiki/glossaryHydrator.mjs'
 import {
+  DEFAULT_CEFR_REVIEW_FALLBACK_MODELS,
+  DEFAULT_CEFR_REVIEW_MODEL,
+  DEFAULT_GEMINI_FALLBACK_MODELS,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_VISION_FALLBACK_MODELS,
+  DEFAULT_VISION_MODEL,
   applyPagePatchRepair,
   generateLoreCardsV2SinglePass,
   resolveAutoSchedulePlan,
@@ -772,7 +778,15 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
   )
   const okGuard = assertFreeTierGuard({
     env: { SAGA_FREE_TIER_CONFIRMED: '1' },
-    models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'openai/gpt-oss-120b'],
+    models: [
+      DEFAULT_GEMINI_MODEL,
+      ...DEFAULT_GEMINI_FALLBACK_MODELS,
+      DEFAULT_CEFR_REVIEW_MODEL,
+      ...DEFAULT_CEFR_REVIEW_FALLBACK_MODELS,
+      DEFAULT_VISION_MODEL,
+      ...DEFAULT_VISION_FALLBACK_MODELS,
+      'openai/gpt-oss-120b',
+    ],
     requireConfirmation: true,
   })
   assert.equal(okGuard.ok, true)
