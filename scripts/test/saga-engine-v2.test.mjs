@@ -31,6 +31,7 @@ import {
 import { isApprovedPhotoOrigin, validateStoryContract } from '../lib/storyContract.mjs'
 import { analyzeRgbaPixels, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
 import {
+  assignFixedCardPhotos,
   collectTwoTierArticlePhotos,
   filterPhotosWithVision,
   preselectCardPhotos,
@@ -844,8 +845,8 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     pageOnlyErrors
   )
   assert.match(patchPrompt, /currentLen=195/)
-  assert.match(patchPrompt, /sweetSpot=215-232/)
-  assert.match(patchPrompt, /ADD \+20 to \+37 chars/)
+  assert.match(patchPrompt, /sweetSpot=220-235/)
+  assert.match(patchPrompt, /ADD \+25 to \+40 chars/)
 })
 
 
@@ -973,7 +974,7 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
 
   const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
   assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
-  assert.match(aPrompt, /220–230 characters/)
+  assert.match(aPrompt, /224–234 characters/)
 
   const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
   const goodA2 = variants['A1-A2'].pages[1].text
@@ -985,4 +986,42 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
   const opt = optimizeThreeStepAltTexts({ variants, source: { sourceTitle: 'River Hydrology' }, evidence, verifiedPhotos: photos, blueprint, lockedOutline: outline })
   assert.equal(opt['A1-A2'].pages[1].text, goodA2)
   assert.equal(opt['A1-A2'].pages[1].altText, undefined)
+})
+
+test('21. chooseConciseCaption/assignFixedCardPhotos never exceed 64 chars & planResidualPageChoices handles dry/length/lexical near-misses', () => {
+  const photos = makeSamplePhotos(5)
+  photos[0].fileTitle = 'File:Marble_statue_of_Athena_Varvakeion_National_Archaeological_Museum_Athens.jpg'
+  photos[0].wikiCaption = 'Marble votive statue of Athena Parthenos found near the Varvakeion school in Athens dating to the first half of the third century CE'
+  const variants = Object.fromEntries(LEVELS.map(l => [l, {
+    headline: `Why Marble Craft Shaped ${l}`,
+    pages: makeSamplePages(l).map((p, idx) => ({ ...p, imageId: photos[idx].imageId, caption: idx === 0 ? 'Sacred marble figure carving' : p.caption })),
+  }]))
+  const assigned = assignFixedCardPhotos(variants, {
+    source: { sourceTitle: 'Athena', sourceUrl: 'https://en.wikipedia.org/wiki/Athena', pageId: 101, sourceRevisionId: 999 },
+    articlePhotos: photos,
+    outline: photos.map((p, idx) => ({ pageIndex: idx, imageId: p.imageId })),
+  })
+  assert.equal(assigned.ok, true)
+  for (const level of LEVELS) {
+    for (const p of assigned.levelVariants[level].pages) {
+      assert.ok(p.caption.length > 0 && p.caption.length <= 64, `${level} caption overflow (${p.caption.length}): ${p.caption}`)
+    }
+  }
+
+  const absMetrics = {
+    metrics: {
+      'A1-A2': { a1a2TypesPct: 73.5, maxSentenceLength: 23 },
+      'B1-B2': { a1ToB2TypesPct: 86.2, maxSentenceLength: 27 },
+      'C1-C2': { b2PlusTypesPct: 31.8 },
+    },
+  }
+  const residual = planResidualPageChoices(variants, [
+    'A1-A2 page 1: dry encyclopedia opening detected ("X is a..."); rewrite with a vivid magazine hook',
+    'A1-A2 maxSentenceLength 23 > max 22',
+    'A1-A2 a1a2TypesPct 73.5% < min 75%',
+    'B1-B2 maxSentenceLength 27 > max 25',
+  ], absMetrics, 'River Valley')
+  assert.ok(residual)
+  assert.ok(residual.targetsByLevel['A1-A2'].failingPageIndexes.includes(0))
+  assert.ok(residual.targetsByLevel['B1-B2'].failingPageIndexes.length >= 1)
 })

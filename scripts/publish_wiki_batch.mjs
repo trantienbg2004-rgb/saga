@@ -78,7 +78,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-6'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-7'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1679,7 +1679,8 @@ function levelProfileGuidance(level){
   return [
    'A1-A2 READER PROFILE (MANDATORY)',
    `- Simple, concrete everyday English (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} non-topic C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1A2TypesPct}% A1-A2, Difficulty <= ${t.maxDifficulty}).`,
-   '- Short clear clauses; explain any essential topic word immediately in simple words. Not childish or choppy.',
+   '- Write 3 short, direct sentences per card (8–15 words each; NEVER write a sentence over 18 words). Use >= 80% common A1–A2 words (is, make, give, keep, grow, move, use, help, show).',
+   '- Explain any unavoidable topic word immediately in simple words. On Card 1, NEVER start with "[Topic] is a/an..." or "[Topic] was a/an...". Open with action, place, or surprise.',
    readerWordBudgetGuidance(level)
   ].join('\n')
  }
@@ -1689,7 +1690,7 @@ function levelProfileGuidance(level){
    'B1-B2 READER PROFILE (MANDATORY)',
    `- Intermediate B1-B2 learners: clear, natural expression with straightforward factual flow, cause-and-effect links, and relevant chronology.`,
    `- Minimize rare academic or literary vocabulary (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1ToB2TypesPct}% A1-B2, Difficulty ${t.minDifficulty}-${t.maxDifficulty}).`,
-   '- Any unavoidable topic-specific term MUST be explained naturally right inside the sentence where it first appears.',
+   '- Write 2–3 clear sentences per card (10–18 words each; NEVER over 20 words). Explain any unavoidable technical term naturally inside its sentence.',
    readerWordBudgetGuidance(level)
   ].join('\n')
  }
@@ -1698,7 +1699,7 @@ function levelProfileGuidance(level){
   'C1-C2 READER PROFILE (MANDATORY)',
   `- Natural quality journalism in the style of The Economist: precise vocabulary only where it adds meaning, layered reasoning, qualifications, and contrasting interpretations.`,
   `- Must achieve >= ${t.minB2PlusTypesPct}% B2+, avg >= ${t.minAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, <= ${t.maxC2OrUnlistedPerPage} C2/OOV per page, <= ${t.maxSemicolonSentencesPerPage} semicolon sentence/page, Difficulty >= ${t.minDifficulty}. No thesaurus-stuffed jargon.`,
-  `- Write two balanced, natural sentences, each about 13–15 words; use precise vocabulary and preserve the required difficulty.`,
+  `- Aim for >= 38% B2+ vocabulary naturally (concrete analytical verbs/nouns/adjectives such as distinguish, regulate, persist, derive, structure, significance). Write 2–3 rich balanced sentences totaling 34–40 words (224–236 chars).`,
   readerWordBudgetGuidance(level)
  ].join('\n')
 }
@@ -1786,10 +1787,10 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- SWEET-SPOT LENGTH & PARITY: Write ~3 natural informative sentences for ` +'`text`'+` aiming strictly at 220–230 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop at 180–204 chars.`,
-  `- OPTIONAL altText: For each card, also provide "altText" (one complete 224–234 char rewrite of the same card's facts at the same CEFR level) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
+  `- SWEET-SPOT LENGTH & PARITY: Write ~3 natural informative sentences for ` +'`text`'+` aiming strictly at 224–234 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER stop below 212 chars.`,
+  `- OPTIONAL altText: For each card, also provide "altText" (one complete 232–242 char rewrite of the same card's facts at the same CEFR level, never > 244 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
   `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
-  `- Page 1 must open with a vivid, source-grounded hook (no "X is a..." encyclopedia opener).`,
+  `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
   `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars, 4–8 words): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
   `- GLOSSARY (TIER 1 MANDATORY): Cover 100% of remaining C1+/OOV words in your ${level} text (excluding proper nouns). Write original English definitions ("en_def") using ONLY A1–B1 words + natural Vietnamese "vi_context".`,
   '',
@@ -1866,8 +1867,8 @@ export function buildPagePatchRepairPrompt(source,evidence,lockedOutline,level,v
  const pages=variant?.pages||[]
  const citedIds=new Set()
  const pageLines=[]
- const sweetMin=Math.max(LORE_CARDS_CHAR_BOUNDS.min+10,215)
- const sweetMax=Math.min(LORE_CARDS_CHAR_BOUNDS.targetMax-3,232)
+ const sweetMin=Math.max(LORE_CARDS_CHAR_BOUNDS.min+15,220)
+ const sweetMax=Math.min(LORE_CARDS_CHAR_BOUNDS.max-10,235)
  for(const idx of targets.failingPageIndexes||[]){
   const p=pages[idx]
   if(!p)continue
@@ -2028,11 +2029,33 @@ export function selectLocalPatchChoices(variants,patches,targetsByLevel,lockedOu
 
 export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle=''){
  const m=absGate?.metrics?.[level]
- if(level!=='C1-C2'||!m||!errors.length||!errors.every(e=>/b2PlusTypesPct/i.test(e)||/\bpage\s+\d+\b|headline|H1/i.test(e)))return null
- if(!errors.some(e=>/b2PlusTypesPct/i.test(e))||m.b2PlusTypesPct<CEFR_ABSOLUTE_THRESHOLDS[level].minB2PlusTypesPct-5)return null
+ if(!m||!errors.length)return null
+ const t=CEFR_ABSOLUTE_THRESHOLDS[level]||{}
+ const lexicalMatch=errors.every(e=>/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e)||/\bpage\s+\d+\b|headline|H1|dry encyclopedia opening/i.test(e))
+ if(!lexicalMatch)return null
+ const isGlobalGap=errors.some(e=>/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e))
+ if(!isGlobalGap)return null
+ if(/b2PlusTypesPct/i.test(errors.join(' '))&&level==='C1-C2'&&m.b2PlusTypesPct<(t.minB2PlusTypesPct||0)-7)return null
+ if(/a1a2TypesPct/i.test(errors.join(' '))&&level==='A1-A2'&&m.a1a2TypesPct<(t.minA1A2TypesPct||0)-6)return null
+ if(/a1ToB2TypesPct/i.test(errors.join(' '))&&level==='B1-B2'&&m.a1ToB2TypesPct<(t.minA1ToB2TypesPct||0)-6)return null
+ if(/c1PlusTypesPct/i.test(errors.join(' '))&&m.c1PlusTypesPct>(t.maxC1PlusTypesPct||0)+4)return null
  const base=identifySingleLevelPatchTargets(level,variant,errors,absGate)
- const ranked=(variant.pages||[]).map((p,i)=>({i,profile:profileTextCEFR(p.text,{sourceTitle,targetLevel:level})}))
-  .sort((a,b)=>(a.profile.lexicalProfile.b2PlusC1C2OrUnlistedPct||0)-(b.profile.lexicalProfile.b2PlusC1C2OrUnlistedPct||0))
+ const pages=variant?.pages||[]
+ const maxSentWords=txt=>Math.max(0,...String(txt||'').split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length))
+ const ranked=pages.map((p,i)=>{
+  const prof=profileTextCEFR(p.text,{sourceTitle,targetLevel:level})
+  let score=0
+  if(/maxSentenceLength|avgSentenceLength/i.test(errors.join(' '))){
+   score=(level==='C1-C2'?prof.avgSentenceLength:-maxSentWords(p.text))
+  }else if(level==='A1-A2'){
+   score=(prof.lexicalProfile.a1a2Pct||0)-(prof.lexicalProfile.c1c2OrUnlistedPct||0)*2
+  }else if(level==='B1-B2'){
+   score=(prof.lexicalProfile.a1ToB2Pct||0)-(prof.lexicalProfile.c1c2OrUnlistedPct||0)*2
+  }else{
+   score=prof.lexicalProfile.b2PlusC1C2OrUnlistedPct||0
+  }
+  return {i,score}
+ }).sort((a,b)=>a.score-b.score)
  return {usePatch:true,fixHeadline:base.fixHeadline,failingPageIndexes:[...new Set([...base.failingPageIndexes,...ranked.slice(0,2).map(row=>row.i)])].sort((a,b)=>a-b)}
 }
 
@@ -2043,7 +2066,7 @@ export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle
 // a small adjustment on the other extreme instead. Never retry a bad article
 // wholesale or use this path to weaken a factual, CEFR, or photo gate.
 export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
- if(!Array.isArray(errors)||!errors.length||errors.length>5)return null
+ if(!Array.isArray(errors)||!errors.length||errors.length>6)return null
  const targetsByLevel={},errorsByLevel={}
  const add=(level,idx,error,headline=false)=>{
   const t=targetsByLevel[level]||(targetsByLevel[level]={usePatch:true,fixHeadline:false,failingPageIndexes:[]})
@@ -2063,15 +2086,15 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
   const level=LEVELS.find(l=>e.startsWith(l))
   if(!level)return null
   const page=e.match(/\bpage\s+(\d+)\b/i)
-  if(page&&/body is \d+ characters|Reader contract (?:words|chars|caption-chars)|caption too long|caption is truncated|length parity repair/i.test(e)){
+  if(page&&/body is \d+ characters|Reader contract (?:words|chars|caption-chars)|caption too long|caption is truncated|length parity repair|dry encyclopedia opening/i.test(e)){
    add(level,Number(page[1])-1,e)
    continue
   }
-  if(/headline must be|headline too long|headline Reader contract|headline duplicates/i.test(e)){
+  if(/headline must be|headline too long|headline Reader contract|headline duplicates|H1 non-topic C1\+|H1 non-topic C2\/OOV/i.test(e)){
    add(level,null,e,true)
    continue
   }
-  if(level==='C1-C2'&&/b2PlusTypesPct/i.test(e)){
+  if(/(?:b2PlusTypesPct|a1a2TypesPct|a1ToB2TypesPct|c1PlusTypesPct|avgSentenceLength|maxSentenceLength)/i.test(e)){
    const target=nearLexicalPatchTargets(level,variants[level],[e],absGate,sourceTitle)
    if(!target)return null
    for(const i of target.failingPageIndexes)add(level,i,e)
@@ -3952,7 +3975,8 @@ async function repairAndHydrateLoreCardsDraft({
   }
  }
 
- if(!hydration.ok&&textErrors(quality).length===0){
+ for(let gTry=0;gTry<2&&!hydration.ok&&textErrors(quality).length===0;gTry++){
+  const prevMissingCount=(hydration.remainingMissing?.length||0)+(hydration.remainingNonSimple?.length||0)
   const fillPrompt=buildMicroGlossaryDeltaPrompt({
    sourceTitle:source.sourceTitle,
    variants:normalizedDraft.variants,
@@ -3972,6 +3996,8 @@ async function repairAndHydrateLoreCardsDraft({
   normalizedDraft=afterG.normalizedDraft
   quality=afterG.quality
   hydration=afterG.hydration
+  const nextMissingCount=(hydration.remainingMissing?.length||0)+(hydration.remainingNonSimple?.length||0)
+  if(nextMissingCount>=prevMissingCount)break
  }
 
  if(quality.ok){
