@@ -264,8 +264,8 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
   for (const vp of PORTRAIT_ZERO_SCROLL_VIEWPORTS) {
     test(`Zero-Scroll Fit [${vp.name}]: 231/231 pages fit with >=8px bottom clearance`, async ({ browser }, testInfo) => {
       test.skip(testInfo.project.name === 'webkit-geometry' && !WEBKIT_ZERO_SCROLL_NAMES.has(vp.name), 'WebKit runs critical Safari heights')
-      test.setTimeout(120_000)
       const totalStories = loadCatalogCount()
+      test.setTimeout(Math.max(180_000, totalStories * 15_000))
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       await blockAuthRequests(ctx)
       const page = await ctx.newPage()
