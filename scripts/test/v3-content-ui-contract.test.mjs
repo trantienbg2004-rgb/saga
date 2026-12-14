@@ -200,7 +200,7 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
   assert.equal(densePagePhotoH, layout7Plus.photoFloor, 'dense page respects photoFloor')
 })
 
-test('validateNewBatchLengthParity enforces 205..245 chars, <=20 A/B/C diff, matching page count and photo order', () => {
+test('validateNewBatchLengthParity enforces 200..265 chars, <=35 A/B/C diff, matching page count and photo order', () => {
   const mkText = (targetLen) => {
     const base = 'Clear historical evidence shows how builders shaped stone bridges across wide river valleys for trade and travel. '
     let out = base
@@ -221,16 +221,16 @@ test('validateNewBatchLengthParity enforces 205..245 chars, <=20 A/B/C diff, mat
     },
   })
 
-  // Exact boundary 205..225 (diff === 20) passes
-  assert.deepEqual(validateNewBatchLengthParity(makeStory([205, 215, 225])), [])
-  // Exact ceiling 225..245 (diff === 20) passes
-  assert.deepEqual(validateNewBatchLengthParity(makeStory([225, 235, 245])), [])
-  // Under 205 rejected
-  assert.ok(validateNewBatchLengthParity(makeStory([204, 215, 220])).some(e => e.includes('char_under_205')))
-  // Over 245 rejected
-  assert.ok(validateNewBatchLengthParity(makeStory([230, 240, 246])).some(e => e.includes('char_over_245')))
-  // Diff === 21 rejected
-  assert.ok(validateNewBatchLengthParity(makeStory([210, 220, 231])).some(e => e.includes('level_diff_21_over_20')))
+  // Exact boundary 200..235 (diff === 35) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([200, 215, 235])), [])
+  // Exact ceiling 230..265 (diff === 35) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([230, 245, 265])), [])
+  // Under 200 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([199, 215, 220])).some(e => e.includes('char_under_200')))
+  // Over 265 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([240, 250, 266])).some(e => e.includes('char_over_265')))
+  // Diff === 36 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([210, 225, 246])).some(e => e.includes('level_diff_36_over_35')))
   // Page count mismatch rejected
   const badCount = makeStory([220, 220, 220])
   badCount.levelVariants['C1-C2'].pages.pop()
@@ -294,17 +294,17 @@ test('runSharedPublishGate enforces exact 205/245 and diff 20/21 boundaries acro
     const manifestBefore = fs.readFileSync(path.join(tmpRoot, 'public', 'wiki-reader', 'manifest.json'), 'utf8')
     const opts = { skipDict: true, cefrGateFn: () => ({ ok: true }), renderGateFn: async () => ({ ok: true }) }
 
-    // Positive controls: exact 205..225 (diff=20) and exact 225..245 (diff=20) accepted
-    const okLow = buildCand(990001, [205, 215, 225])
-    const okHigh = buildCand(990002, [225, 235, 245])
+    // Positive controls: exact 200..235 (diff=35) and exact 230..265 (diff=35) accepted
+    const okLow = buildCand(990001, [200, 215, 235])
+    const okHigh = buildCand(990002, [230, 245, 265])
     const passRes = await runSharedPublishGate(tmpRoot, [okLow, okHigh], opts)
-    assert.equal(passRes.accepted.length, 2, `Expected 205/245/diff=20 accepted, got rejected: ${JSON.stringify(passRes.rejected.map(r => r.reason))}`)
+    assert.equal(passRes.accepted.length, 2, `Expected 200/265/diff=35 accepted, got rejected: ${JSON.stringify(passRes.rejected.map(r => r.reason))}`)
 
-    // Negative controls: 204, 246, diff=21, missing level, page count mismatch, image order mismatch, non-V3 profile bypass attempt
+    // Negative controls: 199, 266, diff=36, missing level, page count mismatch, image order mismatch, non-V3 profile bypass attempt
     const negs = [
-      buildCand(990003, [204, 214, 220]),
-      buildCand(990004, [230, 240, 246]),
-      buildCand(990005, [210, 220, 231]),
+      buildCand(990003, [199, 214, 220]),
+      buildCand(990004, [240, 250, 266]),
+      buildCand(990005, [210, 225, 246]),
       buildCand(990006, [220, 220, 220], { dropLevel: 'C1-C2' }),
       buildCand(990007, [220, 220, 220], { popPage: true }),
       buildCand(990008, [220, 220, 220], { swapImg: true }),
