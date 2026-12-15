@@ -1017,7 +1017,9 @@ export async function filterPhotosWithVision(photos,{
  const fetchedPhotos=[]
  const rejected=[]
  const cachedDecisions=new Map()
- const visionKeyFor=photo=>sha256(`${photo.url}|${source?.sourceTitle||''}`)
+ const visionKeyFor=photo=>process.env.SAGA_VISION_FILENAME_CACHE==='0'
+  ?sha256(`${photo.url}|${source?.sourceTitle||''}`)
+  :sha256(String(photo.fileTitle||photo.url||'').trim().toLowerCase())
 
  for(const photo of candidates){
   if(!photo?.url){

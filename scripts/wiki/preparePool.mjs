@@ -14,6 +14,7 @@ import { collectTwoTierArticlePhotos } from './batch-media.mjs'
 import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources.mjs'
 import { createEngineCache } from './engineCache.mjs'
 import { createBrowserPixelDecoder, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
+import { evaluateCandidatePrecheck, probePendingCandidatesBatch } from './precheckAndScore.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEFAULT_PREPARED_POOL_FILE = path.join(ROOT, 'data', 'engine-cache', 'prepared_pool.json')
@@ -300,10 +301,15 @@ export async function runPreparePool({
 
   let added = 0
   let skippedNoImage = 0
+  let skippedPrecheck = 0
   let scanned = 0
   let queueDirty = false
   let timedOut = false
   const bufferCache = new Map()
+
+  if (process.env.SAGA_PRECHECK_ENABLED !== '0' && candidates.length) {
+    await probePendingCandidatesBatch(candidates, { fetchImpl, maxItems: maxScan })
+  }
 
   try {
     for (const item of candidates) {
@@ -311,6 +317,17 @@ export async function runPreparePool({
       if (Date.now() >= deadlineMs) {
         timedOut = true
         break
+      }
+      if (process.env.SAGA_PRECHECK_ENABLED !== '0' && item.status === 'pending') {
+        const pre = evaluateCandidatePrecheck(item, { minPhotos })
+        if (!pre.ok) {
+          item.status = 'skipped_precheck'
+          item.precheckReason = pre.reason
+          item.checkedAt = new Date().toISOString()
+          queueDirty = true
+          skippedPrecheck++
+          continue
+        }
       }
       scanned++
       try {
@@ -355,5 +372,5 @@ export async function runPreparePool({
       await writeJsonAtomic(queueFile, queue).catch(() => {})
     }
   }
-  return { ready: pool.items.length, added, skippedNoImage, scanned, timedOut, poolFile }
+  return { ready: pool.items.length, added, skippedNoImage, skippedPrecheck, scanned, timedOut, poolFile }
 }

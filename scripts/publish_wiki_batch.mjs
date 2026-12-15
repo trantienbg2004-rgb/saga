@@ -35,6 +35,7 @@ export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
+import {evaluateCandidatePrecheck,loadHistoricalBucketRates,scoreAndOrderTopicBucket} from './wiki/precheckAndScore.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -1006,7 +1007,7 @@ export function trimWikipediaEvidence(source,{targetMinWords=1200,targetMaxWords
  * Build a balanced round-robin candidate schedule across the 10 topics,
  * prioritizing topics with the fewest published articles in public/wiki-reader/.
  */
-export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),usedSourceKeys=new Set(),includeSkippedQuality=false}={}){
+export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),usedSourceKeys=new Set(),includeSkippedQuality=false,bucketRates=null}={}){
  const orderedTopics=[...WIKI_TOPICS].sort((a,b)=>(byTopic[a]||0)-(byTopic[b]||0)||a.localeCompare(b))
  const buckets=new Map(orderedTopics.map(topic=>[topic,[]]))
  for(const item of queueItems||[]){
@@ -1020,7 +1021,7 @@ export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(
   if(sKey&&usedSourceKeys.has(sKey))continue
   buckets.get(item.topic).push(item)
  }
- for(const list of buckets.values()){
+ for(const [topic,list] of buckets.entries()){
   list.sort((a,b)=>
    (includeSkippedQuality?(Number(b.status==='skipped_quality')-Number(a.status==='skipped_quality')):0)||
    ((b.readinessScore||0)-(a.readinessScore||0))||
@@ -1030,6 +1031,9 @@ export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(
    ((b.rankBoost||0)-(a.rankBoost||0))||
    ((b.views||0)-(a.views||0))
   )
+  if(process.env.SAGA_PRECHECK_ENABLED!=='0'&&bucketRates){
+   buckets.set(topic,scoreAndOrderTopicBucket(list,{bucketRates}))
+  }
  }
  const schedule=[]
  for(;;){
@@ -4735,7 +4739,13 @@ export async function runPublishWikiBatch({
    .filter(item=>Number.isSafeInteger(item?.pageId)&&explicitPageIdSet.has(item.pageId)&&!targetUsedPageIds.has(item.pageId))
    .map(item=>({...item,_explicit:true}))
  }else{
-  schedule=buildRoundRobinOrder(queue.items,{byTopic,usedPageIds,usedSourceKeys,includeSkippedQuality:retrySkippedQuality})
+  const bucketRates=process.env.SAGA_PRECHECK_ENABLED!=='0'
+   ?await loadHistoricalBucketRates(statsFile||process.env.SAGA_PIPELINE_STATS_FILE||path.join(writeRoot,'data','pipeline_stats.json'))
+   :null
+  if(bucketRates&&dryRun){
+   console.log(`[batch] Precheck scoring sampleSize=${bucketRates.sampleSize} (Laplace prior when sampleSize < 20).`)
+  }
+  schedule=buildRoundRobinOrder(queue.items,{byTopic,usedPageIds,usedSourceKeys,includeSkippedQuality:retrySkippedQuality,bucketRates})
  }
 
  let preparedPool=null
@@ -4788,6 +4798,7 @@ export async function runPublishWikiBatch({
  const skippedNoImage=[]
  const skippedNoLeadImage=[]
  const skippedQuality=[]
+ let skippedPrecheckCount=0
  let totalGeminiCalls=0
  let sourceRequests=0
  let preparedPoolHits=0
@@ -4996,6 +5007,20 @@ export async function runPublishWikiBatch({
    myReserved.length=0
   }
   try{
+   if(process.env.SAGA_PRECHECK_ENABLED!=='0'&&!item._explicit&&!item._regenerate){
+    const pre=evaluateCandidatePrecheck(item,{minPhotos:effectiveMinPhotos})
+    if(!pre.ok){
+     skippedPrecheckCount++
+     item.status='skipped_precheck'
+     item.precheckReason=pre.reason
+     item.checkedAt=new Date().toISOString()
+     queueDirty=true
+     await withCommitLock(checkpointQueue)
+     recordOutcome('skipped_precheck','precheck',[pre.reason])
+     console.log(`[batch]   -> SKIPPED_PRECHECK [${item.topic}] "${item.title}": ${pre.reason} (0 LLM calls).`)
+     return
+    }
+   }
    console.log(`[batch] (${generatedStories.length+1}/${targetPublished}) Checking [${item.topic}] "${item.title}"...`)
    let source=null
    let trimmed=null
@@ -5890,7 +5915,7 @@ export async function runPublishWikiBatch({
    console.log(`[batch] Summary saved (${isIsolatedPilot?`isolated -> ${writeRoot}`:'production'}): added=${addedToCatalog}, regenerated=${replacedInCatalog} (catalog total: ${catalogTotal}), skipped_no_lead_image=${skippedNoLeadImage.length}, skipped_quality=${skippedQuality.length}.`)
   }
  }else{
-  console.log(`[batch] DRY-RUN complete: validated ${generatedStories.length} article(s), skipped_no_lead_image=${skippedNoLeadImage.length}, skipped_quality=${skippedQuality.length}, errors=${transientErrors.length}. No files modified.`)
+  console.log(`[batch] DRY-RUN complete: validated ${generatedStories.length} article(s), skipped_precheck=${skippedPrecheckCount}, skipped_no_lead_image=${skippedNoLeadImage.length}, skipped_quality=${skippedQuality.length}, errors=${transientErrors.length}. No files modified.`)
  }
 
  let stopReason='completed'
