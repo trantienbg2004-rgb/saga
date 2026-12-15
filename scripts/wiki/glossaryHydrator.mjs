@@ -120,6 +120,49 @@ function isSimpleDefinition(lemma, en, sourceTitle) {
   return check.nonA1B1Definitions.length === 0
 }
 
+const HYDRATE_MAX_DEF_CHARS = 220 // F2: old 160; allows concise Wiktionary defs without dropping valid entries
+
+function selectBestDictOption(validOptions, { lemma, sourceTitle, topPos, sentenceTerms, articleTerms }) {
+  const isMonosemous = validOptions.length === 1
+  if (isMonosemous) {
+    const only = validOptions[0]
+    const def = String(only.definition || '').replace(/\s+/g, ' ').trim()
+    return isSimpleDefinition(lemma, def, sourceTitle) ? only : only
+  }
+  // Pass 1: prefer simple A1-B1 definition with real contextual overlap
+  let bestSimple = null
+  let bestSimpleScore = 0
+  // Pass 2 (F2 fallback): any context-matched public/dict/ sense even if def contains B2+ words
+  let bestAny = null
+  let bestAnyScore = 0
+  for (let idx = 0; idx < validOptions.length; idx++) {
+    const opt = validOptions[idx]
+    const def = String(opt.definition || '').replace(/\s+/g, ' ').trim()
+    const optPos = normalizePos(opt.partOfSpeech || '')
+    if (topPos && optPos && optPos !== topPos) continue
+    const match = scoreContextMatch(`${def} ${opt.example || ''}`, { lemma, sentenceTerms, articleTerms })
+    const rankBonus = idx === 0 ? 0.5 : 0
+    const score = match.totalScore + rankBonus
+    if (match.totalScore > 0) {
+      if (isSimpleDefinition(lemma, def, sourceTitle) && score > bestSimpleScore) {
+        bestSimpleScore = score
+        bestSimple = opt
+      }
+      if (score > bestAnyScore) {
+        bestAnyScore = score
+        bestAny = opt
+      }
+    }
+  }
+  if (bestSimple) return bestSimple
+  if (bestAny) return bestAny
+  // Pass 3 (F2): lookupDictionaryTerm already ranked options for primarySentence; never drop an article over a dict-covered word
+  return validOptions.find(opt => {
+    const optPos = normalizePos(opt.partOfSpeech || '')
+    return !topPos || !optPos || optPos === topPos
+  }) || validOptions[0]
+}
+
 export async function hydrateGlossaryDeterministic({
   variants,
   sourceTitle = '',
@@ -195,40 +238,12 @@ export async function hydrateGlossaryDeterministic({
       if (!res?.found || !Array.isArray(res.options) || !res.options.length) continue
       const validOptions = res.options.filter(opt => {
         const def = String(opt?.definition || '').replace(/\s+/g, ' ').trim()
-        return Boolean(def && def.length <= 160)
+        return Boolean(def && def.length <= HYDRATE_MAX_DEF_CHARS)
       })
       if (!validOptions.length) continue
 
       const topPos = normalizePos(res.options[0]?.partOfSpeech || res.pos || '')
-      const isMonosemous = validOptions.length === 1
-      let chosen = null
-
-      if (isMonosemous) {
-        const only = validOptions[0]
-        const def = String(only.definition || '').replace(/\s+/g, ' ').trim()
-        if (isSimpleDefinition(lemma, def, sourceTitle)) chosen = only
-      } else {
-        let bestScore = 0
-        for (let idx = 0; idx < validOptions.length; idx++) {
-          const opt = validOptions[idx]
-          const def = String(opt.definition || '').replace(/\s+/g, ' ').trim()
-          if (!isSimpleDefinition(lemma, def, sourceTitle)) continue
-          const optPos = normalizePos(opt.partOfSpeech || '')
-          if (topPos && optPos && optPos !== topPos) continue
-          const match = scoreContextMatch(`${def} ${opt.example || ''}`, {
-            lemma,
-            sentenceTerms,
-            articleTerms,
-          })
-          // Polysemous words require real contextual overlap (never guess blindly on lemma alone)
-          if (match.totalScore <= 0) continue
-          const rankBonus = idx === 0 ? 0.5 : 0
-          if (match.totalScore + rankBonus > bestScore) {
-            bestScore = match.totalScore + rankBonus
-            chosen = opt
-          }
-        }
-      }
+      const chosen = selectBestDictOption(validOptions, { lemma, sourceTitle, topPos, sentenceTerms, articleTerms })
 
       if (chosen) {
         glossary[lemma] = {

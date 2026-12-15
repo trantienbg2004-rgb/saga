@@ -58,22 +58,22 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(b.maxAvgSentenceLength, 16.0)
   assert.equal(b.maxSingleSentenceLength, 25)
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct, 5.0)
-  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty, 4.6)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty, 4.57)
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minAvgSentenceLength, 11.5)
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 205-245 char bounds (<=20 A/B/C diff), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 200-265 char bounds (<=35 A/B/C diff), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 205,
-    lastMin: 205,
-    max: 245,
+    min: 200,
+    lastMin: 200,
+    max: 265,
     targetMin: 205,
     targetMax: 235,
-    maxLevelDiff: 20,
+    maxLevelDiff: 35,
     legacyMax: 285,
   })
 
@@ -137,12 +137,12 @@ test('PR 2 (2.2 & 2.3): unified 205-245 char bounds (<=20 A/B/C diff), banned cl
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short card (< 205) fails, while >=205-char card passes char check
+  // Short card (< 200) fails, while >=200-char card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 205-245')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 200-265')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)

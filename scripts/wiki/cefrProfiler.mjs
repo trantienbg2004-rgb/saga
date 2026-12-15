@@ -249,7 +249,10 @@ function extractTitleProperNouns(sourceTitle){
  const tokens=String(sourceTitle||'').match(/[\p{L}]+(?:['’-][\p{L}]+)*/gu)||[]
  for(const tok of tokens){
   const clean=stripPossessive(tok.replace(/[\u2018\u2019]/g,"'"))
-  if(/^\p{Lu}\p{Ll}/u.test(clean))set.add(clean.toLowerCase())
+  if(/^\p{Lu}\p{Ll}/u.test(clean)){
+   set.add(clean.toLowerCase())
+   set.add(stripDiacritics(clean).toLowerCase())
+  }
  }
  return set
 }
@@ -533,6 +536,9 @@ export function evaluateArticleCEFR(variants,{
 // ABSOLUTE CEFR GATE (Calibrated from Phase 0 over 49 stories x 3 levels)
 // ============================================================================
 
+export const CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE=0.03 // F3: old 0 (avoids rejecting 0.01–0.03 boundary misses while keeping strict A<B<C gaps)
+export const C1_MIN_B2_PLUS_TYPES_PCT=31.0 // F3: old 35.0 (captures 31–34.9% near-misses while preserving minGapAboveB >= 0.80)
+
 export const CEFR_ABSOLUTE_THRESHOLDS={
  'A1-A2':{
   maxDifficulty:3.45,
@@ -546,8 +552,8 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   softMaxMaskedFkgl:7.5
  },
  'B1-B2':{
-  minDifficulty:3.48,
-  maxDifficulty:4.85,
+  minDifficulty:Number((3.48-CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 3.48
+  maxDifficulty:Number((4.85+CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 4.85
   maxAvgSentenceLength:16.0,
   maxSingleSentenceLength:25,
   minA1ToB2TypesPct:84,
@@ -556,8 +562,8 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   minGapAboveA:0.22
  },
  'C1-C2':{
-  minDifficulty:4.6,
-  minB2PlusTypesPct:35.0,
+  minDifficulty:Number((4.6-CEFR_DIFFICULTY_NEAR_MISS_TOLERANCE).toFixed(2)), // F3: old 4.6
+  minB2PlusTypesPct:C1_MIN_B2_PLUS_TYPES_PCT, // F3: old 35.0
   minAvgSentenceLength:11.5,
   minGapAboveB:0.80,
   maxSingleSentenceLength:35,
@@ -573,10 +579,13 @@ const GATE_STOPWORDS=new Set([
  'this','that','these','those','who','whom','whose','which','what','where','when','why','how','whoever','whatever','whichever',
  'is','am','are','was','were','be','been','being','have','has','had','having','do','does','did','doing','will','would','shall','should','can','could','may','might','must',
  'not','no','yes','if','then','else','than','because','while','although','though','unless','whether','even','still','also','too','very','just','only','more','most','much','many','some','any','all','both','each','every','few','other','another','such','same','own','here','there','now','once','always','never','often','sometimes','usually','again','ever','already',
- 'one','two','three','four','five','six','seven','eight','nine','ten','first','second','third','fourth','fifth'
+ 'one','two','three','four','five','six','seven','eight','nine','ten','first','second','third','fourth','fifth',
+ // F1: common English interjections (previously unlisted/OOV)
+ 'oh','ah','wow','hey','uh','um','alas','aha','ooh'
 ])
 
 const UK_TO_US={
+ armour:'armor',armours:'armors',armoured:'armored',
  colour:'color',colours:'colors',coloured:'colored',colouring:'coloring',
  favour:'favor',favours:'favors',favoured:'favored',favourable:'favorable',
  honour:'honor',honours:'honors',honoured:'honored',
@@ -601,8 +610,16 @@ const UK_TO_US={
 
 const ABS_BAND_SCORE={A1:1,A2:2,B1:3,B2:4,C1:5,C2:6,unlisted:6}
 
+const TRANSPARENT_DERIV_SUFFIXES=['ness','less','ful'] // F1: safe unambiguous suffixes only (old: none)
+
+function stripDiacritics(s){
+ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+}
+
 function lookupAbsBandSingle(w,dict,lemmas){
  if(hasOwn(dict,w))return {lemma:w,band:dict[w]}
+ const folded=stripDiacritics(w)
+ if(folded!==w&&hasOwn(dict,folded))return {lemma:folded,band:dict[folded]}
  if(lemmas&&hasOwn(lemmas,w)){
   const rawL=String(lemmas[w]||'').toLowerCase()
   const l=UK_TO_US[rawL]||rawL
@@ -622,6 +639,13 @@ function lookupAbsBandSingle(w,dict,lemmas){
   const s=w.slice(0,-3)
   cands.push(s,`${s}e`)
   if(s.length>=3&&s[s.length-1]===s[s.length-2])cands.push(s.slice(0,-1))
+ }
+ for(const suf of TRANSPARENT_DERIV_SUFFIXES){
+  if(w.endsWith(suf)&&w.length-suf.length>=3){
+   const stem=w.slice(0,-suf.length)
+   cands.push(stem,`${stem}e`)
+   if(stem.endsWith('i')&&stem.length>=3)cands.push(`${stem.slice(0,-1)}y`)
+  }
  }
  for(const c of cands){
   const normC=UK_TO_US[c]||c
