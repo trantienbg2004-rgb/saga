@@ -36,6 +36,7 @@ import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagra
 import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
 import {evaluateCandidatePrecheck,loadHistoricalBucketRates,scoreAndOrderTopicBucket} from './wiki/precheckAndScore.mjs'
+import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,extractRequiredGlossaryHints,shouldFailFastAfterRound1} from './wiki/phase3RepairHelpers.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -1821,6 +1822,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
   `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars, 4–8 words): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
   `- GLOSSARY (TIER 1 MANDATORY): Cover 100% of remaining C1+/OOV words in your ${level} text (excluding proper nouns). Write original English definitions ("en_def") using ONLY A1–B1 words + natural Vietnamese "vi_context".`,
+  ...(process.env.SAGA_PHASE3_OPTIMIZATIONS!=='0'&&extractRequiredGlossaryHints(passages,source.sourceTitle).length?[`  Mandatory source C1+/OOV lemmas to define if used: [${extractRequiredGlossaryHints(passages,source.sourceTitle).join(', ')}].`]:[]),
   '',
   'SOURCE PASSAGES (evidence IDs are authoritative)',
   passages
@@ -3958,14 +3960,17 @@ async function repairAndHydrateLoreCardsDraft({
   return preferPagePatch&&!global?identifySingleLevelPatchTargets(level,variant,errors,quality.absGate):{usePatch:false}
  }
 
- // A complete three-level draft gets at most three text repair calls; preserve the
- // existing per-level fallback for the legacy three-step route.
- const textBudget=preferCombinedPatch?Math.min(3,Math.max(0,maxRepairsPerLevel+1)):Math.max(0,maxRepairsPerLevel*LEVELS.length)
+ // A complete three-level draft gets at most two unified text repair calls under Phase 3 (or 3 legacy).
+ const phase3On=process.env.SAGA_PHASE3_OPTIMIZATIONS!=='0'
+ const textBudget=preferCombinedPatch
+  ?(phase3On?Math.min(MAX_UNIFIED_REPAIR_ROUNDS,Math.max(0,maxRepairsPerLevel)):Math.min(3,Math.max(0,maxRepairsPerLevel+1)))
+  :Math.max(0,maxRepairsPerLevel*LEVELS.length)
  let textCalls=0
  const stalled=new Set()
  const attemptsByLevel=Object.fromEntries(LEVELS.map(l=>[l,0]))
  let combinedStalled=false
  while(textCalls<textBudget){
+  if(phase3On&&(4+geminiCalls)>=V2_MAX_AI_CALLS_PER_ARTICLE)break
   const pending=LEVELS.map(level=>({level,errors:collectLevelTextErrors(quality,level)}))
    .filter(row=>row.errors.length&&!stalled.has(row.level)&&attemptsByLevel[row.level]<maxRepairsPerLevel)
   if(!pending.length)break
@@ -3979,7 +3984,8 @@ async function repairAndHydrateLoreCardsDraft({
     errorsByLevel[level]=errors
    }
    const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
-   const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)
+   const guidance=phase3On?buildRepairGuidanceAppendix({errors:textErrors(quality),variants:normalizedDraft.variants,absGate:quality.absGate,passages:formatCompactSourcePassages(evidence,2200),missingGlossary:hydration.remainingMissing}):''
+   const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)+(guidance?'\n'+guidance:'')
    textCalls++;geminiCalls++
    let result
    try{
@@ -3992,6 +3998,7 @@ async function repairAndHydrateLoreCardsDraft({
    if(result?.model)modelsUsed.add(result.model)
    choosePatches(result?.draft?.variants||{},targetsByLevel)
    if(!await retainImprovement(prev))combinedStalled=true
+   if(phase3On&&shouldFailFastAfterRound1({repairRound:textCalls,remainingErrors:textErrors(quality)}))break
    continue
   }
   const {level,errors:lvlErrs}=pending.sort((a,b)=>b.errors.length-a.errors.length)[0]
@@ -4031,7 +4038,7 @@ async function repairAndHydrateLoreCardsDraft({
  // Unlike a normal rewrite, ask for several small alternatives and keep the
  // untouched pages as candidates. It can save an otherwise complete draft
  // and avoids another full generation request.
- if(preferCombinedPatch&&maxRepairsPerLevel>0&&textErrors(quality).length){
+ if(preferCombinedPatch&&maxRepairsPerLevel>0&&textErrors(quality).length&&(!phase3On||(textCalls<MAX_UNIFIED_REPAIR_ROUNDS&&(4+geminiCalls)<V2_MAX_AI_CALLS_PER_ARTICLE))){
   const plan=planResidualPageChoices(normalizedDraft.variants,textErrors(quality),quality.absGate,source.sourceTitle)
   if(plan){
    const prev=snapshot()
@@ -4053,7 +4060,8 @@ async function repairAndHydrateLoreCardsDraft({
   }
  }
 
- for(let gTry=0;gTry<3&&!hydration.ok&&textErrors(quality).length===0;gTry++){
+ const maxGlossaryTries=phase3On?1:3
+ for(let gTry=0;gTry<maxGlossaryTries&&!hydration.ok&&textErrors(quality).length===0&&(!phase3On||(4+geminiCalls)<V2_MAX_AI_CALLS_PER_ARTICLE);gTry++){
   const prevMissingCount=(hydration.remainingMissing?.length||0)+(hydration.remainingNonSimple?.length||0)
   const fillPrompt=buildMicroGlossaryDeltaPrompt({
    sourceTitle:source.sourceTitle,
@@ -4561,7 +4569,7 @@ export async function runPublishWikiBatch({
  callGeminiImpl=callGeminiFlashLite,
  renderGateFn=undefined,
  progressRef=null,
- editorialMode=process.env.SAGA_EDITORIAL_MODE||'auto',
+ editorialMode=process.env.SAGA_SINGLE_PASS_TEST==='1'?'single-pass':(process.env.SAGA_EDITORIAL_MODE||'auto'),
  engineCache=undefined,
  preparedPoolFile=undefined,
  statsFile=undefined,
