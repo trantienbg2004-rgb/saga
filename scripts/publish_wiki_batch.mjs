@@ -34,6 +34,7 @@ import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
+import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -4462,6 +4463,8 @@ export function formatPublishStepSummary(summary){
  if(Array.isArray(summary.errors)&&summary.errors.length){
   lines.push('', `**Candidate Errors (${summary.errors.length}):** `+summary.errors.slice(0,3).map(e=>`${e.title}: ${String(e.error||'').slice(0,120)}`).join(' | '))
  }
+ const telemetryLine=formatTelemetryMarkdown(summary)
+ if(telemetryLine)lines.push(telemetryLine)
  return lines.join('\n')+'\n'
 }
 
@@ -4557,6 +4560,7 @@ export async function runPublishWikiBatch({
  editorialMode=process.env.SAGA_EDITORIAL_MODE||'auto',
  engineCache=undefined,
  preparedPoolFile=undefined,
+ statsFile=undefined,
  maxZeroSuccessStreak=18
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
@@ -4797,6 +4801,7 @@ export async function runPublishWikiBatch({
  const consumedPoolKeys=new Set()
  const reservedImages=new Set()
  const directTokenStats={calls:0,failedCalls:0,inputTokens:0,outputTokens:0,totalTokens:0,byRole:{}}
+ const articleTelemetry=[]
  const reportStories=[]
  const transientErrors=[]
  const qualityErrorHistogram={}
@@ -4836,7 +4841,7 @@ export async function runPublishWikiBatch({
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null}={})=>{
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null}={})=>{
   const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
   if(!isVisionCall&&useMultiProviderRouter&&routerSummary.total>0){
    geminiCalls++
@@ -4850,6 +4855,7 @@ export async function runPublishWikiBatch({
     ...(maxOutputTokens?{maxOutputTokens}:{}),
     timeoutMs:requestTimeoutMs
    })
+   if(typeof onCall==='function')onCall({role,provider:res.provider||'gemini'})
    return {
     draft:res.parsed,
     model:`${res.provider}:${res.model}`,
@@ -4871,6 +4877,7 @@ export async function runPublishWikiBatch({
   }
   geminiCalls++
   directTokenStats.calls++
+  if(typeof onCall==='function')onCall({role:isVisionCall?'vision':role,provider:'gemini'})
   const activeModelChain=Array.isArray(modelChainOverride)&&modelChainOverride.length?modelChainOverride:modelChain
   try{
    const res=await callGeminiWithFailover(prompt,keyStateOverride,{
@@ -4976,6 +4983,14 @@ export async function runPublishWikiBatch({
   const processOneCandidate=async(item)=>{
   const prevQueueStatus=item.status
   const myReserved=[]
+  const tracker=createArticleCallTracker(item)
+  let outcomeRecorded=false
+  const recordOutcome=(outcome,stopStage,reasons=[])=>{
+   if(outcomeRecorded)return
+   outcomeRecorded=true
+   articleTelemetry.push(tracker.finish({outcome,stopStage,reasons}))
+  }
+  const invokeForItem=(prompt,opts={})=>invokeGeminiWithDelay(prompt,{...opts,onCall:tracker.recordCall})
   const releaseReserved=()=>{
    for(const u of myReserved)reservedImages.delete(u)
    myReserved.length=0
@@ -5013,6 +5028,7 @@ export async function runPublishWikiBatch({
    })
 
    if(!item._explicit&&!item._regenerate&&((Number.isSafeInteger(source.pageId)&&usedPageIds.has(source.pageId))||(itemCanonicalKey&&usedSourceKeys.has(itemCanonicalKey)))){
+    recordOutcome('duplicate','dedupe',['already_published'])
     await withCommitLock(async()=>{
      item.status='published'
      if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
@@ -5065,7 +5081,7 @@ export async function runPublishWikiBatch({
      cache:activeCache,
      bufferCache,
      callVision:async(prompt,schema,extraParts)=>{
-      const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
+      const res=await invokeForItem(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
       consecutiveInfraFailures=0
       return res.draft
      }
@@ -5105,7 +5121,7 @@ export async function runPublishWikiBatch({
        cache:activeCache,
        bufferCache,
        callVision:async(prompt,schema,extraParts)=>{
-        const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
+        const res=await invokeForItem(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState,role:'vision'})
         consecutiveInfraFailures=0
         return res.draft
        }
@@ -5147,6 +5163,7 @@ export async function runPublishWikiBatch({
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
+    recordOutcome('skipped_no_lead_image',visionRejected.length?'vision':'media',[skipReason])
     return
    }
    if(!item._explicit){
@@ -5168,6 +5185,7 @@ export async function runPublishWikiBatch({
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
+    recordOutcome('skipped_no_lead_image','media',['no_lead_image'])
     return
    }
 
@@ -5228,7 +5246,7 @@ export async function runPublishWikiBatch({
       evidence:trimmed.evidence,
       verifiedPhotos,
       usedImages:candidateUsedImages,
-      invokeGemini:invokeGeminiWithDelay,
+      invokeGemini:invokeForItem,
       minRetryBudgetMs,
       maxRepairsPerLevel:3,
       minCards:effectiveMinPhotos,
@@ -5246,7 +5264,7 @@ export async function runPublishWikiBatch({
       evidence:trimmed.evidence,
       verifiedPhotos,
       usedImages:candidateUsedImages,
-      invokeGemini:invokeGeminiWithDelay,
+      invokeGemini:invokeForItem,
       minRetryBudgetMs,
       maxRepairsPerLevel:2,
       preflightDraftRoot:(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?writeRoot:null,
@@ -5277,6 +5295,7 @@ export async function runPublishWikiBatch({
      }
      skippedNoLeadImage.push(item.title)
      skippedNoImage.push(item.title)
+     recordOutcome('skipped_no_lead_image','photo_lock',[stepOutcome.photoFailure])
      return
     }
     normalizedDraft=stepOutcome.normalizedDraft
@@ -5469,6 +5488,7 @@ export async function runPublishWikiBatch({
     skippedQuality.push(item.title)
     zeroSuccessStreak++
     if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
+    recordOutcome('skipped_quality','quality_gate',quality.errors)
     return
    }
 
@@ -5492,6 +5512,7 @@ export async function runPublishWikiBatch({
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
+    recordOutcome('skipped_no_lead_image','photo_assign',[assigned.reason])
     return
    }
 
@@ -5667,6 +5688,7 @@ export async function runPublishWikiBatch({
       skippedQuality.push(item.title)
       zeroSuccessStreak++
       if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
+      recordOutcome('skipped_quality','shared_publish_gate',errors)
       return
      }
      verifyCandidateBindingBeforeWrite([story],sharedGate.layoutGate)
@@ -5720,11 +5742,13 @@ export async function runPublishWikiBatch({
     committed=true
    })
    if(committed){
+    recordOutcome('published','completed',[])
     const imgBindingSummary=assigned.photos.map(p=>`P${p.pageIndex+1}:${p.imageId}(sec${p.sectionIndex}:${p.sectionHeading})`).join(', ')
     console.log(`[batch]   -> OK (${item._regenerate?'regenerated':'checkpointed'}): "${story.title}" [model=${usedModel}] (${trimmed.wordCount}w src, ${assigned.photos.length} embedded photo(s) [${imgBindingSummary}], ${story.pages.length} pages, CEFR FKGL ${quality.metrics['A1-A2'].fkgl}/${quality.metrics['B1-B2'].fkgl}/${quality.metrics['C1-C2'].fkgl}, avg ${quality.metrics['A1-A2'].avgSentenceWords}/${quality.metrics['B1-B2'].avgSentenceWords}/${quality.metrics['C1-C2'].avgSentenceWords}w/sent).`)
    }
   }catch(err){
    if(err instanceof PublishingBudgetExceeded||err?.isBudget){
+    recordOutcome('budget_stopped','budget',[err.message])
     console.warn(`[batch] Runtime budget exhausted (${err.message}). Preserving ${generatedStories.length} checkpointed article(s) and stopping gracefully.`)
     budgetStopped=true
     stopDispatch=true
@@ -5732,6 +5756,7 @@ export async function runPublishWikiBatch({
     return
    }
    if(err instanceof GeminiQuotaExhausted){
+    recordOutcome('quota_stopped','quota',[err.message])
     console.warn(`[batch] All Gemini API routes hit confirmed hard quota (${err.message}). Preserving ${generatedStories.length} checkpointed article(s) and stopping gracefully.`)
     quotaStopped=true
     stopDispatch=true
@@ -5739,11 +5764,13 @@ export async function runPublishWikiBatch({
     return
    }
    if(err instanceof WikiApiPause){
+    recordOutcome('wikimedia_throttled','source',[err.message])
     console.warn(`[batch] Wikimedia temporary throttle (${err.message}). Stopping batch cleanly and preserving progress.`)
     wikimediaStopped=true
     stopDispatch=true
     return
    }
+   recordOutcome('error','runtime',[err.message])
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
    zeroSuccessStreak++
@@ -5923,7 +5950,7 @@ export async function runPublishWikiBatch({
   await fs.writeFile(reportPath,JSON.stringify(payload,null,2)+'\n','utf8')
  }
 
- return finalizeAndReport({
+ const summaryPayload={
   dryRun,
   isolatedPilot:isIsolatedPilot,
   outputRoot:writeRoot,
@@ -5971,10 +5998,17 @@ export async function runPublishWikiBatch({
   apiErrorCounts:{...keyState.apiErrors},
   providerStats:routerStats,
   qualityErrorHistogram,
+  articleTelemetry,
   elapsedSeconds:elapsedSeconds(),
   errors:transientErrors,
   stories:generatedStories
- })
+ }
+ const shouldWriteStats=process.env.SAGA_PIPELINE_STATS!=='0'&&(Boolean(statsFile)||(!dryRun&&!isIsolatedPilot))
+ if(shouldWriteStats){
+  const resolvedStatsFile=statsFile||process.env.SAGA_PIPELINE_STATS_FILE||path.join(writeRoot,'data','pipeline_stats.json')
+  await appendPipelineStats(resolvedStatsFile,{runSummary:summaryPayload,articleRecords:articleTelemetry}).catch(()=>{})
+ }
+ return finalizeAndReport(summaryPayload)
 }
 
 export function parseArgs(argv){
