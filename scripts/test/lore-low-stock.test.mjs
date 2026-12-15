@@ -25,7 +25,7 @@ test('Low-watermark crossing makes one immediate manifest probe, then 60s pollin
 test('old news and pilot workflows are absent while Auto Wiki Publish stays server-side without exposing secrets in client code',async()=>{
  await assert.rejects(fs.access(new URL('../../.github/workflows/saga-discover-publish.yml',import.meta.url)))
  await assert.rejects(fs.access(new URL('../../.github/workflows/saga-wiki-pilot.yml',import.meta.url)))
- const wiki=await fs.readFile(new URL('../../.github/workflows/auto-wiki-publish.yml',import.meta.url),'utf8')
+ const wiki=await fs.readFile(new URL('../../.github/workflows/saga-auto-publish.yml',import.meta.url),'utf8')
  const app=await fs.readFile(new URL('../../src/App.jsx',import.meta.url),'utf8')
  assert.match(wiki,/GEMINI_API_KEY/)
  assert.match(wiki,/SAGA_IMAGE_TEST_API_KEY/)

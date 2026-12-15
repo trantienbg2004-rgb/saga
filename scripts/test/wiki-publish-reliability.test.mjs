@@ -596,12 +596,12 @@ test('dry-run validates without mutating catalog or queue and emits has_valid_ch
  }
 })
 
-test('auto-wiki-publish.yml enforces timeout, concurrency, push gating, and final_status failure handling',async()=>{
- const workflowPath=path.join(REPO_ROOT,'.github','workflows','auto-wiki-publish.yml')
+test('saga-auto-publish.yml enforces timeout, concurrency, push gating, and final_status failure handling',async()=>{
+ const workflowPath=path.join(REPO_ROOT,'.github','workflows','saga-auto-publish.yml')
  const yml=await fs.readFile(workflowPath,'utf8')
 
  // Structural workflow invariants
- assert.match(yml,/cron:\s*['"]17 \*\/3 \* \* \*['"]/)
+ assert.match(yml,/cron:\s*['"]55 \*\/3 \* \* \*['"]/)
  assert.match(yml,/node scripts\/lore-verify\.mjs/)
  assert.match(yml,/npm run build/)
  assert.match(yml,/git pull --rebase --autostash origin main/)

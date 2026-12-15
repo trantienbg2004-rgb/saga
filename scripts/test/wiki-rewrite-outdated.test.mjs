@@ -637,8 +637,8 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  assert.equal(assigned.ok,true)
  assert.ok(assigned.photos.length<=MAX_ARTICLE_PHOTOS,`Expected at most ${MAX_ARTICLE_PHOTOS} photos, got ${assigned.photos.length}`)
 
- // Verify auto-wiki-publish.yml focuses 100% on new articles (06 UTC regenerate slot removed)
- const autoYml=await fs.readFile(path.join(REPO_ROOT,'.github','workflows','auto-wiki-publish.yml'),'utf8')
+ // Verify saga-auto-publish.yml focuses 100% on new articles (06 UTC regenerate slot removed)
+ const autoYml=await fs.readFile(path.join(REPO_ROOT,'.github','workflows','saga-auto-publish.yml'),'utf8')
  assert.doesNotMatch(autoYml,/--regenerate-existing/)
  assert.match(autoYml,/node scripts\/publish_wiki_batch\.mjs/)
 })

@@ -120,7 +120,7 @@ test('NYT-inspired Playfair Display, Source Serif 4, and Libre Franklin fonts ar
 })
 
 test('GitHub Actions workflow runs directly on main without old staging branch dependency and accepts configured API key secrets',async()=>{
- const yml=await fs.readFile(path.join(base,'.github','workflows','auto-wiki-publish.yml'),'utf8')
+ const yml=await fs.readFile(path.join(base,'.github','workflows','saga-auto-publish.yml'),'utf8')
  assert.doesNotMatch(yml,/feat\/saga-wikipedia-first-20261020/)
  assert.match(yml,/ref:\s*main/)
  assert.match(yml,/GEMINI_API_KEY:\s*\$\{\{\s*secrets\.GEMINI_API_KEY\s*\}\}/)

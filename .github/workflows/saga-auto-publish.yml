@@ -2,12 +2,12 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run every 3 hours at minute 17 (avoids top-of-hour queue congestion).
+    # Run every 3 hours at minute 55 (avoids top-of-hour queue congestion).
     # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
     # - Phase 1 (BOOTSTRAP, total < 200): 25 articles/run, maxCandidates 50
     # - Phase 2 (GROWTH, 200 <= total < 1000): 15 articles/run, maxCandidates 35
     # - Phase 3 (MAINTENANCE, total >= 1000): 3 articles/run, maxCandidates 10
-    - cron: '17 */3 * * *'
+    - cron: '55 */3 * * *'
   workflow_dispatch:
     inputs:
       count:
