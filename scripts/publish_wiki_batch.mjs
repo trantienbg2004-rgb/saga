@@ -34,6 +34,7 @@ import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
+import {loadProviderState,saveProviderState} from './lib/providerState.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
 import {evaluateCandidatePrecheck,loadHistoricalBucketRates,scoreAndOrderTopicBucket} from './wiki/precheckAndScore.mjs'
 import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,extractRequiredGlossaryHints,shouldFailFastAfterRound1} from './wiki/phase3RepairHelpers.mjs'
@@ -4573,6 +4574,7 @@ export async function runPublishWikiBatch({
  engineCache=undefined,
  preparedPoolFile=undefined,
  statsFile=undefined,
+ providerStateFile=undefined,
  maxZeroSuccessStreak=18
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
@@ -4653,6 +4655,10 @@ export async function runPublishWikiBatch({
  const targetPublished=schedulePlan.maxArticles
  const resolvedKeys=resolveGeminiApiKeys({apiKey,apiKeys})
  const useMultiProviderRouter=!dryRun&&callGeminiImpl===callGeminiFlashLite&&!Array.isArray(apiKeys)
+ const resolvedStateFile=providerStateFile||process.env.SAGA_PROVIDER_STATE_FILE||path.join(writeRoot,'data','provider_state.json')
+ const useBreaker=process.env.SAGA_ROUTER_CIRCUIT_BREAKER!=='0'
+ const providerState=(useBreaker&&!dryRun)?await loadProviderState(resolvedStateFile,nowFn()):{locks:{}}
+ const persistentLocks={...(providerState.locks||{})}
  const llmRouter=createLLMRouter({
   env:useMultiProviderRouter?process.env:{},
   geminiApiKey:apiKey,
@@ -4663,11 +4669,28 @@ export async function runPublishWikiBatch({
   nowFn,
   waitImpl,
   fallbackDelayMs:delayMs,
-  requestTimeoutMs
+  requestTimeoutMs,
+  initialLocks:persistentLocks,
+  onPersistentLock:(lockKey,entry)=>{
+   persistentLocks[lockKey]=entry
+   if(!dryRun&&useBreaker)saveProviderState(resolvedStateFile,persistentLocks,nowFn()).catch(()=>{})
+  }
  })
  const routerSummary=llmRouter.getProviderSummary()
  if(!dryRun&&!resolvedKeys.length&&!routerSummary.total){
   throw Error('No LLM API key configured. Add GEMINI_API_KEY or GROQ_API_KEY to GitHub Secrets or environment variables.')
+ }
+ if(!dryRun&&useBreaker&&useMultiProviderRouter&&routerSummary.total>0&&!llmRouter.hasUsableRoute()){
+  console.warn('[batch] All provider routes are currently locked in data/provider_state.json; stopping immediately (stop_reason=quota_locked).')
+  return finalizeAndReport({
+   dryRun,isolatedPilot:isIsolatedPilot,outputRoot:writeRoot,regenerateExisting:effectiveRegenerateExisting,
+   rewriteOutdated:Boolean(rewriteOutdated),includeOldV3:Boolean(includeOldV3),skippedBySchedule:false,
+   phase:schedulePlan.phase,schedulePlan,stopReason:'quota_locked',hasValidChanges:false,
+   infrastructureFailed:false,budgetStopped:false,quotaStopped:true,generatedCount:0,addedToCatalog:0,
+   regeneratedCount:0,rewrittenCount:0,failedCount:0,catalogTotal,scannedCount:0,
+   skippedNoImageCount:0,skippedNoLeadImageCount:0,skippedQualityCount:0,
+   exhaustedKeys:[],apiErrorCounts:{},qualityErrorHistogram:{},elapsedSeconds:elapsedSeconds(),errors:[],stories:[]
+  })
  }
 
  const keyState=ensureKeyState({keys:resolvedKeys,activeIndex:0,exhaustedKeys:new Set()})

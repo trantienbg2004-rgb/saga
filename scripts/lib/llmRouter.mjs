@@ -9,6 +9,12 @@
  * - Zero API key leakage in errors or stats
  */
 
+import {
+  computeNextPacificMidnightMs,
+  computeNextUtcMidnightMs,
+  parseResetDurationMs,
+} from './providerState.mjs'
+
 export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 
 export const DEFAULT_GROQ_MODELS = Object.freeze([
@@ -44,9 +50,13 @@ export function assertFreeTierGuard({ env = process.env, models = [], requireCon
 }
 
 export const PROVIDER_PACING_MS = Object.freeze({
-  groq: 2000,
-  gemini: 2000,
+  groq: 6000, // Phase 4e: 10 RPM org limit from 0c (old: 2000)
+  gemini: 4000, // Phase 4e: 15 RPM project limit from 0c (old: 2000)
 })
+
+export const CIRCUIT_5XX_THRESHOLD = 3 // Phase 4a: N=3 consecutive 5xx trips route circuit
+export const MAX_PROVIDER_CIRCUIT_OPENS = 5 // Phase 4a: K=5 opens drops provider for remainder of run
+const CIRCUIT_JITTER_MAX_MS = 15_000
 
 const MAX_WAIT_WHEN_ALL_COOLING_MS = 15_000
 const TEMP_429_COOLDOWN_MS = 60_000
@@ -542,6 +552,10 @@ export function createLLMRouter({
   waitImpl = sleep,
   fallbackDelayMs = 2000,
   requestTimeoutMs = DEFAULT_TIMEOUT_MS,
+  initialLocks = {},
+  onPersistentLock = null,
+  geminiSameProject = true,
+  circuitBreakerEnabled = env?.SAGA_ROUTER_CIRCUIT_BREAKER !== '0',
 } = {}) {
   const keysByProvider = resolveProviderKeys(env, { geminiApiKey, geminiApiKeys })
   const allKeyObjects = [
@@ -566,10 +580,24 @@ export function createLLMRouter({
   const permanentlyDeadModels = new Set() // `${provider}::${model}`
   const routeCooldownUntil = new Map() // `${provider}::${model}::${keyLabel}` -> ts
   const model503Streaks = new Map() // `${provider}::${model}` -> consecutive 503 count
+  const route5xxStreaks = new Map() // `${provider}::${model}::${keyLabel}` -> consecutive 5xx count
+  const providerCircuitOpens = new Map() // provider -> open count
+  const trippedProviders = new Set() // provider dropped for run
   const jsonObjectPreferredModels = new Set() // `${provider}:${model}`
   const groqTokenLedger = new Map() // `${keyLabel}::${model}` -> Array<{ ts, tokens }>
   const keyCursorByProvider = { groq: 0, gemini: 0 }
   let providerCursor = 0
+
+  if (circuitBreakerEnabled && initialLocks && typeof initialLocks === 'object') {
+    const tNow = nowFn()
+    for (const [lockKey, entry] of Object.entries(initialLocks)) {
+      if (!entry || Number(entry.lockedUntil) <= tNow) continue
+      const parts = lockKey.split('::')
+      if (parts.length >= 3) unavailableRoutes.add(lockKey)
+      else if (parts.length === 2) permanentlyDeadModels.add(lockKey)
+      else trippedProviders.add(lockKey)
+    }
+  }
 
   const makeStat = () => ({
     calls: 0,
@@ -641,8 +669,9 @@ export function createLLMRouter({
     const nowMs = nowFn()
     // The Groq routes have a deliberately small output cap; a complete three-level
     // draft or multi-level patch should never be sent to them only to truncate.
-    let providerOrder = ['single_pass', 'multi_level_patch'].includes(role)
-      ? activeProviders.filter(p => p === 'gemini') : [...activeProviders]
+    let providerOrder = (['single_pass', 'multi_level_patch'].includes(role)
+      ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
+      .filter(p => !trippedProviders.has(p))
     if (!providerOrder.length) return []
 
     const isHeavyPrompt = estInputTokens > HEAVY_PROMPT_TOKEN_THRESHOLD || role === 'repair' || role === 'cefr_review'
@@ -711,6 +740,7 @@ export function createLLMRouter({
   function getShortestTemporaryWaitMs(estInputTokens = 0, nowMs = nowFn()) {
     let minWait = Infinity
     for (const provider of activeProviders) {
+      if (trippedProviders.has(provider)) continue
       for (const model of modelsByProvider[provider]) {
         if (permanentlyDeadModels.has(modelId(provider, model))) continue
         for (const kObj of keysByProvider[provider]) {
@@ -815,8 +845,10 @@ export function createLLMRouter({
       const tempCooldownKeysInCall = new Set()
 
       for (const route of routes) {
+        if (trippedProviders.has(route.provider)) continue
         if (permanentlyDeadKeys.has(keyId(route.provider, route.keyObj.label))) continue
         if (permanentlyDeadModels.has(modelId(route.provider, route.model))) continue
+        if (unavailableRoutes.has(routeId(route.provider, route.model, route.keyObj.label))) continue
         if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) continue
         const liveCdUntil = routeCooldownUntil.get(routeId(route.provider, route.model, route.keyObj.label)) || 0
         if (liveCdUntil > nowFn() && (liveCdUntil - nowFn()) > MAX_WAIT_WHEN_ALL_COOLING_MS) continue
@@ -884,6 +916,7 @@ export function createLLMRouter({
             rStat.outputTokens += outTok
             rStat.totalTokens += totTok
             model503Streaks.delete(modelId(route.provider, route.model))
+            route5xxStreaks.delete(routeId(route.provider, route.model, route.keyObj.label))
             if (route.provider === 'groq') {
               const usedTokens = totTok || estTotalForGroq
               recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
@@ -922,6 +955,13 @@ export function createLLMRouter({
 
             if (err.kind === 'rate_limit') {
               stats[route.provider].rateLimit429++
+              if (circuitBreakerEnabled && route.provider === 'groq' && /tokens per day|\bTPD\b/i.test(safeMsg)) {
+                unavailableRoutes.add(rId)
+                const dur = parseResetDurationMs(safeMsg, err.retryAfterMs)
+                const lockedUntil = dur ? (nowFn() + dur) : computeNextUtcMidnightMs(nowFn())
+                onPersistentLock?.(rId, { lockedUntil, reason: 'groq_tpd_exhausted' })
+                break
+              }
               const cd = Math.min(
                 MAX_429_COOLDOWN_MS,
                 Math.max(
@@ -941,6 +981,15 @@ export function createLLMRouter({
             if (err.kind === 'quota_exhausted') {
               stats[route.provider].rateLimit429++
               unavailableRoutes.add(rId)
+              if (circuitBreakerEnabled && route.provider === 'gemini' && geminiSameProject) {
+                permanentlyDeadModels.add(modelId('gemini', route.model))
+                const lockedUntil = computeNextPacificMidnightMs(nowFn())
+                onPersistentLock?.(`gemini::${route.model}`, { lockedUntil, reason: 'gemini_project_quota_exhausted' })
+              } else if (circuitBreakerEnabled && route.provider === 'groq') {
+                const dur = parseResetDurationMs(safeMsg, err.retryAfterMs)
+                const lockedUntil = dur ? (nowFn() + dur) : computeNextUtcMidnightMs(nowFn())
+                onPersistentLock?.(rId, { lockedUntil, reason: 'groq_tpd_exhausted' })
+              }
               break
             }
             if (err.kind === 'auth') {
@@ -956,17 +1005,25 @@ export function createLLMRouter({
               const mKey = modelId(route.provider, route.model)
               const streak = (model503Streaks.get(mKey) || 0) + 1
               model503Streaks.set(mKey, streak)
-              const groqAlive = keysByProvider.groq.some(k =>
+              const rStreak = (route5xxStreaks.get(rId) || 0) + 1
+              route5xxStreaks.set(rId, rStreak)
+              const groqAlive = !trippedProviders.has('groq') && keysByProvider.groq.some(k =>
                 !permanentlyDeadKeys.has(keyId('groq', k.label))
                 && modelsByProvider.groq.some(m =>
                   !permanentlyDeadModels.has(modelId('groq', m))
                   && !unavailableRoutes.has(routeId('groq', m, k.label))
                 )
               )
-              const cd = (route.provider === 'gemini' && !groqAlive)
+              const baseCd = (route.provider === 'gemini' && !groqAlive)
                 ? 45_000
                 : ((route.provider === 'gemini' && streak > 2) ? GEMINI_503_STREAK_COOLDOWN_MS : UNAVAILABLE_503_COOLDOWN_MS)
-              const until = nowFn() + cd
+              const jitter = circuitBreakerEnabled ? Math.floor(Math.random() * CIRCUIT_JITTER_MAX_MS) : 0
+              const until = nowFn() + baseCd + jitter
+              if (circuitBreakerEnabled && rStreak >= CIRCUIT_5XX_THRESHOLD) {
+                const opens = (providerCircuitOpens.get(route.provider) || 0) + 1
+                providerCircuitOpens.set(route.provider, opens)
+                if (opens > MAX_PROVIDER_CIRCUIT_OPENS) trippedProviders.add(route.provider)
+              }
               if (route.provider === 'gemini' && streak > 2 && groqAlive) {
                 for (const kObj of keysByProvider.gemini) {
                   routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
