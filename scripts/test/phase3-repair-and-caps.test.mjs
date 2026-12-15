@@ -12,7 +12,7 @@ import {
 
 test('Phase 3: constants and fail-fast thresholds match 0e calibration', () => {
   assert.equal(V2_MAX_AI_CALLS_PER_ARTICLE, 12)
-  assert.equal(MAX_UNIFIED_REPAIR_ROUNDS, 2)
+  assert.equal(MAX_UNIFIED_REPAIR_ROUNDS, 3)
   assert.equal(FAIL_FAST_MAX_ERRORS_AFTER_ROUND1, 5)
   assert.equal(shouldFailFastAfterRound1({ repairRound: 0, remainingErrors: ['a', 'b', 'c', 'd', 'e', 'f'] }), false)
   assert.equal(shouldFailFastAfterRound1({ repairRound: 1, remainingErrors: ['a', 'b', 'c', 'd', 'e'] }), false)

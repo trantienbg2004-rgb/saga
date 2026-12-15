@@ -5,7 +5,7 @@ import {
 } from './cefrProfiler.mjs'
 
 export const V2_MAX_AI_CALLS_PER_ARTICLE = 12 // Phase 3d: 49/53 published <= 10-12 calls; caps Vision+Text+Repair+Glossary
-export const MAX_UNIFIED_REPAIR_ROUNDS = 2 // Phase 3b: old 3 + 1 residual; max 2 unified patch rounds
+export const MAX_UNIFIED_REPAIR_ROUNDS = 3 // Phase 6 tuning (old: 2): allow 3rd patch for 1-3 near-miss errors within 12-call cap
 export const FAIL_FAST_MAX_ERRORS_AFTER_ROUND1 = 5 // Phase 3d: >5 unresolved errors after round 1 rarely converges
 
 const FALLBACK_B2_C1_UPGRADES = [
