@@ -1,7 +1,7 @@
 const REPO = 'trantienbg2004-rgb/saga'
 const WORKFLOW_FILE = 'saga-auto-publish.yml'
 const HEALTHCHECK_CRON = '30 1 * * *'
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
+const WATCHDOG_WINDOW_MS = 8 * 60 * 60 * 1000 // Phase 5a: 8h window (old: 24h)
 
 function githubHeaders(token) {
   return {
@@ -37,7 +37,7 @@ async function runHealthcheck(env, cron) {
     throw new Error(msg)
   }
   const data = await res.json()
-  const cutoffMs = Date.now() - ONE_DAY_MS
+  const cutoffMs = Date.now() - WATCHDOG_WINDOW_MS
   const recent = (data.workflow_runs || []).filter(r => Date.parse(r.created_at) >= cutoffMs)
   const successes = recent.filter(r => r.conclusion === 'success').length
   const failures = recent.filter(r => r.conclusion === 'failure').length
@@ -45,17 +45,17 @@ async function runHealthcheck(env, cron) {
   console.log(JSON.stringify({
     event: 'daily_healthcheck',
     cron,
-    runsLast24h: recent.length,
-    successesLast24h: successes,
-    failuresLast24h: failures,
+    runsLast8h: recent.length,
+    successesLast8h: successes,
+    failuresLast8h: failures,
     latestConclusion: recent[0]?.conclusion || null,
   }))
 
   if (recent.length === 0 || successes === 0) {
     await notifyAlert(
       env,
-      `SAGA Auto Wiki Publish alert: ${recent.length} runs and ${successes} successes in last 24h.`,
-      { cron, runsLast24h: recent.length, successesLast24h: successes, failuresLast24h: failures }
+      `SAGA Auto Wiki Publish alert: ${recent.length} runs and ${successes} successes in last 8h.`,
+      { cron, runsLast8h: recent.length, successesLast8h: successes, failuresLast8h: failures }
     )
   }
 }
