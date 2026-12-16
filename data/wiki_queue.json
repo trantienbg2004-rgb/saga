@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T10:04:25.598Z",
+  "updatedAt": "2026-12-16T12:17:26.755Z",
   "total": 1785,
   "counts": {
-    "pending": 1289,
+    "pending": 1272,
     "published": 62,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 198,
-    "skipped_quality": 236
+    "skipped_no_lead_image": 204,
+    "skipped_quality": 247
   },
   "byTopic": {
     "Politics": {
-      "pending": 126,
+      "pending": 124,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 23,
-      "skipped_quality": 24,
+      "skipped_no_lead_image": 24,
+      "skipped_quality": 25,
       "total": 178
     },
     "Economy": {
-      "pending": 125,
+      "pending": 123,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 27,
+      "skipped_quality": 29,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 124,
+      "pending": 123,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 20,
-      "skipped_quality": 27,
+      "skipped_quality": 28,
       "total": 180
     },
     "Society": {
-      "pending": 133,
-      "published": 8,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 20,
-      "skipped_quality": 17,
-      "total": 178
-    },
-    "Culture": {
-      "pending": 127,
+      "pending": 130,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
+      "skipped_quality": 19,
+      "total": 178
+    },
+    "Culture": {
+      "pending": 126,
+      "published": 8,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 22,
       "skipped_quality": 22,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 126,
+      "pending": 123,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 27,
-      "skipped_quality": 18,
+      "skipped_no_lead_image": 29,
+      "skipped_quality": 19,
       "total": 176
     },
     "Environment": {
-      "pending": 132,
+      "pending": 131,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
-      "skipped_quality": 28,
+      "skipped_quality": 29,
       "total": 180
     },
     "Health": {
-      "pending": 126,
+      "pending": 125,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 35,
+      "skipped_no_lead_image": 36,
       "skipped_quality": 14,
       "total": 180
     },
     "History & Geography": {
-      "pending": 141,
+      "pending": 139,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 27,
+      "skipped_quality": 29,
       "total": 181
     },
     "Sports": {
-      "pending": 129,
+      "pending": 128,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 32,
+      "skipped_quality": 33,
       "total": 174
     }
   },
@@ -3098,7 +3098,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Crime",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 53626,
       "embeddedPhotoEstimate": 2,
@@ -3108,7 +3108,13 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 2,
       "precheckReason": "insufficient_usable_images(2<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-16T12:11:46.353Z",
+      "qualityErrors": [
+        "B1-B2 page 5: body is 266 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 b2PlusTypesPct 27.6% < min 31%",
+        "C1-C2: selected core facts lack page citations: F2 (required evidence P4); F4 (required evidence P6). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts"
+      ]
     },
     {
       "title": "Judge",
@@ -4563,7 +4569,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Empire",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 21061,
       "embeddedPhotoEstimate": 3,
@@ -4573,7 +4579,7 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 1,
       "precheckReason": "insufficient_usable_images(1<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-16T12:11:43.499Z"
     },
     {
       "title": "Court",
@@ -6349,7 +6355,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Unemployment",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 148613,
       "embeddedPhotoEstimate": 18,
@@ -6359,7 +6365,10 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:14:20.486Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 25.8% < min 31%"
+      ]
     },
     {
       "title": "Debit card",
@@ -7331,7 +7340,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rolling_(metalworking)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 47276,
       "embeddedPhotoEstimate": 18,
@@ -7341,7 +7350,11 @@
       "precheckedAt": "2026-12-15T15:59:38.868Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:39.013Z"
+      "checkedAt": "2026-12-16T12:16:50.486Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 30.1% < min 31%",
+        "A1-A2 page 3: dictionary preflight rejects [did]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Mass production",
@@ -9398,7 +9411,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Catapult",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 36064,
       "embeddedPhotoEstimate": 10,
@@ -9408,7 +9421,14 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:15:24.582Z",
+      "qualityErrors": [
+        "A1-A2 page 5: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2: headline too long (50 chars; must be <= 44 chars so it never truncates on mobile: \"Harnessing Kinetic Energy in Ancient Siege Warfare\")",
+        "Cross-level length parity gap on page 1: 40 chars (209/245/249); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 39 chars (200/239/239); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 39 chars (201/238/240); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ]
     },
     {
       "title": "Weapon",
@@ -9768,7 +9788,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Mind",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 184006,
@@ -9777,7 +9797,12 @@
       "srcChars": 184006,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 1
+      "usableImgCount": 1,
+      "qualityErrors": [
+        "C1-C2 Difficulty 4.52 < min 4.57",
+        "C1-C2 b2PlusTypesPct 21.3% < min 31%"
+      ],
+      "checkedAt": "2026-12-16T12:14:49.958Z"
     },
     {
       "title": "Communication",
@@ -10521,7 +10546,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Conspiracy_theory",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 163044,
       "embeddedPhotoEstimate": 5,
@@ -10531,7 +10556,7 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 4,
       "precheckReason": "insufficient_usable_images(4<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-16T12:11:12.097Z"
     },
     {
       "title": "Harvard University",
@@ -11091,7 +11116,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Fear",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 113329,
       "embeddedPhotoEstimate": 3,
@@ -11099,7 +11124,12 @@
       "srcChars": 113339,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 3
+      "usableImgCount": 3,
+      "qualityErrors": [
+        "B1-B2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P5); F6 (required evidence P12, P14). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-16T12:13:01.731Z"
     },
     {
       "title": "Indian Institutes of Technology",
@@ -14161,7 +14191,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Armenian_language",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 129061,
       "embeddedPhotoEstimate": 14,
@@ -14171,7 +14201,7 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:13:05.852Z"
     },
     {
       "title": "Macbeth",
@@ -16086,7 +16116,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Americium",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 80956,
       "embeddedPhotoEstimate": 10,
@@ -16096,7 +16126,10 @@
       "precheckedAt": "2026-12-15T18:57:21.503Z",
       "usableImgCount": 3,
       "precheckReason": "insufficient_usable_images(3<5)",
-      "checkedAt": "2026-12-15T18:57:28.553Z"
+      "checkedAt": "2026-12-16T12:12:58.783Z",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.22%>=2.2%"
+      ]
     },
     {
       "title": "Vanadium",
@@ -16134,7 +16167,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bromine",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 74874,
       "embeddedPhotoEstimate": 7,
@@ -16144,7 +16177,7 @@
       "precheckedAt": "2026-12-15T21:56:44.080Z",
       "usableImgCount": 3,
       "precheckReason": "insufficient_usable_images(3<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T12:12:45.988Z"
     },
     {
       "title": "Samarium",
@@ -16439,7 +16472,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Calcium",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 48414,
       "embeddedPhotoEstimate": 5,
@@ -16449,7 +16482,7 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 3,
       "precheckReason": "insufficient_usable_images(3<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-16T12:15:41.276Z"
     },
     {
       "title": "Lanthanum",
@@ -17645,7 +17678,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Zebra",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 78569,
       "embeddedPhotoEstimate": 30,
@@ -17655,7 +17688,12 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:17:00.317Z",
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F5 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"equiferus\"",
+        "A1-A2 page 5: dictionary preflight rejects [disappearing]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Grasshopper",
@@ -20145,7 +20183,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chemotherapy",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 177938,
       "embeddedPhotoEstimate": 17,
@@ -20155,7 +20193,7 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:15:09.112Z"
     },
     {
       "title": "Childbirth",
@@ -22932,7 +22970,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cold_War",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 296750,
       "embeddedPhotoEstimate": 55,
@@ -22942,7 +22980,10 @@
       "precheckedAt": "2026-12-15T15:59:38.868Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:39.013Z"
+      "checkedAt": "2026-12-16T12:14:08.652Z",
+      "qualityErrors": [
+        "C1-C2 page 1: dictionary preflight rejects [kennan]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "American Revolutionary War",
@@ -23111,7 +23152,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/American_Civil_War",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 250990,
       "embeddedPhotoEstimate": 43,
@@ -23121,7 +23162,10 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T12:17:26.755Z",
+      "qualityErrors": [
+        "C1-C2: selected core facts lack page citations: F2 (required evidence P5); F7 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "History of Germany",
@@ -25380,7 +25424,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Karate",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120215,
       "embeddedPhotoEstimate": 17,
@@ -25390,7 +25434,10 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T12:15:45.764Z",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ]
     },
     {
       "title": "Softball",
