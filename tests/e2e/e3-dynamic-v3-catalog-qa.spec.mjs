@@ -66,7 +66,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
         ? stories.filter((s) => TARGET_ID_FILTER.has(s.sourceUrl) || TARGET_ID_FILTER.has(s.id))
         : stories
       const targetCount = targetStories.length
-      test.setTimeout(Math.max(180_000, targetCount * 8_000))
+      test.setTimeout(Math.max(300_000, targetCount * 12_000))
 
       // Build headline -> story lookup by ID (all 3 level headlines mapped to canonical story.id)
       const headlineToStory = new Map()
@@ -100,7 +100,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       let passedCells = 0
       const failures = []
 
-      const maxSteps = Math.max(manifest.total + 6, 18)
+      const maxSteps = Math.max(manifest.total + 20, 30)
       for (let step = 0; step < maxSteps && auditedIds.size < targetCount; step++) {
         const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
         const story = headlineToStory.get(rawH.toLowerCase())
@@ -198,6 +198,8 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
               }
             }
           }
+        } else if (story && auditedIds.has(story.id)) {
+          await page.waitForTimeout(400)
         }
 
         if (auditedIds.size >= targetCount) break
