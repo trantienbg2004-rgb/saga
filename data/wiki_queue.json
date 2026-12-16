@@ -1,105 +1,94 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T01:11:25.982Z",
+  "updatedAt": "2026-12-16T02:37:02.410Z",
   "total": 1785,
   "counts": {
-    "pending": 1026,
-    "published": 59,
+    "pending": 1298,
+    "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 197,
-    "skipped_quality": 231,
-    "skipped_precheck": 272
+    "skipped_no_lead_image": 198,
+    "skipped_quality": 229
   },
   "byTopic": {
     "Politics": {
-      "pending": 101,
+      "pending": 127,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 23,
       "skipped_quality": 23,
-      "total": 178,
-      "skipped_precheck": 26
+      "total": 178
     },
     "Economy": {
-      "pending": 98,
-      "published": 5,
+      "pending": 126,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
       "skipped_quality": 27,
-      "total": 180,
-      "skipped_precheck": 29
+      "total": 180
     },
     "Conflict & Security": {
-      "pending": 96,
+      "pending": 124,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 20,
       "skipped_quality": 27,
-      "total": 180,
-      "skipped_precheck": 28
+      "total": 180
     },
     "Society": {
-      "pending": 108,
+      "pending": 133,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 20,
       "skipped_quality": 17,
-      "total": 178,
-      "skipped_precheck": 25
+      "total": 178
     },
     "Culture": {
-      "pending": 99,
+      "pending": 128,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 22,
-      "total": 178,
-      "skipped_precheck": 28
+      "skipped_quality": 21,
+      "total": 178
     },
     "Science & Technology": {
-      "pending": 107,
+      "pending": 127,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 26,
+      "skipped_no_lead_image": 27,
       "skipped_quality": 17,
-      "total": 176,
-      "skipped_precheck": 21
+      "total": 176
     },
     "Environment": {
-      "pending": 104,
+      "pending": 132,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
       "skipped_quality": 28,
-      "total": 180,
-      "skipped_precheck": 28
+      "total": 180
     },
     "Health": {
-      "pending": 94,
+      "pending": 126,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 35,
       "skipped_quality": 14,
-      "total": 180,
-      "skipped_precheck": 32
+      "total": 180
     },
     "History & Geography": {
-      "pending": 123,
+      "pending": 144,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
       "skipped_quality": 25,
-      "total": 181,
-      "skipped_precheck": 21
+      "total": 181
     },
     "Sports": {
-      "pending": 96,
+      "pending": 131,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 31,
-      "total": 174,
-      "skipped_precheck": 34
+      "skipped_quality": 30,
+      "total": 174
     }
   },
   "items": [
@@ -1296,7 +1285,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Inc.",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 276475,
@@ -2158,7 +2147,11 @@
       "requeuedReason": "cefr_upgrade",
       "pageLength": 31893,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 31893,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Multi-sport event",
@@ -2272,7 +2265,11 @@
       "requeuedReason": "cefr_upgrade",
       "pageLength": 104281,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 104281,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "History of penicillin",
@@ -2376,7 +2373,11 @@
       "requeuedReason": "cefr_upgrade",
       "pageLength": 51997,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 51997,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Conservation and restoration of immovable cultural property",
@@ -2546,7 +2547,11 @@
       "requeuedReason": "cefr_upgrade",
       "pageLength": 61388,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 61388,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Critique of work",
@@ -3039,7 +3044,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 70087,
       "embeddedPhotoEstimate": 1,
-      "readinessScore": 32
+      "readinessScore": 32,
+      "srcChars": 70087,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Assassination",
@@ -4024,7 +4033,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 69015,
       "embeddedPhotoEstimate": 1,
-      "readinessScore": 32
+      "readinessScore": 32,
+      "srcChars": 69015,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Diplomacy",
@@ -4883,7 +4896,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119890,
       "embeddedPhotoEstimate": 4,
-      "readinessScore": 35
+      "readinessScore": 35,
+      "srcChars": 119890,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Economic policy",
@@ -5332,7 +5349,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 160350,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 160350,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Solar cell",
@@ -7882,7 +7903,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 115140,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 115140,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Military history",
@@ -7896,7 +7921,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98195,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 98195,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Congress of Vienna",
@@ -7946,7 +7975,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 56509,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 56509,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Common Peace",
@@ -9729,7 +9762,11 @@
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 184006,
       "embeddedPhotoEstimate": 5,
-      "readinessScore": 45
+      "readinessScore": 45,
+      "srcChars": 184006,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 1
     },
     {
       "title": "Communication",
@@ -10143,7 +10180,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 206778,
       "embeddedPhotoEstimate": 4,
-      "readinessScore": 40
+      "readinessScore": 40,
+      "srcChars": 206778,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "University of Cambridge",
@@ -10625,7 +10666,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 156223,
       "embeddedPhotoEstimate": 3,
-      "readinessScore": 42
+      "readinessScore": 42,
+      "srcChars": 156223,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Inuit",
@@ -10766,7 +10811,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133320,
       "embeddedPhotoEstimate": 2,
-      "readinessScore": 37
+      "readinessScore": 37,
+      "srcChars": 133316,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Adivasi",
@@ -11035,7 +11084,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 113329,
       "embeddedPhotoEstimate": 3,
-      "readinessScore": 42
+      "readinessScore": 42,
+      "srcChars": 113339,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 3
     },
     {
       "title": "Indian Institutes of Technology",
@@ -11804,7 +11857,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 70159,
       "embeddedPhotoEstimate": 3,
-      "readinessScore": 42
+      "readinessScore": 42,
+      "srcChars": 70159,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Maasai people",
@@ -12392,7 +12449,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 86873,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 86873,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Rosetta Stone",
@@ -12426,7 +12487,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 74830,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 74830,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Carmen",
@@ -12440,7 +12505,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 74677,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 74677,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Like a Rolling Stone",
@@ -14252,7 +14321,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 13660,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 36
+      "readinessScore": 36,
+      "srcChars": 13660,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Moon",
@@ -14417,7 +14490,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 163711,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 163711,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Galaxy",
@@ -14449,7 +14526,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 161622,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 161622,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "White dwarf",
@@ -14463,7 +14544,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 159976,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 159976,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Mercury (planet)",
@@ -14477,7 +14562,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 168331,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 168285,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Electron",
@@ -14859,7 +14948,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Noble_gas",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 97551,
       "embeddedPhotoEstimate": 13,
@@ -14869,7 +14958,7 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-16T02:24:05.565Z"
     },
     {
       "title": "Hoover Dam",
@@ -15060,7 +15149,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 79325,
       "embeddedPhotoEstimate": 4,
-      "readinessScore": 47
+      "readinessScore": 47,
+      "srcChars": 79325,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Germanium",
@@ -16359,7 +16452,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 48314,
       "embeddedPhotoEstimate": 1,
-      "readinessScore": 32
+      "readinessScore": 32,
+      "srcChars": 48314,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 2
     },
     {
       "title": "Orion Nebula",
@@ -16415,7 +16512,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 42963,
       "embeddedPhotoEstimate": 5,
-      "readinessScore": 52
+      "readinessScore": 52,
+      "srcChars": 42963,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 1
     },
     {
       "title": "Ytterbium",
@@ -16933,7 +17034,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 125790,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 125790,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Rodent",
@@ -16947,7 +17052,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 118718,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 118718,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Tasmanian devil",
@@ -16961,7 +17070,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119422,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 119422,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Archaeopteryx",
@@ -21617,7 +21730,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137702,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 137702,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.941Z",
+      "usableImgCount": 0
     },
     {
       "title": "Cameroon",
@@ -21653,7 +21770,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 135005,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 135005,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Nauru",
@@ -21667,7 +21788,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121699,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 121699,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Song dynasty",
@@ -21681,7 +21806,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120354,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 120354,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Radiocarbon dating",
@@ -21695,7 +21824,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107196,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 107196,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Falkland Islands",
@@ -21709,7 +21842,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98306,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 98306,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Mauna Loa",
@@ -21723,7 +21860,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 97715,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 97715,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Banff National Park",
@@ -21737,7 +21878,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 93009,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 93009,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.943Z",
+      "usableImgCount": 0
     },
     {
       "title": "Armenian genocide",
@@ -21751,7 +21896,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92099,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 92099,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-16T02:23:31.944Z",
+      "usableImgCount": 0
     },
     {
       "title": "Norman Conquest",
