@@ -37,7 +37,7 @@ import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llm
 import {loadProviderState,saveProviderState} from './lib/providerState.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
 import {evaluateCandidatePrecheck,loadHistoricalBucketRates,scoreAndOrderTopicBucket} from './wiki/precheckAndScore.mjs'
-import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,extractRequiredGlossaryHints,shouldFailFastAfterRound1} from './wiki/phase3RepairHelpers.mjs'
+import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,extractRequiredGlossaryHints,isEmptyBlueprintInfraFailure,shouldFailFastAfterRound1} from './wiki/phase3RepairHelpers.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -4268,11 +4268,23 @@ export async function generateLoreCardsV2ThreeStep({
 
  // Step 1: 1 call -> shared factSheet + outline + levelPlans, then lock photos
  const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
- const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
+ let bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
  geminiCalls++
  if(bpRes?.model)modelsUsed.add(bpRes.model)
- const blueprint=bpRes?.draft||{}
- const rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
+ let blueprint=bpRes?.draft||{}
+ let rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
+ if(isEmptyBlueprintInfraFailure({outline:rawOutline,model:bpRes?.model})){
+  bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
+  geminiCalls++
+  if(bpRes?.model)modelsUsed.add(bpRes.model)
+  blueprint=bpRes?.draft||{}
+  rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
+ }
+ if(rawOutline.length===0){
+  const bpErr=new Error(`Empty shared blueprint outline (0 pages) from ${bpRes?.model||'LLM'}`)
+  bpErr.kind='invalid_response'
+  throw bpErr
+ }
  if(rawOutline.length<LORE_CARDS_PAGE_BOUNDS.min||rawOutline.length>LORE_CARDS_PAGE_BOUNDS.max){
   return {
    ok:false,
@@ -5826,15 +5838,15 @@ export async function runPublishWikiBatch({
     stopDispatch=true
     return
    }
-   recordOutcome('error','runtime',[err.message])
+   const isInfraErr=isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err)||err?.kind==='invalid_response'||err?.kind==='mixed_failover_failure'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported)
+   recordOutcome(isInfraErr?'infra_error':'error','runtime',[err.message])
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
-   zeroSuccessStreak++
-   if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
-
-   const isInfraErr=isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err)||err?.kind==='mixed_failover_failure'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported)
    if(isInfraErr){
     consecutiveInfraFailures++
+   }else{
+    zeroSuccessStreak++
+    if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
    }
    if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
     if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){

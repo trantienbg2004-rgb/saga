@@ -73,3 +73,8 @@ export function buildRepairGuidanceAppendix({ errors = [], variants = {}, absGat
 export function shouldFailFastAfterRound1({ repairRound = 0, remainingErrors = [] } = {}) {
   return repairRound >= 1 && Array.isArray(remainingErrors) && remainingErrors.length > FAIL_FAST_MAX_ERRORS_AFTER_ROUND1
 }
+
+export function isEmptyBlueprintInfraFailure({ outline = [], model = '' } = {}) {
+  const len = Array.isArray(outline) ? outline.length : 0
+  return len === 0 || (len > 0 && /^groq:/i.test(String(model || '')) && len < 4)
+}

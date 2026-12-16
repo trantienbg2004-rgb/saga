@@ -6,6 +6,7 @@ import {
   V2_MAX_AI_CALLS_PER_ARTICLE,
   buildRepairGuidanceAppendix,
   extractRequiredGlossaryHints,
+  isEmptyBlueprintInfraFailure,
   shouldFailFastAfterRound1,
   suggestB2PlusUpgrades,
 } from '../wiki/phase3RepairHelpers.mjs'
@@ -45,4 +46,8 @@ test('Phase 3: buildRepairGuidanceAppendix includes live metrics, B2+ hints, and
 
   const req = extractRequiredGlossaryHints('Empirical paradigm shifts revolutionized metallurgy.', 'Metallurgy')
   assert.ok(Array.isArray(req))
+
+  assert.equal(isEmptyBlueprintInfraFailure({ outline: [], model: 'groq:openai/gpt-oss-120b' }), true)
+  assert.equal(isEmptyBlueprintInfraFailure({ outline: [{}, {}, {}], model: 'groq:openai/gpt-oss-120b' }), true)
+  assert.equal(isEmptyBlueprintInfraFailure({ outline: [{}, {}, {}, {}], model: 'gemini:gemini-3.5-flash-lite' }), false)
 })
