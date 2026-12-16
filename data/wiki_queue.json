@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T08:14:04.257Z",
+  "updatedAt": "2026-12-16T10:04:25.598Z",
   "total": 1785,
   "counts": {
-    "pending": 1290,
+    "pending": 1289,
     "published": 62,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 198,
-    "skipped_quality": 235
+    "skipped_quality": 236
   },
   "byTopic": {
     "Politics": {
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 130,
+      "pending": 129,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 31,
+      "skipped_quality": 32,
       "total": 174
     }
   },
@@ -26843,7 +26843,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 142910,
       "embeddedPhotoEstimate": 11,
@@ -26854,7 +26854,12 @@
       "precheckedAt": "2026-12-15T18:57:21.501Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T18:57:24.930Z"
+      "checkedAt": "2026-12-16T10:04:25.598Z",
+      "qualityErrors": [
+        "C1-C2 page 5: body is 267 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F2 (required evidence P3, P12); F7 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F5 (required evidence P8); F6 (required evidence P10); F7 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Gwadar Port",
