@@ -1,21 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T07:08:50.521Z",
+  "updatedAt": "2026-12-16T07:31:22.054Z",
   "total": 1785,
   "counts": {
-    "pending": 1296,
-    "published": 61,
+    "pending": 1290,
+    "published": 62,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 198,
-    "skipped_quality": 230
+    "skipped_quality": 235
   },
   "byTopic": {
     "Politics": {
-      "pending": 127,
+      "pending": 126,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 23,
-      "skipped_quality": 23,
+      "skipped_quality": 24,
       "total": 178
     },
     "Economy": {
@@ -43,19 +43,19 @@
       "total": 178
     },
     "Culture": {
-      "pending": 128,
+      "pending": 127,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 21,
+      "skipped_quality": 22,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 127,
+      "pending": 126,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 27,
-      "skipped_quality": 17,
+      "skipped_quality": 18,
       "total": 176
     },
     "Environment": {
@@ -75,19 +75,19 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 143,
-      "published": 5,
+      "pending": 141,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 26,
+      "skipped_quality": 27,
       "total": 181
     },
     "Sports": {
-      "pending": 131,
+      "pending": 130,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 30,
+      "skipped_quality": 31,
       "total": 174
     }
   },
@@ -733,7 +733,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bridge",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 226802,
@@ -742,7 +742,13 @@
       "srcChars": 226802,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-15T23:58:12.698Z",
-      "usableImgCount": 14
+      "usableImgCount": 14,
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P14). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F5 (required evidence P7); F6 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 4: dictionary preflight rejects [substructure, superstructure]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-16T07:30:31.461Z"
     },
     {
       "title": "Cretaceous–Paleogene extinction event",
@@ -4633,7 +4639,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anarchism",
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 114504,
       "embeddedPhotoEstimate": 17,
@@ -4641,7 +4647,12 @@
       "srcChars": 114524,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-15T16:25:22.775Z",
-      "usableImgCount": 13
+      "usableImgCount": 13,
+      "qualityErrors": [
+        "C1-C2: selected core facts lack page citations: F2 (required evidence P4); F7 (required evidence P8, P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 4: dictionary preflight rejects [individualist]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-16T07:28:57.034Z"
     },
     {
       "title": "Dictatorship",
@@ -22941,7 +22952,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/American_Revolutionary_War",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 289675,
       "embeddedPhotoEstimate": 36,
@@ -22949,7 +22960,11 @@
       "srcChars": 289675,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-15T16:25:22.775Z",
-      "usableImgCount": 7
+      "usableImgCount": 7,
+      "qualityErrors": [
+        "C1-C2: headline dictionary preflight rejects [forging]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-16T07:30:46.552Z"
     },
     {
       "title": "Vietnam War",
@@ -26065,7 +26080,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Blackjack",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 62959,
       "embeddedPhotoEstimate": 8,
@@ -26075,7 +26090,13 @@
       "precheckedAt": "2026-12-15T21:56:44.080Z",
       "usableImgCount": 3,
       "precheckReason": "insufficient_usable_images(3<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T07:28:57.238Z",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 4: 46 chars (212/226/258); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2 Difficulty 3.44 outside [3.45, 4.88]",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"vingt-un\"",
+        "C1-C2 page 5: dictionary preflight rejects [mathematically]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Snowboarding",
@@ -27643,7 +27664,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 145072,
       "embeddedPhotoEstimate": 9,
@@ -27654,7 +27675,10 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T07:31:22.054Z",
+      "qualityErrors": [
+        "C1-C2 page 4: dictionary preflight rejects [smuggled]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Cusco",
@@ -27788,7 +27812,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 34541,
       "embeddedPhotoEstimate": 29,
