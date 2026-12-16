@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T13:17:25.096Z",
+  "updatedAt": "2026-12-16T16:25:19.703Z",
   "total": 1785,
   "counts": {
-    "pending": 1248,
-    "published": 65,
+    "pending": 1212,
+    "published": 69,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 208,
-    "skipped_quality": 264
+    "skipped_no_lead_image": 217,
+    "skipped_quality": 287
   },
   "byTopic": {
     "Politics": {
-      "pending": 120,
+      "pending": 117,
       "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 26,
-      "skipped_quality": 26,
+      "skipped_no_lead_image": 27,
+      "skipped_quality": 28,
       "total": 178
     },
     "Economy": {
-      "pending": 121,
-      "published": 7,
+      "pending": 116,
+      "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 31,
+      "skipped_quality": 34,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 121,
+      "pending": 118,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 20,
-      "skipped_quality": 30,
+      "skipped_no_lead_image": 21,
+      "skipped_quality": 32,
       "total": 180
     },
     "Society": {
-      "pending": 128,
+      "pending": 125,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 21,
-      "total": 178
-    },
-    "Culture": {
-      "pending": 124,
-      "published": 8,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 22,
       "skipped_quality": 24,
       "total": 178
     },
+    "Culture": {
+      "pending": 120,
+      "published": 9,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 24,
+      "skipped_quality": 25,
+      "total": 178
+    },
     "Science & Technology": {
-      "pending": 121,
+      "pending": 118,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 31,
-      "skipped_quality": 19,
+      "skipped_no_lead_image": 33,
+      "skipped_quality": 20,
       "total": 176
     },
     "Environment": {
-      "pending": 129,
-      "published": 6,
+      "pending": 124,
+      "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 14,
-      "skipped_quality": 31,
+      "skipped_no_lead_image": 15,
+      "skipped_quality": 34,
       "total": 180
     },
     "Health": {
-      "pending": 123,
+      "pending": 120,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 36,
-      "skipped_quality": 16,
+      "skipped_no_lead_image": 38,
+      "skipped_quality": 17,
       "total": 180
     },
     "History & Geography": {
-      "pending": 136,
+      "pending": 132,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 32,
+      "skipped_quality": 36,
       "total": 181
     },
     "Sports": {
-      "pending": 125,
+      "pending": 122,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 34,
+      "skipped_quality": 37,
       "total": 174
     }
   },
@@ -3764,7 +3764,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Decentralization",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 106413,
       "embeddedPhotoEstimate": 6,
@@ -3774,7 +3774,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:10:46.308Z"
     },
     {
       "title": "Welfare spending",
@@ -4671,7 +4671,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dictatorship",
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 105330,
       "embeddedPhotoEstimate": 22,
@@ -4681,7 +4681,10 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:24.489Z"
+      "checkedAt": "2026-12-16T16:17:30.812Z",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ]
     },
     {
       "title": "Autocracy",
@@ -4878,7 +4881,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Capitalism",
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 140847,
       "embeddedPhotoEstimate": 12,
@@ -4888,7 +4891,14 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.901Z"
+      "checkedAt": "2026-12-16T16:21:34.362Z",
+      "qualityErrors": [
+        "B1-B2 page 2: body is 268 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 5: 40 chars (216/256/225); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F4 (required evidence P5); F7 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Cult of personality",
@@ -5623,7 +5633,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gasoline",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 108913,
       "embeddedPhotoEstimate": 14,
@@ -5633,7 +5643,8 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:22.880Z"
+      "checkedAt": "2026-12-15T16:25:22.880Z",
+      "publishedAt": "2026-12-16T16:08:56.620Z"
     },
     {
       "title": "Automation",
@@ -5853,7 +5864,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/New_York_Stock_Exchange",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 77064,
       "embeddedPhotoEstimate": 14,
@@ -5863,7 +5874,14 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:26.652Z"
+      "checkedAt": "2026-12-16T16:14:38.427Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 20% < min 31%",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P3); F6 (required evidence P15); F7 (required evidence P8). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"workspace\""
+      ]
     },
     {
       "title": "Cooling tower",
@@ -6644,7 +6662,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gardening",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 93825,
       "embeddedPhotoEstimate": 20,
@@ -6946,7 +6964,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Trade",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 64305,
       "embeddedPhotoEstimate": 12,
@@ -6956,7 +6974,14 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.160Z"
+      "checkedAt": "2026-12-16T16:20:34.066Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 186 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 2: body is 193 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 3: body is 198 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 194 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 193 characters; must be 200-265 characters (target 205-235 chars)"
+      ]
     },
     {
       "title": "Fishing",
@@ -6994,7 +7019,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hydropower",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 74871,
       "embeddedPhotoEstimate": 12,
@@ -7004,7 +7029,12 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.901Z"
+      "checkedAt": "2026-12-16T16:23:01.105Z",
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"hydroelectricity\"",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"watermills\"",
+        "C1-C2 page 1: dictionary preflight rejects [efficiently]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Fur trade",
@@ -8040,7 +8070,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dayton_Agreement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 42791,
       "embeddedPhotoEstimate": 7,
@@ -8050,7 +8080,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:14:01.879Z"
     },
     {
       "title": "Treaty of Lausanne",
@@ -10500,7 +10530,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sexual_intercourse",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 171289,
       "embeddedPhotoEstimate": 13,
@@ -10510,7 +10540,14 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:09:27.171Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 270 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 2: body is 289 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 4: body is 294 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 5: body is 272 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 41 chars (229/237/270); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ]
     },
     {
       "title": "International Monetary Fund",
@@ -11069,7 +11106,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Human_rights",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120869,
       "embeddedPhotoEstimate": 11,
@@ -11079,7 +11116,10 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.160Z"
+      "checkedAt": "2026-12-16T16:19:02.361Z",
+      "qualityErrors": [
+        "C1-C2 page 3: dictionary preflight rejects [multilateral]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Heidelberg University",
@@ -11615,7 +11655,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Discrimination",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 90517,
       "embeddedPhotoEstimate": 13,
@@ -11625,7 +11665,11 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:14:05.663Z",
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F6 (required evidence P13); F7 (required evidence P6). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"nonmoral\""
+      ]
     },
     {
       "title": "Twin",
@@ -12420,7 +12464,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Candide",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 93724,
       "embeddedPhotoEstimate": 11,
@@ -12430,7 +12474,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:07:49.229Z"
     },
     {
       "title": "Olmec colossal heads",
@@ -12983,7 +13027,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Psycho_(1960_film)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138670,
       "embeddedPhotoEstimate": 8,
@@ -12993,7 +13037,10 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:13:58.785Z",
+      "qualityErrors": [
+        "C1-C2 page 3: dictionary preflight rejects [suspenseful]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Haitian Vodou",
@@ -13263,7 +13310,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Beowulf",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100290,
       "embeddedPhotoEstimate": 8,
@@ -13273,7 +13320,7 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:26.652Z"
+      "checkedAt": "2026-12-16T16:17:12.520Z"
     },
     {
       "title": "Euclid's Elements",
@@ -13760,7 +13807,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/British_Museum",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 243667,
       "embeddedPhotoEstimate": 180,
@@ -13770,7 +13817,8 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.160Z"
+      "checkedAt": "2026-12-15T16:25:27.160Z",
+      "publishedAt": "2026-12-16T16:23:39.149Z"
     },
     {
       "title": "History of Hinduism",
@@ -16031,7 +16079,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Electricity",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 87453,
       "embeddedPhotoEstimate": 12,
@@ -16041,7 +16089,12 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:16:02.649Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 27.3% < min 31%",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1, P2); F6 (required evidence P15). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 2: dictionary preflight rejects [meticulously]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "History of atomic theory",
@@ -16066,7 +16119,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gallium",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 83059,
       "embeddedPhotoEstimate": 13,
@@ -16076,7 +16129,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:09:50.161Z"
     },
     {
       "title": "Radium",
@@ -16241,7 +16294,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cadmium",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 71734,
       "embeddedPhotoEstimate": 12,
@@ -16251,7 +16304,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:19:21.527Z"
     },
     {
       "title": "Bismuth",
@@ -16946,7 +16999,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chimpanzee",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133167,
       "embeddedPhotoEstimate": 23,
@@ -16956,7 +17009,14 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:08:18.102Z",
+      "qualityErrors": [
+        "A1-A2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
+        "B1-B2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
+        "C1-C2 Difficulty 4.51 < min 4.57",
+        "C1-C2 b2PlusTypesPct 28.8% < min 31%",
+        "Difficulty gap C-B = 0.66 < min 0.8"
+      ]
     },
     {
       "title": "Great white shark",
@@ -17547,7 +17607,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Platypus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 89022,
       "embeddedPhotoEstimate": 21,
@@ -17557,7 +17617,7 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:25.144Z"
+      "checkedAt": "2026-12-16T16:17:03.085Z"
     },
     {
       "title": "Boletus edulis",
@@ -17581,7 +17641,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Beaver",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 87886,
       "embeddedPhotoEstimate": 31,
@@ -17615,7 +17675,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hippopotamus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 83729,
       "embeddedPhotoEstimate": 20,
@@ -17625,7 +17685,14 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.160Z"
+      "checkedAt": "2026-12-16T16:21:29.308Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 188 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 2: body is 195 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 3: body is 191 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 194 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 1: body is 278 characters; must be 200-265 characters (target 205-235 chars)"
+      ]
     },
     {
       "title": "Emu",
@@ -18302,7 +18369,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Botany",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 142217,
       "embeddedPhotoEstimate": 22,
@@ -18312,7 +18379,12 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:12:38.576Z",
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"botanē\"",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"gregor\"",
+        "C1-C2 page 4: dictionary preflight rejects [crossbreeding]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Banana",
@@ -19391,7 +19463,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Down_syndrome",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 163452,
       "embeddedPhotoEstimate": 14,
@@ -19401,7 +19473,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:09:56.088Z"
     },
     {
       "title": "Hypertension",
@@ -19830,7 +19902,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Microorganism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 79823,
       "embeddedPhotoEstimate": 14,
@@ -19840,7 +19912,13 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:16:29.653Z",
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P17); F6 (required evidence P8, P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P17); F4 (required evidence P18); F5 (required evidence P19). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"wastewater\"",
+        "C1-C2 page 3: dictionary preflight rejects [airborne]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Thyroid",
@@ -20491,7 +20569,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Vaccine",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 142835,
       "embeddedPhotoEstimate": 14,
@@ -20501,7 +20579,7 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:19:17.055Z"
     },
     {
       "title": "Cigarette",
@@ -21522,7 +21600,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/India",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 396649,
@@ -21533,7 +21611,10 @@
       "precheckedAt": "2026-12-15T21:56:44.079Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T16:17:35.669Z",
+      "qualityErrors": [
+        "C1-C2 page 1: dictionary preflight rejects [tectonic, majestically]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Minneapolis",
@@ -21612,16 +21693,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Columbia_River",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
-        "C1-C2 page 1: body is 373 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
-        "C1-C2 page 2: body is 408 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
-        "C1-C2 page 3: body is 377 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
-        "C1-C2 page 4: body is 370 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
-        "C1-C2 page 5: body is 385 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+        "A1-A2 page 5: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 4: body is 276 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 44 chars (207/249/251); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 76 chars (200/243/276); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2 Difficulty 3.44 outside [3.45, 4.88]"
       ],
-      "checkedAt": "2026-12-15T18:57:28.553Z",
+      "checkedAt": "2026-12-16T16:08:40.474Z",
       "pageLength": 206572,
       "embeddedPhotoEstimate": 31,
       "readinessScore": 68,
@@ -23107,7 +23188,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Malaysia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 271189,
       "embeddedPhotoEstimate": 29,
@@ -23117,7 +23198,12 @@
       "precheckedAt": "2026-12-15T18:57:21.503Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T18:57:28.553Z"
+      "checkedAt": "2026-12-16T16:12:12.211Z",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 4: 37 chars (218/225/255); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "A1-A2 page 5: ungrounded year \"1941\" not found in source evidence",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"fossilised\""
+      ]
     },
     {
       "title": "History of Iran",
@@ -23472,7 +23558,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hanseatic_League",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 194254,
       "embeddedPhotoEstimate": 24,
@@ -23482,7 +23568,14 @@
       "precheckedAt": "2026-12-15T21:56:44.079Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T16:20:42.665Z",
+      "qualityErrors": [
+        "B1-B2 c1PlusTypesPct 8.4% > max 8%",
+        "C1-C2 b2PlusTypesPct 30.2% < min 31%",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P8, P12); F6 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P8, P12); F4 (required evidence P13); F7 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts"
+      ]
     },
     {
       "title": "Holy Roman Empire",
@@ -25650,7 +25743,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Field_hockey",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 49619,
       "embeddedPhotoEstimate": 16,
@@ -25660,7 +25753,13 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:12:41.895Z",
+      "qualityErrors": [
+        "B1-B2 Difficulty 3.44 outside [3.45, 4.88]",
+        "C1-C2 Difficulty 4.4 < min 4.57",
+        "C1-C2 b2PlusTypesPct 28.9% < min 31%",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"quadrennially\""
+      ]
     },
     {
       "title": "La Liga",
@@ -25712,7 +25811,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Kickboxing",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 84989,
       "embeddedPhotoEstimate": 16,
@@ -25722,7 +25821,14 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:16:56.453Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 25% < min 31%",
+        "B1-B2: selected core facts lack page citations: F7 (required evidence P4). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P11, P12); F4 (required evidence P14, P18); F5 (required evidence P15); F8 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"rulesets\"",
+        "C1-C2 page 5: dictionary preflight rejects [unconsciousness]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Running",
@@ -25983,7 +26089,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Karaoke",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 70329,
       "embeddedPhotoEstimate": 15,
@@ -25993,7 +26099,14 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:22.880Z"
+      "checkedAt": "2026-12-16T16:21:29.457Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 3: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 4: body is 184 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 5: body is 193 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 Difficulty 3.25 outside [3.45, 4.88]"
+      ]
     },
     {
       "title": "Riddle",
@@ -26744,7 +26857,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 36426,
       "embeddedPhotoEstimate": 7,
@@ -26755,7 +26868,14 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:09:31.203Z",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 2: 37 chars (235/251/214); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 47 chars (248/259/212); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 b2PlusTypesPct 29.2% < min 31%",
+        "C1-C2 H1 non-topic C2/OOV words: [diplomatic, sovereignty]",
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1); F4 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Peloponnesian War",
@@ -27270,7 +27390,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 197178,
       "embeddedPhotoEstimate": 48,
@@ -27281,7 +27401,14 @@
       "precheckedAt": "2026-12-15T15:59:38.870Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:59:52.548Z"
+      "checkedAt": "2026-12-16T16:19:37.353Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 190 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 2: body is 187 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 3: body is 181 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 182 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 191 characters; must be 200-265 characters (target 205-235 chars)"
+      ]
     },
     {
       "title": "Kyakhta trade",
