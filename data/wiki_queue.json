@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T22:02:41.969Z",
+  "updatedAt": "2026-12-16T22:18:08.070Z",
   "total": 1785,
   "counts": {
-    "pending": 1148,
-    "published": 75,
+    "pending": 1144,
+    "published": 76,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 244,
+    "skipped_no_lead_image": 247,
     "skipped_quality": 318
   },
   "byTopic": {
@@ -19,10 +19,10 @@
       "total": 178
     },
     "Economy": {
-      "pending": 110,
-      "published": 9,
+      "pending": 108,
+      "published": 10,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 25,
+      "skipped_no_lead_image": 26,
       "skipped_quality": 36,
       "total": 180
     },
@@ -35,10 +35,10 @@
       "total": 180
     },
     "Society": {
-      "pending": 118,
+      "pending": 117,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 23,
+      "skipped_no_lead_image": 24,
       "skipped_quality": 29,
       "total": 178
     },
@@ -83,10 +83,10 @@
       "total": 181
     },
     "Sports": {
-      "pending": 116,
+      "pending": 115,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
+      "skipped_no_lead_image": 13,
       "skipped_quality": 41,
       "total": 174
     }
@@ -6008,7 +6008,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Standard_Oil",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 62715,
       "embeddedPhotoEstimate": 16,
@@ -6198,7 +6198,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Supply_and_demand",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 42813,
       "embeddedPhotoEstimate": 4,
@@ -6208,7 +6208,7 @@
       "precheckedAt": "2026-12-15T21:56:44.079Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T22:17:51.523Z"
     },
     {
       "title": "Woodworking",
@@ -10177,7 +10177,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Romani_people",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 228215,
       "embeddedPhotoEstimate": 63,
@@ -10187,7 +10187,7 @@
       "precheckedAt": "2026-12-15T21:56:44.079Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:57.458Z"
+      "checkedAt": "2026-12-16T22:17:20.436Z"
     },
     {
       "title": "Columbia University",
@@ -25208,7 +25208,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Capoeira",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 67143,
       "embeddedPhotoEstimate": 10,
@@ -25218,7 +25218,7 @@
       "precheckedAt": "2026-12-15T18:57:21.503Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T18:57:28.553Z"
+      "checkedAt": "2026-12-16T22:18:08.070Z"
     },
     {
       "title": "Mountaineering",
