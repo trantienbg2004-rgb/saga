@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T02:37:02.410Z",
+  "updatedAt": "2026-12-16T03:15:03.533Z",
   "total": 1785,
   "counts": {
-    "pending": 1298,
-    "published": 60,
+    "pending": 1297,
+    "published": 61,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 198,
     "skipped_quality": 229
@@ -19,8 +19,8 @@
       "total": 178
     },
     "Economy": {
-      "pending": 126,
-      "published": 6,
+      "pending": 125,
+      "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
       "skipped_quality": 27,
@@ -5761,7 +5761,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Coin",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85513,
       "embeddedPhotoEstimate": 78,
