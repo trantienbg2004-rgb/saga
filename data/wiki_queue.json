@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T04:06:58.123Z",
+  "updatedAt": "2026-12-16T07:08:50.521Z",
   "total": 1785,
   "counts": {
-    "pending": 1297,
+    "pending": 1296,
     "published": 61,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 198,
-    "skipped_quality": 229
+    "skipped_quality": 230
   },
   "byTopic": {
     "Politics": {
@@ -75,11 +75,11 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 144,
+      "pending": 143,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 25,
+      "skipped_quality": 26,
       "total": 181
     },
     "Sports": {
@@ -22050,7 +22050,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Azerbaijan",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 262136,
       "embeddedPhotoEstimate": 52,
@@ -22058,7 +22058,15 @@
       "srcChars": 262136,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-15T15:59:38.870Z",
-      "usableImgCount": 12
+      "usableImgCount": 12,
+      "qualityErrors": [
+        "B1-B2: headline must be 5-11 words (got 4: \"The History of Azerbaijan\")",
+        "C1-C2: headline must be 5-11 words (got 4: \"The Story of Azerbaijan\")",
+        "C1-C2 page 1: body is 196 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 3: caption too long (14 words, 91 chars; aim 5-8 words, max 64 chars)",
+        "Cross-level length parity gap on page 1: 37 chars (212/233/196); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-16T07:08:50.521Z"
     },
     {
       "title": "Mumbai",
