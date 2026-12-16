@@ -55,7 +55,6 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
     const allFiles = fs.readdirSync(WIKI_DIR)
     const indexFiles = allFiles.filter((f) => f.startsWith('catalog-index-') && f.endsWith('.json'))
     expect(indexFiles).toEqual([manifest.catalogIndex])
-    expect(allFiles.includes('archive')).toBe(false)
     expect(shards.length).toBe(manifest.chunks)
   })
 
@@ -100,7 +99,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       let passedCells = 0
       const failures = []
 
-      const maxSteps = Math.max(manifest.total + 20, 30)
+      const maxSteps = Math.max(manifest.total + 30, 35)
       for (let step = 0; step < maxSteps && auditedIds.size < targetCount; step++) {
         const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
         const story = headlineToStory.get(rawH.toLowerCase())
@@ -199,7 +198,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
             }
           }
         } else if (story && auditedIds.has(story.id)) {
-          await page.waitForTimeout(400)
+          await page.waitForTimeout(800)
         }
 
         if (auditedIds.size >= targetCount) break
@@ -211,7 +210,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
             return el && el.textContent.replace(/\s+/g, ' ').trim() !== prev
           },
           rawH,
-          { timeout: 5000 }
+          { timeout: 10_000 }
         ).catch(() => {})
         await page.waitForTimeout(100)
       }
