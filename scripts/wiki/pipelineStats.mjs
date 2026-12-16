@@ -4,13 +4,25 @@ import path from 'node:path'
 export const DEFAULT_MAX_ARTICLE_RECORDS = 500
 export const DEFAULT_MAX_RUN_RECORDS = 50
 
+export function classifyOutcomeErrorCategory(outcome = '') {
+  const o = String(outcome || '')
+  if (o === 'published' || o === 'duplicate') return 'none'
+  if (o === 'skipped_no_lead_image') return 'image'
+  if (o === 'skipped_quality' || o === 'skipped_precheck') return 'quality'
+  return 'infra'
+}
+
 export function createArticleCallTracker(item = {}) {
+  let lastModel = null
+  let lastTextModel = null
   const rec = {
     title: String(item?.title || ''),
     topic: String(item?.topic || ''),
     pageId: Number.isSafeInteger(item?.pageId) ? item.pageId : null,
     outcome: 'pending',
+    errorCategory: 'none',
     stopStage: 'init',
+    finalModel: null,
     reasons: [],
     totalCalls: 0,
     callsByRole: {},
@@ -18,16 +30,23 @@ export function createArticleCallTracker(item = {}) {
     recordedAt: null,
   }
   return {
-    recordCall({ role = 'generate', provider = 'gemini' } = {}) {
+    recordCall({ role = 'generate', provider = 'gemini', model = '' } = {}) {
       const r = String(role || 'generate')
       const p = String(provider || 'gemini')
+      const m = String(model || '').trim()
       rec.totalCalls++
       rec.callsByRole[r] = (rec.callsByRole[r] || 0) + 1
       rec.callsByProvider[p] = (rec.callsByProvider[p] || 0) + 1
+      if (m) {
+        lastModel = m
+        if (r !== 'vision') lastTextModel = m
+      }
     },
-    finish({ outcome, stopStage, reasons = [] } = {}) {
+    finish({ outcome, stopStage, reasons = [], finalModel = null, errorCategory = null } = {}) {
       rec.outcome = String(outcome || rec.outcome)
+      rec.errorCategory = errorCategory ? String(errorCategory) : classifyOutcomeErrorCategory(rec.outcome)
       rec.stopStage = String(stopStage || rec.stopStage)
+      rec.finalModel = String(finalModel || lastTextModel || lastModel || '').trim() || null
       rec.reasons = [...new Set((Array.isArray(reasons) ? reasons : [reasons]).map(r => String(r || '').trim()).filter(Boolean))].slice(0, 5)
       rec.recordedAt = new Date().toISOString()
       return rec

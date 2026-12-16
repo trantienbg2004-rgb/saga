@@ -4909,7 +4909,7 @@ export async function runPublishWikiBatch({
     ...(maxOutputTokens?{maxOutputTokens}:{}),
     timeoutMs:requestTimeoutMs
    })
-   if(typeof onCall==='function')onCall({role,provider:res.provider||'gemini'})
+   if(typeof onCall==='function')onCall({role,provider:res.provider||'gemini',model:res.model?`${res.provider||'gemini'}:${res.model}`:''})
    return {
     draft:res.parsed,
     model:`${res.provider}:${res.model}`,
@@ -4931,7 +4931,7 @@ export async function runPublishWikiBatch({
   }
   geminiCalls++
   directTokenStats.calls++
-  if(typeof onCall==='function')onCall({role:isVisionCall?'vision':role,provider:'gemini'})
+  if(typeof onCall==='function')onCall({role:isVisionCall?'vision':role,provider:'gemini',model:modelChain[0]?`gemini:${modelChain[0]}`:''})
   const activeModelChain=Array.isArray(modelChainOverride)&&modelChainOverride.length?modelChainOverride:modelChain
   try{
    const res=await callGeminiWithFailover(prompt,keyStateOverride,{
@@ -5039,10 +5039,10 @@ export async function runPublishWikiBatch({
   const myReserved=[]
   const tracker=createArticleCallTracker(item)
   let outcomeRecorded=false
-  const recordOutcome=(outcome,stopStage,reasons=[])=>{
+  const recordOutcome=(outcome,stopStage,reasons=[],finalModel=null)=>{
    if(outcomeRecorded)return
    outcomeRecorded=true
-   articleTelemetry.push(tracker.finish({outcome,stopStage,reasons}))
+   articleTelemetry.push(tracker.finish({outcome,stopStage,reasons,finalModel}))
   }
   const invokeForItem=(prompt,opts={})=>invokeGeminiWithDelay(prompt,{...opts,onCall:tracker.recordCall})
   const releaseReserved=()=>{
@@ -5810,7 +5810,7 @@ export async function runPublishWikiBatch({
     committed=true
    })
    if(committed){
-    recordOutcome('published','completed',[])
+    recordOutcome('published','completed',[],usedModel)
     const imgBindingSummary=assigned.photos.map(p=>`P${p.pageIndex+1}:${p.imageId}(sec${p.sectionIndex}:${p.sectionHeading})`).join(', ')
     console.log(`[batch]   -> OK (${item._regenerate?'regenerated':'checkpointed'}): "${story.title}" [model=${usedModel}] (${trimmed.wordCount}w src, ${assigned.photos.length} embedded photo(s) [${imgBindingSummary}], ${story.pages.length} pages, CEFR FKGL ${quality.metrics['A1-A2'].fkgl}/${quality.metrics['B1-B2'].fkgl}/${quality.metrics['C1-C2'].fkgl}, avg ${quality.metrics['A1-A2'].avgSentenceWords}/${quality.metrics['B1-B2'].avgSentenceWords}/${quality.metrics['C1-C2'].avgSentenceWords}w/sent).`)
    }

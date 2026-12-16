@@ -59,13 +59,23 @@ test('Phase 1: appendPipelineStats caps history at 500 records and tracks role/p
   const statsFile = path.join(tmpDir, 'pipeline_stats.json')
 
   const t1 = createArticleCallTracker({ title: 'Athena', topic: 'Culture', pageId: 100 })
-  t1.recordCall({ role: 'vision', provider: 'gemini' })
-  t1.recordCall({ role: 'blueprint', provider: 'gemini' })
-  t1.recordCall({ role: 'single_level', provider: 'groq' })
+  t1.recordCall({ role: 'vision', provider: 'gemini', model: 'gemini:gemini-3.5-flash-lite' })
+  t1.recordCall({ role: 'blueprint', provider: 'gemini', model: 'gemini:gemini-3.5-flash-lite' })
+  t1.recordCall({ role: 'single_level', provider: 'groq', model: 'groq:openai/gpt-oss-120b' })
   const rec1 = t1.finish({ outcome: 'published', stopStage: 'completed' })
   assert.equal(rec1.totalCalls, 3)
+  assert.equal(rec1.errorCategory, 'none')
+  assert.equal(rec1.finalModel, 'groq:openai/gpt-oss-120b')
   assert.deepEqual(rec1.callsByRole, { vision: 1, blueprint: 1, single_level: 1 })
   assert.deepEqual(rec1.callsByProvider, { gemini: 2, groq: 1 })
+
+  const tFail = createArticleCallTracker({ title: 'Zeus', topic: 'Culture', pageId: 101 })
+  tFail.recordCall({ role: 'blueprint', provider: 'gemini', model: 'gemini:gemini-3.1-flash-lite' })
+  const rFail = tFail.finish({ outcome: 'skipped_quality', stopStage: 'quality_gate', reasons: ['b2PlusTypesPct'] })
+  assert.equal(rFail.errorCategory, 'quality')
+  assert.equal(rFail.finalModel, 'gemini:gemini-3.1-flash-lite')
+  const tInfra = createArticleCallTracker({ title: 'Hera', topic: 'Culture', pageId: 102 })
+  assert.equal(tInfra.finish({ outcome: 'infra_error', stopStage: 'runtime', reasons: ['503'] }).errorCategory, 'infra')
 
   const many = Array.from({ length: 520 }, (_, i) => ({
     title: `Item ${i}`,
