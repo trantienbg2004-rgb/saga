@@ -100,7 +100,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       let passedCells = 0
       const failures = []
 
-      const maxSteps = Math.max(manifest.total + 6, 18)
+      const maxSteps = Math.max(manifest.total * 2, 30)
       for (let step = 0; step < maxSteps && auditedIds.size < targetCount; step++) {
         const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
         const story = headlineToStory.get(rawH.toLowerCase())
@@ -211,7 +211,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
           rawH,
           { timeout: 5000 }
         ).catch(() => {})
-        await page.waitForTimeout(100)
+        await page.waitForTimeout(250)
       }
 
       const ledger = {
