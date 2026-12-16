@@ -67,7 +67,8 @@ test('Phase 2: probePendingCandidatesBatch populates srcChars/usableImgCount/isD
   assert.equal(evaluateCandidatePrecheck(items[0]).ok, true)
   assert.equal(evaluateCandidatePrecheck(items[1]).ok, false)
   assert.equal(evaluateCandidatePrecheck(items[2]).ok, false)
-  assert.equal(evaluateCandidatePrecheck({ title: 'LowImg', srcChars: 9000, usableImgCount: 3 }).ok, false)
+  assert.equal(evaluateCandidatePrecheck({ title: 'LowImg', srcChars: 9000, usableImgCount: 3 }).ok, true)
+  assert.equal(evaluateCandidatePrecheck({ title: 'LowImg', srcChars: 9000, usableImgCount: 3 }, { requireImages: true }).ok, false)
 })
 
 test('Phase 2: scoreAndOrderTopicBucket uses Laplace smoothing + 15% exploration slots', () => {

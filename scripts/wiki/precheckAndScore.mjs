@@ -34,6 +34,7 @@ export function isUsableImageInfo(info = {}) {
 export function evaluateCandidatePrecheck(item = {}, {
   minPhotos = MIN_PRECHECK_PHOTOS,
   minChars = MIN_PRECHECK_SOURCE_CHARS,
+  requireImages = String(process.env.SAGA_PRECHECK_REQUIRE_IMAGES || '0') === '1',
 } = {}) {
   if (item.isDisambigOrStub === true || DISAMBIG_OR_LIST_TITLE_RE.test(String(item.title || '').trim())) {
     return { ok: false, reason: 'disambiguation_or_stub' }
@@ -41,7 +42,7 @@ export function evaluateCandidatePrecheck(item = {}, {
   if (typeof item.srcChars === 'number' && item.srcChars < minChars) {
     return { ok: false, reason: `source_too_short(${item.srcChars}<${minChars})` }
   }
-  if (typeof item.usableImgCount === 'number' && item.usableImgCount < minPhotos) {
+  if (requireImages && typeof item.usableImgCount === 'number' && item.usableImgCount < minPhotos) {
     return { ok: false, reason: `insufficient_usable_images(${item.usableImgCount}<${minPhotos})` }
   }
   return { ok: true, reason: null }
