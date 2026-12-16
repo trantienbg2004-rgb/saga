@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T16:25:19.703Z",
+  "updatedAt": "2026-12-16T19:06:19.889Z",
   "total": 1785,
   "counts": {
-    "pending": 1212,
-    "published": 69,
+    "pending": 1206,
+    "published": 71,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 217,
-    "skipped_quality": 287
+    "skipped_quality": 291
   },
   "byTopic": {
     "Politics": {
@@ -27,27 +27,27 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 118,
+      "pending": 117,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 32,
+      "skipped_quality": 33,
       "total": 180
     },
     "Society": {
-      "pending": 125,
+      "pending": 124,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 21,
-      "skipped_quality": 24,
+      "skipped_quality": 25,
       "total": 178
     },
     "Culture": {
-      "pending": 120,
+      "pending": 119,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 24,
-      "skipped_quality": 25,
+      "skipped_quality": 26,
       "total": 178
     },
     "Science & Technology": {
@@ -67,19 +67,19 @@
       "total": 180
     },
     "Health": {
-      "pending": 120,
-      "published": 5,
+      "pending": 119,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 38,
       "skipped_quality": 17,
       "total": 180
     },
     "History & Geography": {
-      "pending": 132,
-      "published": 6,
+      "pending": 130,
+      "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 36,
+      "skipped_quality": 37,
       "total": 181
     },
     "Sports": {
@@ -1217,7 +1217,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cleveland",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 214459,
@@ -11741,7 +11741,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Yom_Kippur",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85659,
       "embeddedPhotoEstimate": 10,
@@ -11751,7 +11751,10 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.901Z"
+      "checkedAt": "2026-12-16T19:04:30.706Z",
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1, P2). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Intimate relationship",
@@ -12914,7 +12917,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Jainism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 180521,
       "embeddedPhotoEstimate": 53,
@@ -12924,7 +12927,14 @@
       "precheckedAt": "2026-12-15T16:25:22.775Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:27.901Z"
+      "checkedAt": "2026-12-16T19:06:15.028Z",
+      "qualityErrors": [
+        "B1-B2 c1PlusTypesPct 8.5% > max 8%",
+        "B1-B2: selected core facts lack page citations: F3 (required evidence P6); F6 (required evidence P15). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "A1-A2 page 1: dictionary preflight rejects [nonviolence]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names.",
+        "B1-B2: headline dictionary preflight rejects [nonviolence]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names.",
+        "B1-B2 page 1: dictionary preflight rejects [nonviolence]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Shiva",
@@ -19681,7 +19691,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Paleontology",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 106221,
       "embeddedPhotoEstimate": 33,
@@ -23808,7 +23818,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Goths",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 181362,
       "embeddedPhotoEstimate": 18,
@@ -23818,7 +23828,12 @@
       "precheckedAt": "2026-12-15T21:56:44.080Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:58.472Z"
+      "checkedAt": "2026-12-16T19:04:40.411Z",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 5: 39 chars (228/225/264); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 b2PlusTypesPct 30.2% < min 31%",
+        "B1-B2: selected core facts lack page citations: F8 (required evidence P3). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Neo-Assyrian Empire",
@@ -27356,7 +27371,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 209950,
       "embeddedPhotoEstimate": 37,
@@ -27367,7 +27382,14 @@
       "precheckedAt": "2026-12-15T16:25:22.773Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T16:25:26.652Z"
+      "checkedAt": "2026-12-16T19:06:19.889Z",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 4: 53 chars (212/265/232); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 H1 non-topic C2/OOV words: [halt, hitler]",
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P3). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ]
     },
     {
       "title": "Friendship Games",
