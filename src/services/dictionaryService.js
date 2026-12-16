@@ -514,6 +514,7 @@ export function rerankSensesByContext(
     certainPos = 'proper noun'
   } else if (!certainPos) {
     // 2. Determiner / Noun / Adjective rules
+    const prevIsAdjCue = prevWordIsAdj || ['big', 'new', 'old', 'good', 'great', 'important', 'different', 'various', 'key', 'major'].includes(prevWord)
     const isPluralOr3pS = norm !== lemma && /(?:s|es|ies)$/u.test(norm)
     const prevIsSingularDem = prevWord === 'this' || prevWord === 'that'
     const prevIsDet = DETERMINERS.has(prevWord) && !(prevIsSingularDem && isPluralOr3pS)
@@ -548,7 +549,7 @@ export function rerankSensesByContext(
       addBoost('noun', 85)
       certainPos = 'noun'
     } else if (
-      prevWordIsAdj &&
+      prevIsAdjCue &&
       !prevIsDet &&
       !nextWordIsNoun &&
       availablePos.has('noun')
@@ -633,7 +634,7 @@ export function rerankSensesByContext(
       /(?:s|es|ies)$/u.test(norm) &&
       !prevIsDet &&
       !prevIsPreposition &&
-      !prevWordIsAdj &&
+      !prevIsAdjCue &&
       (SINGULAR_SUBJECTS.has(prevWord) || nextWord === 'as' || nextWord === 'like')
     ) {
       // 3rd-person singular verb: "that acts as a defense", "it works like..."

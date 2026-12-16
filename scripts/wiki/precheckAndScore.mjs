@@ -173,6 +173,7 @@ export function scoreAndOrderTopicBucket(items = [], {
 } = {}) {
   const list = [...(items || [])]
   if (list.length <= 2) return list
+  if (list.every(it => typeof it?.usableImgCount !== 'number' && typeof it?.srcChars !== 'number')) return list
   const rates = bucketRates?.rates instanceof Map ? bucketRates.rates : new Map()
   const scored = list.map((item, idx) => {
     const bKey = getCandidateBucketKey(item)

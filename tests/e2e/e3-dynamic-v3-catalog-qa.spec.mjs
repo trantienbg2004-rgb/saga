@@ -61,12 +61,12 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
 
   for (const vp of SELECTED_VIEWPORTS) {
     test(`E3.2 [${vp.name}] Full dynamic matrix: 100% active V3 stories × A/B/C × every content page`, async ({ browser }) => {
-      test.setTimeout(180_000)
       const { manifest, stories } = loadActiveCatalogManifest()
       const targetStories = TARGET_ID_FILTER
         ? stories.filter((s) => TARGET_ID_FILTER.has(s.sourceUrl) || TARGET_ID_FILTER.has(s.id))
         : stories
       const targetCount = targetStories.length
+      test.setTimeout(Math.max(180_000, targetCount * 8_000))
 
       // Build headline -> story lookup by ID (all 3 level headlines mapped to canonical story.id)
       const headlineToStory = new Map()

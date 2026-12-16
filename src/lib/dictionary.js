@@ -180,7 +180,7 @@ export function sanitizeIpaForHeadword(ipa, headword) {
   const cleanIpa = String(ipa || '').trim()
   const w = normalizeToken(headword)
   if (!cleanIpa || !w || w.includes(' ')) return cleanIpa
-  const singularNoSibilant = !/(?:s|z|x|ce|se|ze|ch|sh)$/u.test(w)
+  const singularNoSibilant = !/(?:s|z|x|ce|se|xe|ze|ch|sh)$/u.test(w)
   if (singularNoSibilant && /(?:[ptkbdgmnlrvðŋ]z|[ptk]s)\/?$/u.test(cleanIpa)) {
     return ''
   }
