@@ -284,7 +284,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
 }
 
 .app-shell .saga-tab-panel--review .section-header {
-  padding: 12px 0 8px;
+  padding: 10px 0 6px;
   margin: 0;
   border-bottom: 0;
   flex-shrink: 0;
@@ -304,8 +304,8 @@ html[data-theme="night"] .saga-tab-panel--profile {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 2px 0 8px;
+  gap: 8px;
+  padding: 2px 0 6px;
   overflow: hidden;
 }
 
@@ -407,27 +407,47 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
     0 24px 46px -8px rgba(0, 0, 0, 0.68);
 }
 
+.app-shell .saga-tab-panel--review .cloze-face--front .editorial-card-media {
+  height: clamp(92px, 19dvh, 176px);
+  max-height: clamp(92px, 19dvh, 176px);
+}
+
 .app-shell .saga-tab-panel--review .cloze-face--back .editorial-card-media {
-  height: clamp(124px, 23dvh, 178px);
-  max-height: clamp(124px, 23dvh, 178px);
+  height: clamp(82px, 16dvh, 164px);
+  max-height: clamp(82px, 16dvh, 164px);
+}
+
+.app-shell .saga-tab-panel--review .cloze-front-main {
+  min-height: 0;
+  padding: clamp(6px, 1.5dvh, 14px) 4px 0;
+  gap: clamp(12px, 2.4dvh, 20px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-shell .saga-tab-panel--review .cloze-front-main::-webkit-scrollbar {
+  display: none;
 }
 
 .app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer {
   flex: 1 1 0;
   min-height: 0;
-  padding: 12px 0 4px;
+  padding: clamp(8px, 1.5dvh, 12px) 0 4px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 14px;
+  gap: clamp(8px, 1.5dvh, 12px);
   overflow-y: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .app-shell .saga-tab-panel--review .cloze-answer-header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -464,6 +484,8 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
 
 .app-shell .saga-tab-panel--review .cloze-prompt {
   color: var(--ink-primary);
+  font-size: clamp(18px, 3dvh, 25px);
+  line-height: 1.45;
 }
 
 .app-shell .saga-tab-panel--review .cloze-blank {
@@ -473,7 +495,7 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
 
 .app-shell .saga-tab-panel--review .cloze-answer-head .review-word {
   font-family: var(--font-editorial);
-  font-size: clamp(24px, 6.8vw, 34px);
+  font-size: clamp(22px, 6vw, 32px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -521,10 +543,22 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
 .app-shell .saga-tab-panel--review .cloze-completed-sentence {
   font-family: var(--font-editorial);
   font-style: italic;
-  font-size: var(--soft-review-sentence-size);
-  line-height: 1.45;
+  font-size: clamp(15px, 2.3dvh, 18px);
+  line-height: 1.42;
   color: var(--ink-primary);
   border-color: var(--border-hairline);
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--back .review-meaning.cloze-answer-def {
+  margin: 0;
+  font-size: clamp(14.5px, 2.1dvh, 16px);
+  line-height: 1.42;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--back .cloze-answer-vi {
+  margin: 0;
+  font-size: clamp(13.5px, 1.9dvh, 15px);
+  line-height: 1.4;
 }
 
 .app-shell .saga-tab-panel--review .cloze-completed-sentence mark,
@@ -583,6 +617,33 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   border-radius: var(--soft-radius-btn);
   background: var(--ink-primary);
   color: var(--bg-paper);
+}
+
+@media (max-height: 600px) {
+  .app-shell .saga-tab-panel--review .section-header {
+    padding: 6px 0 4px;
+  }
+
+  .app-shell .saga-tab-panel--review .cloze-face,
+  .app-shell .saga-tab-panel--review .cloze-card:hover .cloze-face,
+  .app-shell .saga-tab-panel--review .cloze-card[data-revealed="true"] .cloze-face {
+    padding: 10px 12px;
+  }
+
+  .app-shell .saga-tab-panel--review .cloze-face--front .editorial-card-media {
+    height: 76px;
+    max-height: 76px;
+  }
+
+  .app-shell .saga-tab-panel--review .cloze-face--back .editorial-card-media {
+    height: 64px;
+    max-height: 64px;
+  }
+
+  .app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer {
+    padding: 6px 0 2px;
+    gap: 6px;
+  }
 }
 
 /* ============================================================================

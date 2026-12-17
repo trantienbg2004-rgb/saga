@@ -1,0 +1,150 @@
+import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const MOBILE_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+]
+
+const SEEDED_WORDS = [
+  {
+    id: 'spontaneous',
+    word: 'spontaneous',
+    displayWord: 'spontaneous',
+    pos: 'adjective',
+    ipa: '/spɒnˈteɪ.ni.əs/',
+    cefr: 'B2',
+    definition: 'Not planned.',
+    meaning: 'Not planned.',
+    vietnamese: 'tự phát, không có kế hoạch trước',
+    contextSentence: 'Their decision to travel across the country was completely spontaneous and joyful.',
+    storyTitle: 'Everyday Decisions',
+    savedAt: '2026-12-01T10:00:00.000Z',
+    due: '2026-12-01T10:00:00.000Z',
+  },
+]
+
+const SCREENSHOT_DIR = process.env.REVIEW_SCREENSHOT_DIR || ''
+const SCREENSHOT_TAG = process.env.REVIEW_SCREENSHOT_TAG || 'run'
+
+async function maybeCapture(page, vp, side) {
+  if (!SCREENSHOT_DIR) return
+  if (vp.width !== 375 && vp.width !== 390) return
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
+  const filePath = path.join(SCREENSHOT_DIR, `review-${SCREENSHOT_TAG}-${vp.width}x${vp.height}-${side}.png`)
+  await page.screenshot({ path: filePath })
+}
+
+test.describe('Review tab mobile card layout', () => {
+  for (const vp of MOBILE_VIEWPORTS) {
+    test(`Review front and back fit cleanly without clipping at ${vp.width}x${vp.height}`, async ({ page }) => {
+      await page.setViewportSize(vp)
+      await page.addInitScript((words) => {
+        try {
+          window.localStorage.setItem('dailyLoreWords', JSON.stringify(words))
+        } catch {
+          // ignore
+        }
+      }, SEEDED_WORDS)
+
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.locator('.bottom-nav button', { hasText: 'Review' }).click()
+
+      const reviewCard = page.locator('.cloze-card')
+      await expect(reviewCard).toBeVisible({ timeout: 15_000 })
+      await page.waitForTimeout(600)
+
+      await maybeCapture(page, vp, 'front')
+
+      const frontMetrics = await page.evaluate(() => {
+        const header = document.querySelector('.saga-tab-panel--review .section-header')
+        const stage = document.querySelector('.saga-tab-panel--review .review-stage')
+        const card = document.querySelector('.cloze-card')
+        const frontFace = document.querySelector('.cloze-face--front')
+        const actions = document.querySelector('.soft-review-actions')
+        const nav = document.querySelector('.bottom-nav')
+        const prompt = document.querySelector('.cloze-prompt')
+
+        const hr = header?.getBoundingClientRect()
+        const sr = stage?.getBoundingClientRect()
+        const cr = card?.getBoundingClientRect()
+        const fr = frontFace?.getBoundingClientRect()
+        const ar = actions?.getBoundingClientRect()
+        const nr = nav?.getBoundingClientRect()
+        const pr = prompt?.getBoundingClientRect()
+
+        return {
+          vh: window.innerHeight,
+          headerBottom: hr?.bottom ?? 0,
+          stageTop: sr?.top ?? 0,
+          stageBottom: sr?.bottom ?? 0,
+          cardTop: cr?.top ?? 0,
+          cardBottom: cr?.bottom ?? 0,
+          cardHeight: cr?.height ?? 0,
+          frontTop: fr?.top ?? 0,
+          frontBottom: fr?.bottom ?? 0,
+          actionsTop: ar?.top ?? 0,
+          actionsBottom: ar?.bottom ?? 0,
+          navTop: nr?.top ?? 0,
+          promptBottom: pr?.bottom ?? 0,
+        }
+      })
+
+      expect(frontMetrics.cardTop).toBeGreaterThanOrEqual(frontMetrics.headerBottom - 1)
+      expect(frontMetrics.cardBottom).toBeLessThanOrEqual(frontMetrics.actionsTop + 1)
+      expect(frontMetrics.actionsBottom).toBeLessThanOrEqual(frontMetrics.navTop + 1)
+      expect(frontMetrics.promptBottom).toBeLessThanOrEqual(frontMetrics.frontBottom + 1)
+
+      const availableBetweenHeaderAndActions = frontMetrics.actionsTop - frontMetrics.headerBottom
+      expect(frontMetrics.cardHeight).toBeGreaterThanOrEqual(availableBetweenHeaderAndActions * 0.7)
+
+      // Flip card to back face
+      await reviewCard.click()
+      await expect(reviewCard).toHaveAttribute('data-revealed', 'true')
+      await page.waitForTimeout(550)
+
+      await maybeCapture(page, vp, 'back')
+
+      const backMetrics = await page.evaluate(() => {
+        const backFace = document.querySelector('.cloze-face--back')
+        const answer = document.querySelector('.cloze-face--back .cloze-card-answer')
+        const meaning = document.querySelector('.cloze-face--back .review-meaning')
+        const vi = document.querySelector('.cloze-face--back .cloze-answer-vi')
+        const actions = document.querySelector('.soft-review-actions')
+        const nav = document.querySelector('.bottom-nav')
+
+        const br = backFace?.getBoundingClientRect()
+        const ansRect = answer?.getBoundingClientRect()
+        const mr = meaning?.getBoundingClientRect()
+        const vr = vi?.getBoundingClientRect()
+        const ar = actions?.getBoundingClientRect()
+        const nr = nav?.getBoundingClientRect()
+
+        return {
+          backTop: br?.top ?? 0,
+          backBottom: br?.bottom ?? 0,
+          backHeight: br?.height ?? 0,
+          answerClientHeight: answer?.clientHeight ?? 0,
+          answerScrollHeight: answer?.scrollHeight ?? 0,
+          answerBottom: ansRect?.bottom ?? 0,
+          meaningBottom: mr?.bottom ?? 0,
+          meaningTop: mr?.top ?? 0,
+          viBottom: vr?.bottom ?? 0,
+          actionsTop: ar?.top ?? 0,
+          navTop: nr?.top ?? 0,
+          meaningText: meaning?.textContent?.trim() ?? '',
+        }
+      })
+
+      expect(backMetrics.meaningText).toContain('Not planned.')
+      expect(backMetrics.backBottom).toBeLessThanOrEqual(backMetrics.actionsTop + 1)
+      expect(backMetrics.actionsTop).toBeLessThanOrEqual(backMetrics.navTop)
+      // Ensure meaning is not clipped below the visible back card face
+      expect(backMetrics.meaningBottom).toBeLessThanOrEqual(backMetrics.backBottom + 1)
+      // And ensure answer container itself doesn't clip content without scroll
+      expect(backMetrics.answerScrollHeight).toBeLessThanOrEqual(backMetrics.answerClientHeight + 2)
+    })
+  }
+})
