@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T22:18:08.070Z",
+  "updatedAt": "2026-12-17T01:05:27.660Z",
   "total": 1785,
   "counts": {
-    "pending": 1144,
-    "published": 76,
+    "pending": 1143,
+    "published": 77,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 247,
     "skipped_quality": 318
@@ -83,8 +83,8 @@
       "total": 181
     },
     "Sports": {
-      "pending": 115,
-      "published": 5,
+      "pending": 114,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 13,
       "skipped_quality": 41,
@@ -25781,7 +25781,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Lacrosse",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 101956,
       "embeddedPhotoEstimate": 17,
