@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T07:16:43.628Z",
+  "updatedAt": "2026-12-17T08:10:26.055Z",
   "total": 1785,
   "counts": {
-    "pending": 1139,
+    "pending": 1138,
     "published": 77,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 249,
-    "skipped_quality": 320
+    "skipped_quality": 321
   },
   "byTopic": {
     "Politics": {
@@ -75,11 +75,11 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 123,
+      "pending": 122,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 9,
-      "skipped_quality": 41,
+      "skipped_quality": 42,
       "total": 181
     },
     "Sports": {
@@ -27328,12 +27328,20 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 41999,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Corfu_(city)"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Corfu_(city)",
+      "qualityErrors": [
+        "C1-C2: textbook \"[Topic]: [A, B, C]\" colon headline is forbidden; use a curiosity-driven hook (\"Corfu: Venetian Legacy and British Influence\")",
+        "B1-B2 Difficulty 3.36 outside [3.45, 4.88]",
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P2); F7 (required evidence P12). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P5); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"venetian\""
+      ],
+      "checkedAt": "2026-12-17T08:10:26.054Z"
     },
     {
       "title": "Bangsamoro peace process",
