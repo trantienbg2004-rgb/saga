@@ -262,6 +262,15 @@ jobs:
           echo "ERROR: git pull --rebase --autostash + push failed after 3 attempts."
           exit 1
 
+      - name: Save SAGA Engine V2 cache and provider state
+        if: ${{ always() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' && vars.SAGA_DISABLE_CI_CACHE != '1' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/engine-cache
+            data/provider_state.json
+          key: saga-engine-cache-v2-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Final publishing status check
         id: final_status
         if: ${{ !cancelled() }}
@@ -304,13 +313,4 @@ jobs:
             exit 1
           fi
           echo "Auto Wiki Publish completed cleanly (stop_reason=${STOP_REASON}, published_count=${PUBLISHED_COUNT})."
-
-      - name: Save SAGA Engine V2 cache and provider state
-        if: ${{ always() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' && vars.SAGA_DISABLE_CI_CACHE != '1' }}
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            data/engine-cache
-            data/provider_state.json
-          key: saga-engine-cache-v2-${{ github.run_id }}-${{ github.run_attempt }}
 
