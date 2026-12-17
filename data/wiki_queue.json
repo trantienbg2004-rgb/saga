@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T16:19:23.582Z",
+  "updatedAt": "2026-12-17T18:14:55.113Z",
   "total": 1785,
   "counts": {
-    "pending": 1040,
-    "published": 81,
+    "pending": 1039,
+    "published": 82,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 298,
     "skipped_quality": 366
   },
   "byTopic": {
     "Politics": {
-      "pending": 103,
-      "published": 7,
+      "pending": 102,
+      "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 32,
       "skipped_quality": 36,
@@ -3756,7 +3756,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Illegal_drug_trade",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121424,
       "embeddedPhotoEstimate": 6,
