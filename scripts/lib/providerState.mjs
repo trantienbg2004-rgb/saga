@@ -40,8 +40,11 @@ export function parseResetDurationMs(msg = '', retryAfterMs = null) {
   return totalMs > 0 ? totalMs + 1000 : null
 }
 
-export async function loadProviderState(stateFile, nowMs = Date.now()) {
+export async function loadProviderState(stateFile, nowMs = Date.now(), env = process.env) {
   const locks = {}
+  if (env?.SAGA_PROVIDER_STATE_CACHE === '0') {
+    return { version: 1, updatedAt: new Date(nowMs).toISOString(), locks }
+  }
   try {
     const raw = JSON.parse(await fs.readFile(stateFile, 'utf8'))
     for (const [k, entry] of Object.entries(raw?.locks || {})) {
@@ -55,7 +58,10 @@ export async function loadProviderState(stateFile, nowMs = Date.now()) {
   return { version: 1, updatedAt: new Date(nowMs).toISOString(), locks }
 }
 
-export async function saveProviderState(stateFile, locks = {}, nowMs = Date.now()) {
+export async function saveProviderState(stateFile, locks = {}, nowMs = Date.now(), env = process.env) {
+  if (env?.SAGA_PROVIDER_STATE_CACHE === '0') {
+    return { version: 1, updatedAt: new Date(nowMs).toISOString(), locks: {} }
+  }
   const active = {}
   for (const [k, entry] of Object.entries(locks || {})) {
     if (entry && Number(entry.lockedUntil) > nowMs) {

@@ -74,6 +74,10 @@ const GROQ_TPM_WINDOW_MS = 60_000
 const GROQ_SAFE_TPM_LIMIT = 6500
 const HEAVY_PROMPT_TOKEN_THRESHOLD = 3000
 const MAX_WAIT_RECOVERY_ROUNDS = 4
+const MAX_SAME_ROUTE_TRANSIENT_RETRIES = 3
+const TRANSIENT_RETRY_BASE_MS = 1_000
+const TRANSIENT_RETRY_JITTER_MS = 500
+const TRANSIENT_RETRY_MAX_DELAY_MS = 15_000
 
 const GROQ_ROLE_MAX_TOKENS = Object.freeze({
   blueprint: 1200,
@@ -556,6 +560,8 @@ export function createLLMRouter({
   onPersistentLock = null,
   geminiSameProject = true,
   circuitBreakerEnabled = env?.SAGA_ROUTER_CIRCUIT_BREAKER !== '0',
+  transientRetryEnabled = env?.SAGA_ROUTER_TRANSIENT_RETRY !== '0',
+  visionGeminiOnly = env?.SAGA_ROUTER_VISION_GEMINI_ONLY !== '0',
 } = {}) {
   const keysByProvider = resolveProviderKeys(env, { geminiApiKey, geminiApiKeys })
   const allKeyObjects = [
@@ -665,11 +671,13 @@ export function createLLMRouter({
     return Math.max(0, last + minSpacing - nowMs)
   }
 
-  function buildCandidateRoutes({ role = 'generate', excludeProvider = null, excludeModel = null, modelChainOverride = null, estInputTokens = 0 } = {}) {
+  function buildCandidateRoutes({ role = 'generate', excludeProvider = null, excludeModel = null, modelChainOverride = null, estInputTokens = 0, hasExtraParts = false } = {}) {
     const nowMs = nowFn()
-    // The Groq routes have a deliberately small output cap; a complete three-level
-    // draft or multi-level patch should never be sent to them only to truncate.
-    let providerOrder = (['single_pass', 'multi_level_patch'].includes(role)
+    // The Groq routes have a deliberately small output cap and text-only transport;
+    // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
+    const geminiOnly = ['single_pass', 'multi_level_patch'].includes(role)
+      || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
+    let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
       .filter(p => !trippedProviders.has(p))
     if (!providerOrder.length) return []
@@ -841,7 +849,14 @@ export function createLLMRouter({
     let lastErr = null
 
     for (let pass = 0; pass <= MAX_WAIT_RECOVERY_ROUNDS; pass++) {
-      const routes = buildCandidateRoutes({ role, excludeProvider, excludeModel, modelChainOverride, estInputTokens: estTotalForGroq })
+      const routes = buildCandidateRoutes({
+        role,
+        excludeProvider,
+        excludeModel,
+        modelChainOverride,
+        estInputTokens: estTotalForGroq,
+        hasExtraParts: Array.isArray(extraParts) && extraParts.length > 0,
+      })
       const tempCooldownKeysInCall = new Set()
 
       for (const route of routes) {
@@ -879,6 +894,7 @@ export function createLLMRouter({
         let isLengthRetry = false
         let omitResponseFormat = false
         let malformedRetried = false
+        let transientRetries = 0
         let attemptSystemInstruction = systemInstruction
 
         while (true) {
@@ -1000,6 +1016,22 @@ export function createLLMRouter({
             if (err.kind === 'not_found') {
               permanentlyDeadModels.add(modelId(route.provider, route.model))
               break
+            }
+            if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
+              if (transientRetryEnabled && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
+                const retryDelayMs = Math.min(
+                  TRANSIENT_RETRY_MAX_DELAY_MS,
+                  Math.max(Number(err.retryAfterMs) || 0, TRANSIENT_RETRY_BASE_MS * (2 ** transientRetries))
+                    + Math.floor(Math.random() * TRANSIENT_RETRY_JITTER_MS)
+                )
+                const remBudgetForRetry = deadlineMs - nowFn() - retryDelayMs
+                if (!Number.isFinite(deadlineMs) || remBudgetForRetry >= 10_000) {
+                  transientRetries++
+                  console.warn(`[llmRouter] Transient ${err.kind} (HTTP ${err.status || 'n/a'}) on ${route.provider}/${route.keyObj.label}/${route.model}; retrying same route (${transientRetries}/${MAX_SAME_ROUTE_TRANSIENT_RETRIES}) in ${retryDelayMs}ms...`)
+                  await waitImpl(retryDelayMs)
+                  continue
+                }
+              }
             }
             if (err.kind === 'unavailable') {
               const mKey = modelId(route.provider, route.model)
