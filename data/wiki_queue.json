@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T07:04:18.459Z",
+  "updatedAt": "2026-12-17T07:16:43.628Z",
   "total": 1785,
   "counts": {
-    "pending": 1140,
+    "pending": 1139,
     "published": 77,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 249,
-    "skipped_quality": 319
+    "skipped_quality": 320
   },
   "byTopic": {
     "Politics": {
@@ -43,11 +43,11 @@
       "total": 178
     },
     "Culture": {
-      "pending": 114,
+      "pending": 113,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 26,
-      "skipped_quality": 29,
+      "skipped_quality": 30,
       "total": 178
     },
     "Science & Technology": {
@@ -12881,7 +12881,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Christianity",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 232939,
       "embeddedPhotoEstimate": 13,
@@ -12891,7 +12891,10 @@
       "precheckedAt": "2026-12-15T18:57:21.503Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T18:57:28.553Z"
+      "checkedAt": "2026-12-17T07:16:43.628Z",
+      "qualityErrors": [
+        "B1-B2 page 5: dictionary preflight rejects [reformers]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Mermaid",
