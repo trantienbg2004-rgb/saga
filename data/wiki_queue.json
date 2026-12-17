@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T08:10:26.055Z",
+  "updatedAt": "2026-12-17T10:00:52.982Z",
   "total": 1785,
   "counts": {
-    "pending": 1138,
+    "pending": 1137,
     "published": 77,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 249,
-    "skipped_quality": 321
+    "skipped_quality": 322
   },
   "byTopic": {
     "Politics": {
@@ -75,11 +75,11 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 122,
+      "pending": 121,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 9,
-      "skipped_quality": 42,
+      "skipped_quality": 43,
       "total": 181
     },
     "Sports": {
@@ -27426,12 +27426,20 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 64299,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Brzeg"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Brzeg",
+      "qualityErrors": [
+        "A1-A2 page 3: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 40 chars (217/257/235); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 51 chars (204/255/253); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 5: 59 chars (203/262/259); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-17T10:00:52.982Z"
     },
     {
       "title": "Internationalism (politics)",
