@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T22:14:52.168Z",
+  "updatedAt": "2026-12-17T22:57:43.648Z",
   "total": 1785,
   "counts": {
-    "pending": 1039,
-    "published": 82,
+    "pending": 1015,
+    "published": 83,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 298,
-    "skipped_quality": 366
+    "skipped_no_lead_image": 310,
+    "skipped_quality": 377
   },
   "byTopic": {
     "Politics": {
-      "pending": 102,
+      "pending": 99,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 32,
+      "skipped_no_lead_image": 35,
       "skipped_quality": 36,
       "total": 178
     },
     "Economy": {
-      "pending": 97,
+      "pending": 95,
       "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 33,
-      "skipped_quality": 40,
+      "skipped_quality": 42,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 101,
+      "pending": 99,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 29,
+      "skipped_no_lead_image": 31,
       "skipped_quality": 39,
       "total": 180
     },
     "Society": {
-      "pending": 108,
+      "pending": 106,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 28,
+      "skipped_no_lead_image": 30,
       "skipped_quality": 34,
       "total": 178
     },
     "Culture": {
-      "pending": 103,
+      "pending": 101,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 28,
-      "skipped_quality": 38,
+      "skipped_no_lead_image": 29,
+      "skipped_quality": 39,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 102,
+      "pending": 100,
       "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 46,
-      "skipped_quality": 22,
+      "skipped_no_lead_image": 47,
+      "skipped_quality": 23,
       "total": 176
     },
     "Environment": {
-      "pending": 109,
-      "published": 7,
+      "pending": 105,
+      "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 39,
+      "skipped_quality": 42,
       "total": 180
     },
     "Health": {
-      "pending": 102,
+      "pending": 100,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 51,
+      "skipped_no_lead_image": 53,
       "skipped_quality": 19,
       "total": 180
     },
     "History & Geography": {
-      "pending": 112,
+      "pending": 109,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
-      "skipped_quality": 52,
+      "skipped_no_lead_image": 10,
+      "skipped_quality": 54,
       "total": 181
     },
     "Sports": {
-      "pending": 103,
+      "pending": 101,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 17,
-      "skipped_quality": 47,
+      "skipped_quality": 49,
       "total": 174
     }
   },
@@ -3465,7 +3465,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/No_Border_network",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16322,
       "embeddedPhotoEstimate": 2,
@@ -3475,7 +3475,7 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-17T22:54:27.363Z"
     },
     {
       "title": "Post-Islamism",
@@ -4519,7 +4519,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Inheritance",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 34022,
       "embeddedPhotoEstimate": 3,
@@ -4529,7 +4529,7 @@
       "precheckedAt": "2026-12-16T00:56:47.757Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:51.096Z"
+      "checkedAt": "2026-12-17T22:51:44.370Z"
     },
     {
       "title": "Injunction",
@@ -4989,7 +4989,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/State_(polity)",
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119890,
       "embeddedPhotoEstimate": 4,
@@ -4997,7 +4997,8 @@
       "srcChars": 119890,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-17T22:57:43.648Z"
     },
     {
       "title": "Economic policy",
@@ -5452,7 +5453,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amazon_(company)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 160350,
       "embeddedPhotoEstimate": 0,
@@ -5460,7 +5461,11 @@
       "srcChars": 160350,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.2%>=2.2%"
+      ],
+      "checkedAt": "2026-12-17T22:54:12.960Z"
     },
     {
       "title": "Solar cell",
@@ -5470,7 +5475,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Solar_cell",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 154364,
       "embeddedPhotoEstimate": 0,
@@ -5478,7 +5483,11 @@
       "srcChars": 154362,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-17T15:56:46.238Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 26.8% < min 31%"
+      ],
+      "checkedAt": "2026-12-17T22:57:14.364Z"
     },
     {
       "title": "Mining",
@@ -8475,7 +8484,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peace_of_Augsburg",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16104,
       "embeddedPhotoEstimate": 1,
@@ -8485,7 +8494,7 @@
       "precheckedAt": "2026-12-16T00:56:47.757Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:50.349Z"
+      "checkedAt": "2026-12-17T22:55:58.893Z"
     },
     {
       "title": "Comprehensive Agreement on the Bangsamoro",
@@ -10343,7 +10352,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Columbia_University",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 189759,
       "embeddedPhotoEstimate": 19,
@@ -10353,7 +10362,7 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.244Z"
+      "checkedAt": "2026-12-17T22:52:00.268Z"
     },
     {
       "title": "Homosexuality",
@@ -10943,7 +10952,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Polygamy",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 155497,
       "embeddedPhotoEstimate": 6,
@@ -10953,7 +10962,7 @@
       "precheckedAt": "2026-12-16T00:56:47.757Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:50.349Z"
+      "checkedAt": "2026-12-17T22:54:31.969Z"
     },
     {
       "title": "Psychotherapy",
@@ -14751,7 +14760,7 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Harley_Morenstein",
       "hasLeadImage": true,
       "views": 38252,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 13660,
       "embeddedPhotoEstimate": 0,
@@ -14759,7 +14768,11 @@
       "srcChars": 13660,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 5: dictionary preflight rejects [filmmaker]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-17T22:53:43.602Z"
     },
     {
       "title": "Moon",
@@ -17116,7 +17129,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bacteria",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 161480,
       "embeddedPhotoEstimate": 0,
@@ -17126,7 +17139,11 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.244Z"
+      "checkedAt": "2026-12-17T22:52:04.597Z",
+      "qualityErrors": [
+        "C1-C2: selected core facts lack page citations: F7 (required evidence P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 1: dictionary preflight rejects [prokaryotic, multicellular]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Amphibian",
@@ -17366,7 +17383,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Great_white_shark",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133685,
       "embeddedPhotoEstimate": 0,
@@ -17376,7 +17393,10 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.244Z"
+      "checkedAt": "2026-12-17T22:55:26.062Z",
+      "qualityErrors": [
+        "C1-C2 page 4: dictionary preflight rejects [sensationalized]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Turtle",
@@ -17386,7 +17406,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Turtle",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 132050,
       "embeddedPhotoEstimate": 0,
@@ -17396,7 +17416,10 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.245Z"
+      "checkedAt": "2026-12-17T22:57:41.932Z",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.23%>=2.2%"
+      ]
     },
     {
       "title": "Allosaurus",
@@ -17630,7 +17653,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Blue_whale",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119422,
       "embeddedPhotoEstimate": 18,
@@ -19930,7 +19953,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Natural_selection",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 124737,
       "embeddedPhotoEstimate": 6,
@@ -19940,7 +19963,7 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.245Z"
+      "checkedAt": "2026-12-17T22:57:21.120Z"
     },
     {
       "title": "Concussion",
@@ -20616,7 +20639,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Schizophrenia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 191837,
       "embeddedPhotoEstimate": 8,
@@ -20626,7 +20649,7 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.245Z"
+      "checkedAt": "2026-12-17T22:54:24.914Z"
     },
     {
       "title": "Malnutrition",
@@ -22389,7 +22412,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nauru",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121699,
       "embeddedPhotoEstimate": 0,
@@ -22397,7 +22420,11 @@
       "srcChars": 121699,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.2%>=2.2%"
+      ],
+      "checkedAt": "2026-12-17T22:51:55.477Z"
     },
     {
       "title": "Song dynasty",
@@ -22407,7 +22434,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Song_dynasty",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120354,
       "embeddedPhotoEstimate": 0,
@@ -22415,7 +22442,11 @@
       "srcChars": 120354,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.2%>=2.2%"
+      ],
+      "checkedAt": "2026-12-17T22:55:52.687Z"
     },
     {
       "title": "Radiocarbon dating",
@@ -22425,7 +22456,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Radiocarbon_dating",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107196,
       "embeddedPhotoEstimate": 0,
@@ -22433,7 +22464,8 @@
       "srcChars": 107196,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-17T22:57:34.146Z"
     },
     {
       "title": "Falkland Islands",
@@ -26151,7 +26183,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Long_jump",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100455,
       "embeddedPhotoEstimate": 4,
@@ -26161,7 +26193,10 @@
       "precheckedAt": "2026-12-16T00:56:47.757Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:47.886Z"
+      "checkedAt": "2026-12-17T22:57:38.774Z",
+      "qualityErrors": [
+        "C1-C2 page 5: dictionary preflight rejects [biomechanical]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Lego",
@@ -26605,7 +26640,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Beauty_pageant",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68013,
       "embeddedPhotoEstimate": 6,
@@ -26615,7 +26650,10 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.245Z"
+      "checkedAt": "2026-12-17T22:54:01.376Z",
+      "qualityErrors": [
+        "C1-C2 page 4: dictionary preflight rejects [exclusionary]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Javelin throw",
@@ -27039,12 +27077,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 36331,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Arab_Agricultural_Revolution"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Arab_Agricultural_Revolution",
+      "checkedAt": "2026-12-17T22:56:10.597Z"
     },
     {
       "title": "Polar amplification",
@@ -27383,12 +27422,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 30705,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Common_heritage_of_humanity"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Common_heritage_of_humanity",
+      "checkedAt": "2026-12-17T22:51:59.125Z"
     },
     {
       "title": "Peace of Westphalia",
@@ -27555,12 +27595,18 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 72001,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/BBC_Radio_3"
+      "sourceUrl": "https://en.wikipedia.org/wiki/BBC_Radio_3",
+      "qualityErrors": [
+        "B1-B2 Difficulty 3.4 outside [3.45, 4.88]",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"highbrow\"",
+        "C1-C2 page 1: dictionary preflight rejects [redefined]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-17T22:56:05.141Z"
     },
     {
       "title": "Global cooling",
@@ -28466,7 +28512,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 80726,
       "embeddedPhotoEstimate": 2,
@@ -28477,7 +28523,7 @@
       "precheckedAt": "2026-12-15T23:58:12.698Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T23:58:23.245Z"
+      "checkedAt": "2026-12-17T22:52:03.816Z"
     },
     {
       "title": "United States–Taliban deal",
