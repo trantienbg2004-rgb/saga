@@ -37,7 +37,7 @@ import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llm
 import {loadProviderState,saveProviderState} from './lib/providerState.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
 import {evaluateCandidatePrecheck,loadHistoricalBucketRates,scoreAndOrderTopicBucket} from './wiki/precheckAndScore.mjs'
-import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,extractRequiredGlossaryHints,isEmptyBlueprintInfraFailure,shouldFailFastAfterRound1} from './wiki/phase3RepairHelpers.mjs'
+import {MAX_UNIFIED_REPAIR_ROUNDS,V2_MAX_AI_CALLS_PER_ARTICLE,buildRepairGuidanceAppendix,deleteArticleCheckpoint,extractRequiredGlossaryHints,isArticleCheckpointEnabled,isEmptyBlueprintInfraFailure,readArticleCheckpoint,shouldFailFastAfterRound1,writeArticleCheckpoint} from './wiki/phase3RepairHelpers.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -1800,6 +1800,17 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
  const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}" | focus="${op.focus}" | factIds=[${(op.factIds||[]).join(', ')}]`).join('\n')
  const plan=blueprint?.levelPlans?.[level]||{}
  const vocabGuide=buildSourceCefrLexicalGuidance(level,passages,source.sourceTitle)
+ const promptYieldFixes=process.env.SAGA_PROMPT_YIELD_FIXES!=='0'
+ const factSheetList=Array.isArray(blueprint?.factSheet)?blueprint.factSheet:[]
+ const requiredFactCitations=promptYieldFixes
+  ?(Array.isArray(plan?.selectedFactIds)?plan.selectedFactIds:[])
+   .map(fid=>{
+    const f=factSheetList.find(row=>row?.id===fid)
+    const ev=(Array.isArray(f?.evidenceIds)?f.evidenceIds:[]).filter(Boolean)
+    return ev.length?`${fid}->[${ev.join(',')}]`:null
+   })
+   .filter(Boolean)
+  :[]
  return [
   `Write ONLY the ${level} version of the SAGA article "${source.sourceTitle}" (${topic}) using the locked shared outline and photos below. Return pure JSON only.`,
   '',
@@ -1811,13 +1822,14 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   `LEVEL PLAN (${level})`,
   JSON.stringify(plan),
+  ...(requiredFactCitations.length?[`REQUIRED FACT CITATIONS (every selectedFactId must be cited in pages[].evidenceIds): ${requiredFactCitations.join(', ')}`]:[]),
   '',
   'FACT SHEET',
   JSON.stringify(blueprint?.factSheet||{}),
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–8 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- SWEET-SPOT LENGTH & PARITY: Write 3–4 short sentences for A1-A2 (8–12w each), 3 clear sentences for B1-B2 (10–15w each), and 2 balanced sentences for C1-C2 (15–17w each) for ` +'`text`'+` aiming strictly at 220–228 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER exceed 238 chars.`,
+  `- SWEET-SPOT LENGTH & PARITY: Write 3–4 short sentences for A1-A2 (8–12w each), 3 clear sentences for B1-B2 (10–15w each), and 2 balanced sentences for C1-C2 (15–17w each) for ` +'`text`'+` aiming strictly at 220–228 characters (hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars on EVERY card including the last card; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference across levels). NEVER exceed 238 chars.${promptYieldFixes&&level==='A1-A2'?' Because A1-A2 uses short words, ensure every card reaches 215–232 characters (never under 205 chars).':''}`,
   `- OPTIONAL altText: For each card, also provide "altText" (one distinct complete 214–234 char rewrite differing by ~8–10 chars from text at the same CEFR level, strictly <= 238 chars) so local verification can pick the tightest A/B/C length balance without extra AI calls.`,
   `- Never repeat facts from other cards; if short, add a real detail from FACT SHEET. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (BAD: "${source.sourceTitle} is a species of..." -> GOOD: "Tiny stone blades once shaped how early farmers cleared dense forests.").`,
@@ -3045,6 +3057,14 @@ const isAuthError=err=>err instanceof GeminiAuthError||Boolean(err?.isAuthError)
 const isModelNotFoundError=err=>err instanceof GeminiModelNotFoundError||Boolean(err?.isModelNotFound)||err?.status===404||/Gemini HTTP 404|\bNOT_FOUND\b|no longer available/i.test(String(err?.message||''))
 const isInvalidRequestError=err=>err instanceof GeminiInvalidRequestError||Boolean(err?.isInvalidRequest)||err?.status===400
 const isMalformedResponseError=err=>err instanceof GeminiMalformedResponseError||Boolean(err?.isMalformedResponse)||err?.kind==='invalid_response'
+export function isNonContentInfraError(err){
+ if(!err)return false
+ if(err instanceof WikiApiPause||err instanceof GeminiQuotaExhausted||err instanceof PublishingBudgetExceeded||err?.isBudget)return true
+ if(isQuotaError(err)||isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err))return true
+ if(err?.kind==='invalid_response'||err?.kind==='mixed_failover_failure'||err?.kind==='wikimedia_throttled'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported))return true
+ const msg=String(err?.message||'')
+ return /\b(?:429|502|503|504)\b|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|fetch failed|wikimedia.*throttl|empty shared blueprint|all llm routes failed/i.test(msg)
+}
 
 function ensureKeyState(keyState){
  if(!keyState.exhaustedKeys)keyState.exhaustedKeys=new Set()
@@ -4261,70 +4281,101 @@ export async function generateLoreCardsV2ThreeStep({
  minRetryBudgetMs=20_000,
  maxRepairsPerLevel=2,
  preflightDraftRoot=null,
- cache=null
+ cache=null,
+ checkpointDir=null,
+ checkpointKey=null,
+ sourceVersionToken='',
+ photoSig=''
 }={}){
  let geminiCalls=0
  const modelsUsed=new Set()
+ const useCkpt=Boolean(checkpointDir&&checkpointKey&&isArticleCheckpointEnabled())
+ const ckpt=useCkpt?await readArticleCheckpoint(checkpointDir,checkpointKey,{sourceVersionToken,photoSig}).catch(()=>null):null
+ const saveCkpt=async data=>{
+  if(!useCkpt)return
+  await writeArticleCheckpoint(checkpointDir,checkpointKey,{
+   title:source?.sourceTitle||'',
+   sourceVersionToken,
+   photoSig,
+   ...data
+  }).catch(()=>{})
+ }
 
- // Step 1: 1 call -> shared factSheet + outline + levelPlans, then lock photos
- const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
- let bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
- geminiCalls++
- if(bpRes?.model)modelsUsed.add(bpRes.model)
- let blueprint=bpRes?.draft||{}
- let rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
- if(isEmptyBlueprintInfraFailure({outline:rawOutline,model:bpRes?.model})){
-  bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
+ let blueprint=ckpt?.blueprint||null
+ let lockedOutline=Array.isArray(ckpt?.lockedOutline)&&ckpt.lockedOutline.length>=LORE_CARDS_PAGE_BOUNDS.min?ckpt.lockedOutline:null
+ const ckptVariants=ckpt?.variants&&typeof ckpt.variants==='object'?ckpt.variants:{}
+ const ckptGlossaries=ckpt?.perLevelGlossaries&&typeof ckpt.perLevelGlossaries==='object'?ckpt.perLevelGlossaries:{}
+
+ if(!blueprint||!lockedOutline){
+  // Step 1: 1 call -> shared factSheet + outline + levelPlans, then lock photos
+  const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
+  let bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
   geminiCalls++
   if(bpRes?.model)modelsUsed.add(bpRes.model)
   blueprint=bpRes?.draft||{}
-  rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
- }
- if(rawOutline.length===0){
-  const bpErr=new Error(`Empty shared blueprint outline (0 pages) from ${bpRes?.model||'LLM'}`)
-  bpErr.kind='invalid_response'
-  throw bpErr
- }
- if(rawOutline.length<LORE_CARDS_PAGE_BOUNDS.min||rawOutline.length>LORE_CARDS_PAGE_BOUNDS.max){
-  return {
-   ok:false,
-   geminiCalls,
-   modelsUsed:[...modelsUsed],
-   normalizedDraft:null,
-   quality:{ok:false,errors:[`Shared outline length ${rawOutline.length} outside ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max}`]}
+  let rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
+  if(isEmptyBlueprintInfraFailure({outline:rawOutline,model:bpRes?.model})){
+   bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint',maxOutputTokens:4096})
+   geminiCalls++
+   if(bpRes?.model)modelsUsed.add(bpRes.model)
+   blueprint=bpRes?.draft||{}
+   rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
   }
- }
+  if(rawOutline.length===0){
+   const bpErr=new Error(`Empty shared blueprint outline (0 pages) from ${bpRes?.model||'LLM'}`)
+   bpErr.kind='invalid_response'
+   throw bpErr
+  }
+  if(rawOutline.length<LORE_CARDS_PAGE_BOUNDS.min||rawOutline.length>LORE_CARDS_PAGE_BOUNDS.max){
+   return {
+    ok:false,
+    geminiCalls,
+    modelsUsed:[...modelsUsed],
+    normalizedDraft:null,
+    quality:{ok:false,errors:[`Shared outline length ${rawOutline.length} outside ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max}`]}
+   }
+  }
 
- const stubPages=rawOutline.map(op=>({imageId:op?.imageId||null,caption:'Photo',text:'Placeholder text.',evidenceIds:['P1']}))
- const stubVariants=Object.fromEntries(LEVELS.map(l=>[l,{headline:'Placeholder Headline For Card',pages:structuredClone(stubPages)}]))
- const photoLock=assignFixedCardPhotos(stubVariants,{source,articlePhotos:verifiedPhotos,usedImages,outline:rawOutline})
- if(!photoLock.ok){
-  return {
-   ok:false,
-   geminiCalls,
-   modelsUsed:[...modelsUsed],
-   photoFailure:photoLock.reason,
-   normalizedDraft:null,
-   quality:{ok:false,errors:[photoLock.reason]}
+  const stubPages=rawOutline.map(op=>({imageId:op?.imageId||null,caption:'Photo',text:'Placeholder text.',evidenceIds:['P1']}))
+  const stubVariants=Object.fromEntries(LEVELS.map(l=>[l,{headline:'Placeholder Headline For Card',pages:structuredClone(stubPages)}]))
+  const photoLock=assignFixedCardPhotos(stubVariants,{source,articlePhotos:verifiedPhotos,usedImages,outline:rawOutline})
+  if(!photoLock.ok){
+   return {
+    ok:false,
+    geminiCalls,
+    modelsUsed:[...modelsUsed],
+    photoFailure:photoLock.reason,
+    normalizedDraft:null,
+    quality:{ok:false,errors:[photoLock.reason]}
+   }
   }
- }
 
- const lockedOutline=rawOutline.map((op,idx)=>{
-  const lockedPage=photoLock.levelVariants?.['A1-A2']?.pages?.[idx]||{}
-  const matchedPhoto=verifiedPhotos.find(p=>p.imageId===lockedPage.imageId)
-  return {
-   ...op,
-   pageIndex:idx,
-   imageId:lockedPage.imageId||op?.imageId,
-   wikiCaption:matchedPhoto?.wikiCaption||matchedPhoto?.caption||'',
-   fileTitle:matchedPhoto?.fileTitle||''
-  }
- })
+  lockedOutline=rawOutline.map((op,idx)=>{
+   const lockedPage=photoLock.levelVariants?.['A1-A2']?.pages?.[idx]||{}
+   const matchedPhoto=verifiedPhotos.find(p=>p.imageId===lockedPage.imageId)
+   return {
+    ...op,
+    pageIndex:idx,
+    imageId:lockedPage.imageId||op?.imageId,
+    wikiCaption:matchedPhoto?.wikiCaption||matchedPhoto?.caption||'',
+    fileTitle:matchedPhoto?.fileTitle||''
+   }
+  })
+  await saveCkpt({blueprint,lockedOutline,variants:{},perLevelGlossaries:{}})
+ }else{
+  console.log(`[batch]   -> Checkpoint RESUME (${checkpointKey}): reusing blueprint + lockedOutline (${Object.keys(ckptVariants).length} level(s) cached).`)
+ }
 
  // Step 2: 3 independent calls (A1-A2, B1-B2, C1-C2) with unwrap + 2x incomplete-variant retry
  let variants={}
  const perLevelGlossaries={}
  for(const level of LEVELS){
+  const cachedLvl=ckptVariants[level]
+  if(cachedLvl&&Array.isArray(cachedLvl.pages)&&cachedLvl.pages.length>=lockedOutline.length){
+   variants[level]=cachedLvl
+   perLevelGlossaries[level]=Array.isArray(ckptGlossaries[level])?ckptGlossaries[level]:[]
+   continue
+  }
   const baseLvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
   let rawLvl={}
   let pages=[]
@@ -4347,6 +4398,7 @@ export async function generateLoreCardsV2ThreeStep({
    pages
   }
   perLevelGlossaries[level]=Array.isArray(rawLvl.glossary)?rawLvl.glossary:[]
+  await saveCkpt({blueprint,lockedOutline,variants,perLevelGlossaries})
  }
 
  // Zero-AI local optimizer picks the optimal text/altText combination across A/B/C before repair calls
@@ -4587,6 +4639,7 @@ export async function runPublishWikiBatch({
  preparedPoolFile=undefined,
  statsFile=undefined,
  providerStateFile=undefined,
+ checkpointDir=undefined,
  maxZeroSuccessStreak=18
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
@@ -4608,6 +4661,9 @@ export async function runPublishWikiBatch({
  const resolvedRoot=path.resolve(root)
  const writeRoot=outputRoot?path.resolve(outputRoot):resolvedRoot
  const isIsolatedPilot=writeRoot!==resolvedRoot
+ const resolvedCheckpointDir=checkpointDir!==undefined
+  ?checkpointDir
+  :(dryRun||isIsolatedPilot?null:path.join(resolvedRoot,'data','engine-cache','checkpoints'))
 
  const finalizeAndReport=async summary=>{
   await writeGithubOutputs(summary,githubOutputFile).catch(()=>{})
@@ -5269,6 +5325,7 @@ export async function runPublishWikiBatch({
    let articleGeminiCalls=0
    const sourceVersionToken=source.sourceRevisionId||source.sourceContentHash||''
    const photoSig=sha256(verifiedPhotos.map(p=>p.url).join('|')).slice(0,12)
+   const articleCheckpointKey=Number.isSafeInteger(source?.pageId)?String(source.pageId):null
    const qualityGateVersion='v3-layout4-cefr2-parity205-245-d20-ui-dict-preflight'
    const editorialCacheKey=itemCanonicalKey?sha256(`${itemCanonicalKey}|${sourceVersionToken}|${photoSig}|${EDITORIAL_PROMPT_VERSION}|${modelChain[0]}|${qualityGateVersion}|${effectiveMinPhotos}`):''
    const cachedEditorial=(!dryRun&&!item._regenerate&&activeCache&&editorialCacheKey)?activeCache.get('editorial',editorialCacheKey):null
@@ -5336,7 +5393,11 @@ export async function runPublishWikiBatch({
       minRetryBudgetMs,
       maxRepairsPerLevel:2,
       preflightDraftRoot:(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?writeRoot:null,
-      cache:activeCache
+      cache:activeCache,
+      checkpointDir:resolvedCheckpointDir,
+      checkpointKey:articleCheckpointKey,
+      sourceVersionToken,
+      photoSig
      })
      articleGeminiCalls+=threeStep.geminiCalls||0
      stepOutcome={...threeStep,geminiCalls:articleGeminiCalls}
@@ -5354,6 +5415,7 @@ export async function runPublishWikiBatch({
     usedModel=(stepOutcome.modelsUsed||[])[0]||usedModel
     if(stepOutcome.photoFailure){
      console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (${stepOutcome.photoFailure}).`)
+     if(resolvedCheckpointDir&&articleCheckpointKey)await deleteArticleCheckpoint(resolvedCheckpointDir,articleCheckpointKey).catch(()=>{})
      if(!item._regenerate){
       item.status='skipped_no_lead_image'
       if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
@@ -5554,6 +5616,7 @@ export async function runPublishWikiBatch({
      }
     }
     skippedQuality.push(item.title)
+    if(resolvedCheckpointDir&&articleCheckpointKey)await deleteArticleCheckpoint(resolvedCheckpointDir,articleCheckpointKey).catch(()=>{})
     zeroSuccessStreak++
     if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
     recordOutcome('skipped_quality','quality_gate',quality.errors)
@@ -5733,18 +5796,82 @@ export async function runPublishWikiBatch({
      return
     }
     if(!dryRun){
-     const sharedGate=await runSharedPublishGate(writeRoot,[story],{
+     let sharedGate=await runSharedPublishGate(writeRoot,[story],{
       allowReplace:Boolean(item._regenerate&&targetStoryIds.has(story.id)),
       enforceMaxChars:true,
       enforceContract:true,
       ...(renderGateFn?{renderGateFn}:{}),
      })
+     if(sharedGate.rejected.length>0&&process.env.SAGA_DICT_REPAIR!=='0'){
+      const rej=sharedGate.rejected[0]
+      const badWords=(rej?.details?.addedMissingWords?.length?rej.details.addedMissingWords:rej?.details?.missingWords||[]).slice(0,15)
+      if(/^dict_(?:catalog_threshold_exceeded|article_missing_rate_exceeded):/.test(String(rej?.reason||''))&&badWords.length>0&&effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite&&articleGeminiCalls<MAX_AI_CALLS_PER_ARTICLE){
+       const wordRes=badWords.map(w=>new RegExp(`\\b${String(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i'))
+       const targetsByLevel={},errorsByLevel={}
+       for(const lvl of LEVELS){
+        const v=normalizedDraft?.variants?.[lvl]
+        if(!v)continue
+        const fixHeadline=wordRes.some(re=>re.test(String(v.headline||'')))
+        const failingPageIndexes=(v.pages||[]).map((p,i)=>wordRes.some(re=>re.test(String(p?.text||'')))?i:-1).filter(i=>i>=0)
+        if(fixHeadline||failingPageIndexes.length){
+         targetsByLevel[lvl]={fixHeadline,failingPageIndexes}
+         errorsByLevel[lvl]=[`${lvl}: replace dictionary-missing words [${badWords.join(', ')}] with common everyday English synonyms while preserving facts, CEFR level, and 215-235 char length.`]
+        }
+       }
+       if(Object.keys(targetsByLevel).length>0){
+        try{
+         const dictSchema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+         const dictOutline=(normalizedDraft.outline||[]).map((op,idx)=>({...op,pageIndex:idx}))
+         const dictPrompt=buildCombinedPagePatchRepairPrompt(source,trimmed.evidence,dictOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,normalizedDraft)
+         articleGeminiCalls++;totalGeminiCalls++
+         const dictRes=await invokeForItem(dictPrompt,{reserveMs:minRetryBudgetMs,schema:dictSchema,role:'dict_repair',maxOutputTokens:6144})
+         const patchedVariants=structuredClone(normalizedDraft.variants)
+         for(const lvl of Object.keys(targetsByLevel)){
+          if(dictRes?.draft?.variants?.[lvl])patchedVariants[lvl]=applyPagePatchRepair(patchedVariants[lvl],dictRes.draft.variants[lvl],dictOutline,targetsByLevel[lvl])
+         }
+         const candDraft=normalizeDraftForCatalog({...normalizedDraft,variants:patchedVariants},{source,evidence:trimmed.evidence,verifiedPhotos})
+         const candQ=validateArticleQuality(candDraft,source.sourceTitle,{source,evidence:trimmed.evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true})
+         const candUi=validateDraftReaderContract(candDraft)
+         if(candQ.ok&&candUi.ok){
+          const candAssigned=assignFixedCardPhotos(candDraft.variants,{source,articlePhotos:verifiedPhotos,usedImages:candidateUsedImages,outline:candDraft.outline})
+          if(candAssigned.ok){
+           const candBuilt=makeWikiStory({
+            title:candDraft.variants['B1-B2'].headline,topic:item.topic,source,
+            levelVariants:candAssigned.levelVariants,glossary:candDraft.glossary,
+            glossaryInflections:candDraft.glossaryInflections,glossaryPhrases:candDraft.glossaryPhrases,
+            editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,readerLayoutVersion:4,
+            modelsUsed:[...generationModelsUsed],
+            storyId:item._regenerate&&item._existingStory?.id?item._existingStory.id:undefined
+           })
+           if(validateWikiStory(candBuilt).accepted){
+            const retryGate=await runSharedPublishGate(writeRoot,[candBuilt],{
+             allowReplace:Boolean(item._regenerate&&targetStoryIds.has(candBuilt.id)),
+             enforceMaxChars:true,enforceContract:true,...(renderGateFn?{renderGateFn}:{})
+            })
+            if(retryGate.rejected.length===0){
+             story=candBuilt
+             normalizedDraft=candDraft
+             quality=candQ
+             assigned=candAssigned
+             sharedGate=retryGate
+             console.log(`[batch]   -> Dictionary repair succeeded; cleared ${rej.reason}.`)
+            }
+           }
+          }
+         }
+        }catch(dictErr){
+         console.warn(`[batch]   -> Dictionary repair skipped: ${dictErr?.message||dictErr}`)
+        }
+       }
+      }
+     }
      if(sharedGate.rejected.length>0){
       const rejection=sharedGate.rejected[0]
       if(String(rejection.reason||'').startsWith('rendered_layout_gate_error:'))throw Error(`Story failed shared publish gate: ${rejection.reason}`)
       const errors=rejection.issues||[rejection.reason]
       recordQualityHistogram(errors)
       console.warn(`[batch]   -> SKIPPED_QUALITY shared publish gate: ${rejection.reason}`)
+      if(resolvedCheckpointDir&&articleCheckpointKey)await deleteArticleCheckpoint(resolvedCheckpointDir,articleCheckpointKey).catch(()=>{})
       if(!item._regenerate){
        item.status='skipped_quality'
        if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
@@ -5807,6 +5934,7 @@ export async function runPublishWikiBatch({
      await checkpointQueue()
     }
     if(generatedStories.length>=targetPublished)stopDispatch=true
+    if(resolvedCheckpointDir&&articleCheckpointKey)await deleteArticleCheckpoint(resolvedCheckpointDir,articleCheckpointKey).catch(()=>{})
     committed=true
    })
    if(committed){
@@ -5838,7 +5966,9 @@ export async function runPublishWikiBatch({
     stopDispatch=true
     return
    }
-   const isInfraErr=isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err)||err?.kind==='invalid_response'||err?.kind==='mixed_failover_failure'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported)
+   const isInfraErr=process.env.SAGA_STRICT_STREAK_FILTER!=='0'
+    ?isNonContentInfraError(err)
+    :(isAuthError(err)||isModelNotFoundError(err)||isUnavailableError(err)||isTimeoutError(err)||isTemporaryRateLimitError(err)||isMalformedResponseError(err)||err?.kind==='invalid_response'||err?.kind==='mixed_failover_failure'||Boolean(err?.noUsableRoute)||(isInvalidRequestError(err)&&err?.modelUnsupported))
    recordOutcome(isInfraErr?'infra_error':'error','runtime',[err.message])
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
