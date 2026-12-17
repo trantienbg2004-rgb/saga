@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T02:13:34.919Z",
+  "updatedAt": "2026-12-17T04:06:57.295Z",
   "total": 1785,
   "counts": {
-    "pending": 1143,
+    "pending": 1142,
     "published": 77,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 247,
-    "skipped_quality": 318
+    "skipped_quality": 319
   },
   "byTopic": {
     "Politics": {
@@ -75,11 +75,11 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 124,
+      "pending": 123,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 9,
-      "skipped_quality": 40,
+      "skipped_quality": 41,
       "total": 181
     },
     "Sports": {
@@ -27307,12 +27307,16 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 36505,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Dar%C5%82owo"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Dar%C5%82owo",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.26%>=2.2%"
+      ],
+      "checkedAt": "2026-12-17T04:06:57.295Z"
     },
     {
       "title": "Corfu (city)",
