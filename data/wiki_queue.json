@@ -1,30 +1,30 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T20:35:51.240Z",
+  "updatedAt": "2026-12-18T22:01:09.866Z",
   "total": 1785,
   "counts": {
-    "pending": 679,
-    "published": 116,
+    "pending": 676,
+    "published": 117,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 452,
-    "skipped_quality": 537,
+    "skipped_quality": 539,
     "skipped_precheck": 1
   },
   "byTopic": {
     "Politics": {
-      "pending": 63,
-      "published": 12,
+      "pending": 62,
+      "published": 13,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 59,
       "skipped_quality": 44,
       "total": 178
     },
     "Economy": {
-      "pending": 62,
+      "pending": 61,
       "published": 14,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 45,
-      "skipped_quality": 59,
+      "skipped_quality": 60,
       "total": 180
     },
     "Conflict & Security": {
@@ -61,11 +61,11 @@
       "total": 176
     },
     "Environment": {
-      "pending": 70,
+      "pending": 69,
       "published": 12,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 73,
+      "skipped_quality": 74,
       "total": 180
     },
     "Health": {
@@ -2444,7 +2444,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-war_movement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
       "requeuedReason": "cefr_upgrade",
@@ -6560,7 +6560,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Manufacturing",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 55655,
       "embeddedPhotoEstimate": 0,
@@ -6568,7 +6568,15 @@
       "srcChars": 56622,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T20:15:54.612Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 3: body is 271 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 49 chars (212/261/240); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 36 chars (207/243/218); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 64 chars (207/271/236); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 39 chars (205/244/243); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T22:01:00.986Z"
     },
     {
       "title": "Weed",
@@ -19612,7 +19620,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amanita_phalloides",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68004,
       "embeddedPhotoEstimate": 0,
@@ -19620,7 +19628,15 @@
       "srcChars": 68004,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T20:15:54.613Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 3: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 195 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 2: 39 chars (203/242/233); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 45 chars (195/240/239); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 b2PlusTypesPct 29.3% < min 31%"
+      ],
+      "checkedAt": "2026-12-18T22:01:09.866Z"
     },
     {
       "title": "Tern",
