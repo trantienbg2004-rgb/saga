@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T07:07:31.588Z",
+  "updatedAt": "2026-12-18T08:35:34.881Z",
   "total": 1785,
   "counts": {
-    "pending": 865,
-    "published": 106,
+    "pending": 809,
+    "published": 107,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 383,
-    "skipped_quality": 431
+    "skipped_no_lead_image": 405,
+    "skipped_quality": 464
   },
   "byTopic": {
     "Politics": {
-      "pending": 81,
+      "pending": 76,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 44,
-      "skipped_quality": 42,
+      "skipped_no_lead_image": 48,
+      "skipped_quality": 43,
       "total": 178
     },
     "Economy": {
-      "pending": 82,
+      "pending": 76,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 38,
-      "skipped_quality": 47,
+      "skipped_no_lead_image": 40,
+      "skipped_quality": 51,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 86,
+      "pending": 80,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 38,
-      "skipped_quality": 43,
+      "skipped_no_lead_image": 43,
+      "skipped_quality": 44,
       "total": 180
     },
     "Society": {
-      "pending": 91,
-      "published": 9,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 43,
-      "skipped_quality": 35,
-      "total": 178
-    },
-    "Culture": {
-      "pending": 86,
-      "published": 10,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 37,
-      "skipped_quality": 45,
-      "total": 178
-    },
-    "Science & Technology": {
-      "pending": 84,
-      "published": 8,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 56,
-      "skipped_quality": 28,
-      "total": 176
-    },
-    "Environment": {
-      "pending": 91,
-      "published": 12,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 25,
-      "skipped_quality": 52,
-      "total": 180
-    },
-    "Health": {
-      "pending": 84,
-      "published": 9,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 65,
-      "skipped_quality": 22,
-      "total": 180
-    },
-    "History & Geography": {
-      "pending": 95,
-      "published": 11,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
-      "skipped_quality": 63,
-      "total": 181
-    },
-    "Sports": {
       "pending": 85,
       "published": 10,
       "skipped_no_image": 0,
+      "skipped_no_lead_image": 45,
+      "skipped_quality": 38,
+      "total": 178
+    },
+    "Culture": {
+      "pending": 81,
+      "published": 10,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 38,
+      "skipped_quality": 49,
+      "total": 178
+    },
+    "Science & Technology": {
+      "pending": 79,
+      "published": 8,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 58,
+      "skipped_quality": 31,
+      "total": 176
+    },
+    "Environment": {
+      "pending": 85,
+      "published": 12,
+      "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 54,
+      "skipped_quality": 58,
+      "total": 180
+    },
+    "Health": {
+      "pending": 78,
+      "published": 9,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 69,
+      "skipped_quality": 24,
+      "total": 180
+    },
+    "History & Geography": {
+      "pending": 90,
+      "published": 11,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 12,
+      "skipped_quality": 68,
+      "total": 181
+    },
+    "Sports": {
+      "pending": 79,
+      "published": 10,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 27,
+      "skipped_quality": 58,
       "total": 174
     }
   },
@@ -3403,7 +3403,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pan-Africanism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 75021,
       "embeddedPhotoEstimate": 0,
@@ -3411,7 +3411,8 @@
       "srcChars": 74711,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:16:18.188Z"
     },
     {
       "title": "Post–World War II anti-fascism",
@@ -3421,7 +3422,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Post%E2%80%93World_War_II_anti-fascism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68052,
       "embeddedPhotoEstimate": 0,
@@ -3429,7 +3430,15 @@
       "srcChars": 68052,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F4 (required evidence P11, P12). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"rightwing\"",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"delegitimizing\"",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"antifa\"",
+        "B1-B2 page 3: dictionary preflight rejects [receded]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:22:19.136Z"
     },
     {
       "title": "Transhumanist politics",
@@ -3439,7 +3448,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Transhumanist_politics",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 57540,
       "embeddedPhotoEstimate": 0,
@@ -3447,7 +3456,8 @@
       "srcChars": 57540,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:23:24.136Z"
     },
     {
       "title": "Expansionism",
@@ -3457,7 +3467,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Expansionism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 40661,
       "embeddedPhotoEstimate": 0,
@@ -3465,7 +3475,8 @@
       "srcChars": 40665,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:26:59.479Z"
     },
     {
       "title": "Pan-Germanism",
@@ -4924,11 +4935,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Contract",
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 252091,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 8
+      "readinessScore": 8,
+      "checkedAt": "2026-12-18T08:31:05.203Z"
     },
     {
       "title": "Democracy",
@@ -5953,7 +5965,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Protectionism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 105942,
       "embeddedPhotoEstimate": 0,
@@ -5961,7 +5973,8 @@
       "srcChars": 105942,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:17:28.878Z"
     },
     {
       "title": "Solar power",
@@ -5971,7 +5984,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Solar_power",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100607,
       "embeddedPhotoEstimate": 0,
@@ -5979,7 +5992,12 @@
       "srcChars": 101600,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Cross-level length parity gap on page 4: 36 chars (236/223/259); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 page 1: dictionary preflight rejects [photovoltaics]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:23:21.642Z"
     },
     {
       "title": "Nestlé",
@@ -5989,7 +6007,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nestl%C3%A9",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102536,
       "embeddedPhotoEstimate": 0,
@@ -5997,7 +6015,11 @@
       "srcChars": 102507,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.2%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:25:55.063Z"
     },
     {
       "title": "Pesticide",
@@ -6007,7 +6029,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pesticide",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 101213,
       "embeddedPhotoEstimate": 0,
@@ -6015,7 +6037,11 @@
       "srcChars": 101213,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 4: dictionary preflight rejects [applicator]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:29:14.855Z"
     },
     {
       "title": "Plastic",
@@ -6712,7 +6738,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Debit_card",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 136654,
       "embeddedPhotoEstimate": 5,
@@ -6722,7 +6748,12 @@
       "precheckedAt": "2026-12-15T21:56:44.079Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T21:56:57.458Z"
+      "checkedAt": "2026-12-18T08:14:33.716Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 24.2% < min 31%",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"cashback\"",
+        "A1-A2 page 4: dictionary preflight rejects [needing]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ]
     },
     {
       "title": "Advertising",
@@ -8624,7 +8655,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Protocol_of_Corfu",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 21701,
       "embeddedPhotoEstimate": 0,
@@ -8632,7 +8663,8 @@
       "srcChars": 21701,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:17:21.679Z"
     },
     {
       "title": "Hasan–Mu'awiya treaty",
@@ -8642,7 +8674,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hasan%E2%80%93Mu%27awiya_treaty",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 20192,
       "embeddedPhotoEstimate": 0,
@@ -8650,7 +8682,8 @@
       "srcChars": 20192,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:21:38.054Z"
     },
     {
       "title": "Pretoria Accord",
@@ -8675,7 +8708,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Reichstag_Peace_Resolution",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 17296,
       "embeddedPhotoEstimate": 0,
@@ -8683,7 +8716,8 @@
       "srcChars": 17296,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:24:16.184Z"
     },
     {
       "title": "Brioni Agreement",
@@ -8693,7 +8727,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Brioni_Agreement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 17223,
       "embeddedPhotoEstimate": 0,
@@ -8701,7 +8735,8 @@
       "srcChars": 17223,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:27:44.360Z"
     },
     {
       "title": "Brasilia Presidential Act",
@@ -8910,11 +8945,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/1st_Network_Battalion",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 7101,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "checkedAt": "2026-12-18T08:31:18.762Z"
     },
     {
       "title": "Conscription",
@@ -10896,7 +10932,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Indigenous_peoples",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 176688,
       "embeddedPhotoEstimate": 0,
@@ -10904,7 +10940,8 @@
       "srcChars": 176688,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "publishedAt": "2026-12-18T08:19:13.676Z"
     },
     {
       "title": "Creativity",
@@ -10914,7 +10951,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Creativity",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 179624,
       "embeddedPhotoEstimate": 0,
@@ -10922,7 +10959,8 @@
       "srcChars": 179648,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:22:38.245Z"
     },
     {
       "title": "Yoruba people",
@@ -10932,7 +10970,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Yoruba_people",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 176465,
       "embeddedPhotoEstimate": 0,
@@ -10940,7 +10978,12 @@
       "srcChars": 176465,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F3 (required evidence P6); F4 (required evidence P8). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 4: dictionary preflight rejects [circulated]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:26:55.814Z"
     },
     {
       "title": "League of Nations",
@@ -10970,7 +11013,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_Nations",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 174602,
       "embeddedPhotoEstimate": 0,
@@ -10978,7 +11021,11 @@
       "srcChars": 174602,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 2: dictionary preflight rejects [undisputed]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:33:29.326Z"
     },
     {
       "title": "Intersex",
@@ -13245,7 +13292,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Las_Meninas",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 63427,
       "embeddedPhotoEstimate": 0,
@@ -13253,7 +13300,14 @@
       "srcChars": 63427,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-17T15:56:46.240Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 c1PlusTypesPct 8.2% > max 8%",
+        "A1-A2: selected core facts lack page citations: F4 (required evidence P5); F6 (required evidence P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F5 (required evidence P6); F6 (required evidence P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts"
+      ],
+      "checkedAt": "2026-12-18T08:16:12.790Z"
     },
     {
       "title": "A Vindication of the Rights of Woman",
@@ -13278,7 +13332,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Raven",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 45632,
       "embeddedPhotoEstimate": 0,
@@ -13286,7 +13340,12 @@
       "srcChars": 45632,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Cross-level length parity gap on page 1: 40 chars (215/231/255); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2: selected core facts lack page citations: F7 (required evidence P6); F8 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T08:19:43.267Z"
     },
     {
       "title": "Ninety-five Theses",
@@ -13296,7 +13355,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ninety-five_Theses",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 40669,
       "embeddedPhotoEstimate": 0,
@@ -13304,7 +13363,8 @@
       "srcChars": 40669,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:23:02.641Z"
     },
     {
       "title": "Islam",
@@ -13554,11 +13614,19 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Krishna",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 175320,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "qualityErrors": [
+        "B1-B2 maxC1PerPage 4 > max 3",
+        "C1-C2 b2PlusTypesPct 28.9% < min 31%",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"janmashtami\"",
+        "A1-A2 page 3: dictionary preflight rejects [gokul]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names.",
+        "B1-B2 page 3: dictionary preflight rejects [vasudeva, gokul, nanda, yashoda, lovingly]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:26:47.547Z"
     },
     {
       "title": "Prehistoric religion",
@@ -14494,11 +14562,19 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Architecture_of_India",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 200993,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "qualityErrors": [
+        "A1-A2: headline must be 5-11 words (got 4: \"Ancient Indian Architecture Styles\")",
+        "C1-C2 page 1: caption too long (8 words, 72 chars; aim 5-8 words, max 64 chars)",
+        "B1-B2 c1PlusTypesPct 12.8% > max 8%",
+        "B1-B2 maxC1PerPage 5 > max 3",
+        "B1-B2: selected core facts lack page citations: F3 (required evidence P4); F5 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T08:30:43.698Z"
     },
     {
       "title": "Dutch language",
@@ -15491,7 +15567,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Plutonium",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 142894,
       "embeddedPhotoEstimate": 0,
@@ -15499,7 +15575,13 @@
       "srcChars": 142894,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 26.3% < min 31%",
+        "C1-C2: selected core facts lack page citations: F5 (required evidence P11); F7 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "B1-B2 page 3: dictionary preflight rejects [artificially]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:15:39.677Z"
     },
     {
       "title": "Hydrogen",
@@ -15524,7 +15606,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Titan_(moon)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133402,
       "embeddedPhotoEstimate": 0,
@@ -15532,7 +15614,12 @@
       "srcChars": 133402,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"christiaan\"",
+        "C1-C2 page 4: dictionary preflight rejects [hydrocarbon, geologically]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:19:05.126Z"
     },
     {
       "title": "Io (moon)",
@@ -15542,7 +15629,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Io_(moon)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131540,
       "embeddedPhotoEstimate": 0,
@@ -15550,7 +15637,8 @@
       "srcChars": 131540,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:22:32.361Z"
     },
     {
       "title": "Ceres (dwarf planet)",
@@ -15560,7 +15648,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ceres_(dwarf_planet)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131467,
       "embeddedPhotoEstimate": 0,
@@ -15568,7 +15656,8 @@
       "srcChars": 131464,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:25:26.098Z"
     },
     {
       "title": "Halley's Comet",
@@ -15578,7 +15667,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Halley%27s_Comet",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 123291,
       "embeddedPhotoEstimate": 0,
@@ -15586,7 +15675,11 @@
       "srcChars": 123290,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 5: dictionary preflight rejects [perturbations]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:35:34.880Z"
     },
     {
       "title": "Oxygen",
@@ -18153,7 +18246,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peregrine_falcon",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 108382,
       "embeddedPhotoEstimate": 0,
@@ -18161,7 +18254,14 @@
       "srcChars": 108694,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2: selected core facts lack page citations: F5 (required evidence P8). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F4 (required evidence P6). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"wingspan\"",
+        "C1-C2 page 4: dictionary preflight rejects [lowland]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:18:20.097Z"
     },
     {
       "title": "Cougar",
@@ -18171,7 +18271,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cougar",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 108307,
       "embeddedPhotoEstimate": 0,
@@ -18179,7 +18279,11 @@
       "srcChars": 108305,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:22:31.230Z"
     },
     {
       "title": "Slow loris",
@@ -18189,7 +18293,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Slow_loris",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107511,
       "embeddedPhotoEstimate": 0,
@@ -18197,7 +18301,11 @@
       "srcChars": 107511,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:25:11.211Z"
     },
     {
       "title": "Iguanodon",
@@ -18207,7 +18315,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Iguanodon",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 106474,
       "embeddedPhotoEstimate": 0,
@@ -18215,7 +18323,12 @@
       "srcChars": 106474,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"quadrupedal\"",
+        "C1-C2 page 3: dictionary preflight rejects [paleontologist, meticulously]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:29:13.896Z"
     },
     {
       "title": "Octopus",
@@ -18924,11 +19037,19 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dog",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 191629,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "qualityErrors": [
+        "v3_ui_contract:A1-A2:page-1:caption-chars(3 not in 6..64)",
+        "v3_ui_contract:A1-A2:page-2:caption-chars(3 not in 6..64)",
+        "v3_ui_contract:A1-A2:page-3:caption-chars(3 not in 6..64)",
+        "v3_ui_contract:B1-B2:page-1:caption-chars(3 not in 6..64)",
+        "v3_ui_contract:B1-B2:page-2:caption-chars(3 not in 6..64)"
+      ],
+      "checkedAt": "2026-12-18T08:32:58.784Z"
     },
     {
       "title": "Hummingbird",
@@ -19314,7 +19435,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Brown_bear",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 132974,
       "embeddedPhotoEstimate": 38,
@@ -19324,7 +19445,11 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-18T08:13:29.683Z",
+      "qualityErrors": [
+        "A1-A2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"variability\""
+      ]
     },
     {
       "title": "Parasitism",
@@ -19982,13 +20107,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Influenza",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "C1-C2 page 4: body is 364 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
         "C1-C2 page 5: body is 365 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
       ],
-      "checkedAt": "2026-12-02T19:53:27.233Z",
+      "checkedAt": "2026-12-18T08:22:45.573Z",
       "pageLength": 119367,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
@@ -20235,7 +20360,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Acne",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 171763,
       "embeddedPhotoEstimate": 0,
@@ -20243,7 +20368,8 @@
       "srcChars": 171763,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:25:30.915Z"
     },
     {
       "title": "Alcoholism",
@@ -20311,7 +20437,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hypertension",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138962,
       "embeddedPhotoEstimate": 0,
@@ -20319,7 +20445,8 @@
       "srcChars": 139140,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T08:31:51.285Z"
     },
     {
       "title": "Myocardial infarction",
@@ -21117,11 +21244,15 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Malnutrition",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 186841,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.22%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:30:50.157Z"
     },
     {
       "title": "Cannabis (drug)",
@@ -23731,7 +23862,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Crusades",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138303,
       "embeddedPhotoEstimate": 0,
@@ -23739,7 +23870,11 @@
       "srcChars": 138319,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T03:57:00.651Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 3: dictionary preflight rejects [unauthorized]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:17:18.407Z"
     },
     {
       "title": "Amman",
@@ -23749,7 +23884,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amman",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137841,
       "embeddedPhotoEstimate": 0,
@@ -23757,7 +23892,11 @@
       "srcChars": 137841,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 3: dictionary preflight rejects [topographical]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:21:36.043Z"
     },
     {
       "title": "Everglades",
@@ -23767,7 +23906,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Everglades",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137254,
       "embeddedPhotoEstimate": 0,
@@ -23775,7 +23914,12 @@
       "srcChars": 137254,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"marjory\"",
+        "C1-C2 page 2: dictionary preflight rejects [mapmakers]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:24:14.549Z"
     },
     {
       "title": "Ebla",
@@ -23785,7 +23929,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ebla",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 134501,
       "embeddedPhotoEstimate": 0,
@@ -23793,7 +23937,11 @@
       "srcChars": 134504,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.24%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:29:12.051Z"
     },
     {
       "title": "Second Italo-Ethiopian War",
@@ -24867,11 +25015,17 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Neo-Assyrian_Empire",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 180571,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"adad-nirari\"",
+        "A1-A2 page 5: dictionary preflight rejects [did]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:31:45.355Z"
     },
     {
       "title": "Russo-Japanese War",
@@ -25706,7 +25860,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Summer_Olympic_Games",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107698,
       "embeddedPhotoEstimate": 0,
@@ -25714,7 +25868,11 @@
       "srcChars": 107698,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 6
+      "usableImgCount": 6,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:13:48.155Z"
     },
     {
       "title": "UEFA Champions League",
@@ -26466,11 +26624,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 260782,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 20
+      "readinessScore": 20,
+      "checkedAt": "2026-12-18T08:29:22.161Z"
     },
     {
       "title": "History of video games",
@@ -27908,12 +28067,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 29582,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 15,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Economic_history_of_the_world"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Economic_history_of_the_world",
+      "checkedAt": "2026-12-18T08:31:21.831Z"
     },
     {
       "title": "Germaine de Staël",
@@ -28089,7 +28249,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 93889,
       "embeddedPhotoEstimate": 13,
@@ -28100,7 +28260,10 @@
       "precheckedAt": "2026-12-15T15:48:14.225Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-15T15:48:16.400Z"
+      "checkedAt": "2026-12-18T08:12:18.427Z",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ]
     },
     {
       "title": "Changchun",
@@ -28243,12 +28406,16 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 126498,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Social_history_of_viruses"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Social_history_of_viruses",
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.21%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T08:14:35.904Z"
     },
     {
       "title": "Thirty Years' War",
@@ -28301,12 +28468,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 85022,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 15,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Antifeminism"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Antifeminism",
+      "checkedAt": "2026-12-18T08:29:18.199Z"
     },
     {
       "title": "Winter Olympic Games",
@@ -28538,12 +28706,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 54584,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/History_of_leprosy"
+      "sourceUrl": "https://en.wikipedia.org/wiki/History_of_leprosy",
+      "checkedAt": "2026-12-18T08:17:55.103Z"
     },
     {
       "title": "Eco-socialism",
@@ -28574,12 +28743,20 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 55283,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/History_of_sport"
+      "sourceUrl": "https://en.wikipedia.org/wiki/History_of_sport",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 269 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 42 chars (206/222/248); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 46 chars (212/230/258); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 36 chars (212/248/243); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 58 chars (211/221/269); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T08:17:51.173Z"
     },
     {
       "title": "Efficiency movement",
@@ -28645,12 +28822,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 56713,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Friendship_Games"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Friendship_Games",
+      "checkedAt": "2026-12-18T08:19:22.646Z"
     },
     {
       "title": "Battle of Waterloo",
@@ -28973,12 +29151,17 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 101946,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Alcibiades"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Alcibiades",
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1); F5 (required evidence P5); F6 (required evidence P10). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T08:25:14.523Z"
     },
     {
       "title": "Democracy in Mexico",
@@ -29017,12 +29200,18 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 166793,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Olympic_sports"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Olympic_sports",
+      "qualityErrors": [
+        "C1-C2: selected core facts lack page citations: F4 (required evidence P7). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts",
+        "B1-B2 page 1: dictionary preflight rejects [upcoming]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T08:27:42.803Z"
     },
     {
       "title": "2020s in environmental history",
@@ -29535,12 +29724,18 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 115719,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Alligator_Alcatraz"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Alligator_Alcatraz",
+      "qualityErrors": [
+        "Cross-level length parity gap on page 5: 37 chars (225/232/262); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1); F2 (required evidence P2); F6 (required evidence P1, P4, P10); F7 (required evidence P12). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"dismantlement\""
+      ],
+      "checkedAt": "2026-12-18T08:16:06.546Z"
     },
     {
       "title": "Anthropology of human rights",
