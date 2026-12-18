@@ -5,19 +5,19 @@
   "targetStories": 200,
   "targetPerTopic": 15,
   "targetMet": false,
-  "total": 108,
-  "chunks": 96,
-  "withVerifiedPhoto": 108,
-  "verifiedImageCount": 547,
+  "total": 110,
+  "chunks": 98,
+  "withVerifiedPhoto": 110,
+  "verifiedImageCount": 557,
   "byTopic": {
     "Politics": 11,
     "Economy": 13,
-    "Conflict & Security": 13,
+    "Conflict & Security": 14,
     "Society": 10,
     "Culture": 10,
     "Science & Technology": 8,
     "Environment": 12,
-    "Health": 9,
+    "Health": 10,
     "History & Geography": 11,
     "Sports": 11
   },
@@ -25,12 +25,12 @@
     {
       "month": "2026-12",
       "path": "/wiki-reader/archive/2026-12.json",
-      "count": 48
+      "count": 50
     }
   ],
-  "contentHash": "d808323c90dbf8dc23bbbf40f944414dcec60799434b872c371fd0869a66ece4",
-  "catalogIndex": "catalog-index-d808323c90db.json",
+  "contentHash": "0c6fda92348a481e3e58c629bef66e0bec19b69dab8547df342690d70a6dd9be",
+  "catalogIndex": "catalog-index-0c6fda92348a.json",
   "catalogIndexVersion": 3,
-  "updatedAt": "2026-12-18T08:20:57.045Z",
+  "updatedAt": "2026-12-18T13:40:14.290Z",
   "licenseNotice": "Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights."
 }

@@ -1,95 +1,95 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T13:03:41.052Z",
+  "updatedAt": "2026-12-18T13:49:02.822Z",
   "total": 1785,
   "counts": {
-    "pending": 789,
-    "published": 108,
+    "pending": 762,
+    "published": 109,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 414,
-    "skipped_quality": 473,
+    "skipped_no_lead_image": 421,
+    "skipped_quality": 492,
     "skipped_precheck": 1
   },
   "byTopic": {
     "Politics": {
-      "pending": 76,
+      "pending": 74,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 48,
+      "skipped_no_lead_image": 50,
       "skipped_quality": 43,
       "total": 178
     },
     "Economy": {
-      "pending": 74,
+      "pending": 71,
       "published": 13,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 42,
-      "skipped_quality": 51,
+      "skipped_quality": 54,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 75,
-      "published": 13,
+      "pending": 71,
+      "published": 14,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 46,
-      "skipped_quality": 45,
+      "skipped_no_lead_image": 48,
+      "skipped_quality": 46,
       "total": 180,
       "skipped_precheck": 1
     },
     "Society": {
-      "pending": 84,
+      "pending": 82,
       "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 45,
-      "skipped_quality": 39,
+      "skipped_quality": 41,
       "total": 178
     },
     "Culture": {
-      "pending": 80,
+      "pending": 77,
       "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 38,
-      "skipped_quality": 50,
+      "skipped_quality": 53,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 77,
+      "pending": 74,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 59,
-      "skipped_quality": 32,
+      "skipped_no_lead_image": 60,
+      "skipped_quality": 34,
       "total": 176
     },
     "Environment": {
-      "pending": 83,
+      "pending": 80,
       "published": 12,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 60,
+      "skipped_quality": 63,
       "total": 180
     },
     "Health": {
-      "pending": 76,
+      "pending": 73,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 71,
-      "skipped_quality": 24,
+      "skipped_no_lead_image": 72,
+      "skipped_quality": 26,
       "total": 180
     },
     "History & Geography": {
-      "pending": 88,
+      "pending": 86,
       "published": 11,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
-      "skipped_quality": 70,
+      "skipped_quality": 72,
       "total": 181
     },
     "Sports": {
-      "pending": 76,
+      "pending": 74,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 28,
-      "skipped_quality": 59,
+      "skipped_no_lead_image": 29,
+      "skipped_quality": 60,
       "total": 174
     }
   },
@@ -3504,7 +3504,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sadbhav_Yatra",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 23227,
       "embeddedPhotoEstimate": 0,
@@ -3512,7 +3512,8 @@
       "srcChars": 23227,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:42:55.034Z"
     },
     {
       "title": "Pan-Netherlands",
@@ -3522,7 +3523,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pan-Netherlands",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 20429,
       "embeddedPhotoEstimate": 0,
@@ -3530,7 +3531,8 @@
       "srcChars": 20429,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:47:41.541Z"
     },
     {
       "title": "Political movement",
@@ -3672,7 +3674,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 12198,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 12198,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Tenant-in-chief",
@@ -3935,7 +3941,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 110990,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 110990,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Constitution",
@@ -3984,7 +3994,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 103829,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 103829,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Freedom of speech",
@@ -6139,7 +6153,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Waste_management",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92345,
       "embeddedPhotoEstimate": 0,
@@ -6147,7 +6161,11 @@
       "srcChars": 92345,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 3: dictionary preflight rejects [polluting]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T13:42:00.983Z"
     },
     {
       "title": "Whaling",
@@ -6192,7 +6210,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Refrigeration",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 84404,
       "embeddedPhotoEstimate": 0,
@@ -6200,7 +6218,15 @@
       "srcChars": 84404,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 3: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 194 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 54 chars (208/234/262); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 60 chars (204/254/264); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T13:45:03.766Z"
     },
     {
       "title": "Sewage treatment",
@@ -6210,7 +6236,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sewage_treatment",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 84199,
       "embeddedPhotoEstimate": 0,
@@ -6218,7 +6244,15 @@
       "srcChars": 84199,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 2: body is 271 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 4: caption too long (8 words, 65 chars; aim 5-8 words, max 64 chars)",
+        "A1-A2: selected core facts lack page citations: F3 (required evidence P4); F4 (required evidence P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "B1-B2: selected core facts lack page citations: F2 (required evidence P3); F3 (required evidence P4); F4 (required evidence P11); F5 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F2 (required evidence P3); F4 (required evidence P11); F7 (required evidence P18). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:48:44.379Z"
     },
     {
       "title": "Solar energy",
@@ -6369,7 +6403,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 63951,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 63951,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Shopping center",
@@ -6383,7 +6421,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 63812,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 63812,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Standard Oil",
@@ -6417,7 +6459,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 58395,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 58395,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Sanitation",
@@ -6431,7 +6477,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 57058,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 57058,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Manufacturing",
@@ -8897,7 +8947,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Framework_Agreement_on_the_Bangsamoro",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 14992,
       "embeddedPhotoEstimate": 0,
@@ -8905,7 +8955,8 @@
       "srcChars": 14992,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:32:50.762Z"
     },
     {
       "title": "Rio Protocol (1934)",
@@ -8915,7 +8966,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rio_Protocol_(1934)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 12138,
       "embeddedPhotoEstimate": 0,
@@ -8923,7 +8974,8 @@
       "srcChars": 12138,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:47:59.791Z"
     },
     {
       "title": "Jassa Singh Ramgarhia's conquest of Shivalik Hills",
@@ -9248,11 +9300,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Militia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 140078,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 140078,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 12,
+      "publishedAt": "2026-12-18T13:37:52.679Z"
     },
     {
       "title": "Submarine",
@@ -9266,7 +9323,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138346,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 138346,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Eastern Front (World War I)",
@@ -9280,7 +9341,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137806,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 137806,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Nuclear weapon",
@@ -9294,7 +9359,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 134563,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 134563,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Fighter aircraft",
@@ -9304,11 +9373,19 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Fighter_aircraft",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 130101,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 130101,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 13,
+      "qualityErrors": [
+        "dict_catalog_threshold_exceeded:2.22%>=2.2%"
+      ],
+      "checkedAt": "2026-12-18T13:40:42.851Z"
     },
     {
       "title": "Artillery",
@@ -9343,7 +9420,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 124148,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 124148,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Torpedo",
@@ -11240,7 +11321,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/University_of_Oxford",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 166228,
       "embeddedPhotoEstimate": 0,
@@ -11248,7 +11329,15 @@
       "srcChars": 166228,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 1: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 2: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 3: body is 193 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 4: body is 184 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 196 characters; must be 200-265 characters (target 205-235 chars)"
+      ],
+      "checkedAt": "2026-12-18T13:43:05.201Z"
     },
     {
       "title": "Child labour",
@@ -11258,7 +11347,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Child_labour",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 163351,
       "embeddedPhotoEstimate": 0,
@@ -11266,7 +11355,15 @@
       "srcChars": 163351,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 1: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 46 chars (199/220/245); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 37 chars (201/238/237); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 38 chars (201/235/239); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 5: 41 chars (202/218/243); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T13:47:41.339Z"
     },
     {
       "title": "Conspiracy theory",
@@ -11386,7 +11483,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 158774,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 158774,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "News",
@@ -11400,7 +11501,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 157182,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 157182,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Doctor of Philosophy",
@@ -11414,7 +11519,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 156643,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 156643,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Polygamy",
@@ -11467,7 +11576,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 152459,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 152459,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Sioux",
@@ -13823,7 +13936,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Yoga",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 156944,
       "embeddedPhotoEstimate": 0,
@@ -13831,7 +13944,15 @@
       "srcChars": 156953,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 3: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 198 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 1: body is 268 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 63 chars (205/268/240); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 43 chars (202/245/212); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T13:42:52.761Z"
     },
     {
       "title": "Gone with the Wind (film)",
@@ -13841,7 +13962,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gone_with_the_Wind_(film)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 149535,
       "embeddedPhotoEstimate": 0,
@@ -13849,7 +13970,15 @@
       "srcChars": 149975,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 1: body is 187 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 2: body is 193 characters; must be 200-265 characters (target 205-235 chars)",
+        "A1-A2 page 5: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 1: 45 chars (187/232/229); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 2: 38 chars (193/231/221); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)"
+      ],
+      "checkedAt": "2026-12-18T13:45:52.724Z"
     },
     {
       "title": "Language",
@@ -13904,7 +14033,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Haitian_Vodou",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 139125,
       "embeddedPhotoEstimate": 0,
@@ -13912,7 +14041,15 @@
       "srcChars": 139125,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T12:56:41.131Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 1: caption too long (14 words, 90 chars; aim 5-8 words, max 64 chars)",
+        "C1-C2 b2PlusTypesPct 25% < min 31%",
+        "C1-C2: selected core facts lack page citations: F4 (required evidence P4, P9, P13); F6 (required evidence P7). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"creolized\"",
+        "C1-C2 page 1: Reader contract caption-chars(90 not in 6..64)"
+      ],
+      "checkedAt": "2026-12-18T13:49:02.822Z"
     },
     {
       "title": "Conscience",
@@ -14013,7 +14150,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 127488,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 127488,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Religion in pre-Islamic Arabia",
@@ -14048,7 +14189,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 123085,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 123085,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Brewing",
@@ -14082,7 +14227,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 117698,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 117698,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Korean mythology",
@@ -14096,7 +14245,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 116930,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 116930,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Odyssey",
@@ -15941,7 +16094,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Formation_and_evolution_of_the_Solar_System",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120240,
       "embeddedPhotoEstimate": 0,
@@ -15949,7 +16102,13 @@
       "srcChars": 120240,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1); F3 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"km\""
+      ],
+      "checkedAt": "2026-12-18T13:42:11.700Z"
     },
     {
       "title": "Ganymede (moon)",
@@ -15959,7 +16118,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ganymede_(moon)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 134386,
       "embeddedPhotoEstimate": 0,
@@ -15967,7 +16126,11 @@
       "srcChars": 134360,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 25.9% < min 31%"
+      ],
+      "checkedAt": "2026-12-18T13:47:39.074Z"
     },
     {
       "title": "Gamma-ray burst",
@@ -15977,7 +16140,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gamma-ray_burst",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119237,
       "embeddedPhotoEstimate": 0,
@@ -15985,7 +16148,8 @@
       "srcChars": 119237,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:48:02.635Z"
     },
     {
       "title": "Kuiper belt",
@@ -16222,7 +16386,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 87093,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 87093,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "History of biology",
@@ -16236,7 +16404,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85897,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 85897,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Triton (moon)",
@@ -16250,7 +16422,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 83710,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 83710,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Astatine",
@@ -18713,7 +18889,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cockatoo",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98169,
       "embeddedPhotoEstimate": 0,
@@ -18721,7 +18897,11 @@
       "srcChars": 98169,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 2: dictionary preflight rejects [scrub]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T13:40:09.191Z"
     },
     {
       "title": "Humpback whale",
@@ -18731,7 +18911,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Humpback_whale",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 96895,
       "embeddedPhotoEstimate": 0,
@@ -18739,7 +18919,12 @@
       "srcChars": 96895,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F1 (required evidence P1, P5); F3 (required evidence P3, P9); F4 (required evidence P5); F5 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F3 (required evidence P3, P9); F5 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:44:54.626Z"
     },
     {
       "title": "Starfish",
@@ -18749,7 +18934,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Starfish",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92264,
       "embeddedPhotoEstimate": 0,
@@ -18757,7 +18942,12 @@
       "srcChars": 92264,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2: selected core facts lack page citations: F2 (required evidence P1); F6 (required evidence P7). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F6 (required evidence P7); F2 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:48:44.736Z"
     },
     {
       "title": "Elk",
@@ -18910,7 +19100,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85036,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 85036,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Common raven",
@@ -18924,7 +19118,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 83862,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 83862,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Thoroughbred",
@@ -18938,7 +19136,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 81129,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 81129,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Scorpion",
@@ -19010,7 +19212,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 75239,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 75239,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Mantis",
@@ -20762,7 +20968,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pneumonia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 132003,
       "embeddedPhotoEstimate": 0,
@@ -20770,7 +20976,15 @@
       "srcChars": 132003,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 3: body is 199 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 1: caption too long (9 words, 70 chars; aim 5-8 words, max 64 chars)",
+        "C1-C2 page 3: caption too long (8 words, 79 chars; aim 5-8 words, max 64 chars)",
+        "B1-B2: selected core facts lack page citations: F2 (required evidence P2, P6). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "A1-A2 page 3: Reader contract chars(199 not in 200..285)"
+      ],
+      "checkedAt": "2026-12-18T13:42:00.925Z"
     },
     {
       "title": "Tree",
@@ -20780,7 +20994,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tree",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131240,
       "embeddedPhotoEstimate": 0,
@@ -20788,7 +21002,12 @@
       "srcChars": 131240,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "Missing Tier 1 glossary entry for C1+/OOV word \"epiphytes\"",
+        "B1-B2 page 2: dictionary preflight rejects [did]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T13:46:51.130Z"
     },
     {
       "title": "HIV",
@@ -20838,7 +21057,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Concussion",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 123671,
       "embeddedPhotoEstimate": 0,
@@ -20846,7 +21065,8 @@
       "srcChars": 123671,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:48:05.113Z"
     },
     {
       "title": "Life",
@@ -21033,7 +21253,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102236,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 102236,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Asthma",
@@ -21047,7 +21271,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 96023,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 96023,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Herpes",
@@ -21061,7 +21289,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92885,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 92921,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Burn",
@@ -21075,7 +21307,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 88704,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 88704,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Dyslexia",
@@ -21108,7 +21344,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85302,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 85281,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Hybrid (biology)",
@@ -24285,7 +24525,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Liao_dynasty",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131904,
       "embeddedPhotoEstimate": 0,
@@ -24293,7 +24533,15 @@
       "srcChars": 131904,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 2: body is 197 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 2: 41 chars (203/197/238); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 45 chars (200/238/245); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2 Difficulty 3.37 outside [3.45, 4.88]",
+        "B1-B2: selected core facts lack page citations: F3 (required evidence P3); F5 (required evidence P6). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:42:55.855Z"
     },
     {
       "title": "Svalbard",
@@ -24327,7 +24575,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tikal",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102932,
       "embeddedPhotoEstimate": 0,
@@ -24335,7 +24583,15 @@
       "srcChars": 103015,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.789Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 page 2: caption too long (8 words, 65 chars; aim 5-8 words, max 64 chars)",
+        "Cross-level length parity gap on page 3: 38 chars (219/257/227); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2: selected core facts lack page citations: F5 (required evidence P11); F7 (required evidence P14); F6 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2 page 2: Reader contract caption-chars(65 not in 6..64)",
+        "A1-A2 page 4: dictionary preflight rejects [tikal]; replace nonessential words with accurate dictionary-covered equivalents, preserve essential facts and names."
+      ],
+      "checkedAt": "2026-12-18T13:47:59.239Z"
     },
     {
       "title": "Greco-Persian Wars",
@@ -24439,7 +24695,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 88483,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 88483,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Battle of Marathon",
@@ -24473,7 +24733,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68825,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 68825,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Valley of the Kings",
@@ -24487,7 +24751,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68201,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 68217,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Bangui",
@@ -24501,7 +24769,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 58194,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 58447,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Lake Vostok",
@@ -26118,7 +26390,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Barbie",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 116668,
       "embeddedPhotoEstimate": 0,
@@ -26126,7 +26398,11 @@
       "srcChars": 116577,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T03:57:00.651Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 25.6% < min 31%"
+      ],
+      "checkedAt": "2026-12-18T13:45:04.139Z"
     },
     {
       "title": "Ice hockey",
@@ -26156,7 +26432,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Disneyland",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 111901,
       "embeddedPhotoEstimate": 0,
@@ -26164,7 +26440,8 @@
       "srcChars": 111901,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T03:57:00.651Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:47:56.123Z"
     },
     {
       "title": "Pinball",
@@ -26392,7 +26669,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 94788,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 94788,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Toy",
@@ -26406,7 +26687,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 94184,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 94184,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Cricket World Cup",
@@ -26440,7 +26725,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 90358,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 90358,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T13:32:34.432Z",
+      "usableImgCount": 0
     },
     {
       "title": "Bodybuilding",
