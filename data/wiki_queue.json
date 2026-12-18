@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T08:35:34.881Z",
+  "updatedAt": "2026-12-18T10:04:45.182Z",
   "total": 1785,
   "counts": {
-    "pending": 809,
-    "published": 107,
+    "pending": 801,
+    "published": 108,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 405,
-    "skipped_quality": 464
+    "skipped_no_lead_image": 408,
+    "skipped_quality": 468
   },
   "byTopic": {
     "Politics": {
@@ -19,18 +19,18 @@
       "total": 178
     },
     "Economy": {
-      "pending": 76,
+      "pending": 75,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 40,
+      "skipped_no_lead_image": 41,
       "skipped_quality": 51,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 80,
+      "pending": 78,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 43,
+      "skipped_no_lead_image": 45,
       "skipped_quality": 44,
       "total": 180
     },
@@ -51,19 +51,19 @@
       "total": 178
     },
     "Science & Technology": {
-      "pending": 79,
+      "pending": 78,
       "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 58,
-      "skipped_quality": 31,
+      "skipped_quality": 32,
       "total": 176
     },
     "Environment": {
-      "pending": 85,
+      "pending": 84,
       "published": 12,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 58,
+      "skipped_quality": 59,
       "total": 180
     },
     "Health": {
@@ -75,19 +75,19 @@
       "total": 180
     },
     "History & Geography": {
-      "pending": 90,
+      "pending": 89,
       "published": 11,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
-      "skipped_quality": 68,
+      "skipped_quality": 69,
       "total": 181
     },
     "Sports": {
-      "pending": 79,
-      "published": 10,
+      "pending": 77,
+      "published": 11,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 27,
-      "skipped_quality": 58,
+      "skipped_quality": 59,
       "total": 174
     }
   },
@@ -2028,7 +2028,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Geneva_Conventions",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
       "requeuedReason": "cefr_upgrade",
@@ -2040,7 +2040,7 @@
       "precheckedAt": "2026-12-16T00:56:47.759Z",
       "usableImgCount": 0,
       "precheckReason": "insufficient_usable_images(0<5)",
-      "checkedAt": "2026-12-16T00:56:51.715Z"
+      "checkedAt": "2026-12-18T09:56:49.659Z"
     },
     {
       "title": "Diversity of tactics",
@@ -3505,7 +3505,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 23227,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 23227,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pan-Netherlands",
@@ -3519,7 +3523,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 20429,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 20429,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Political movement",
@@ -3533,7 +3541,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 19771,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 19771,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pan-Arabism",
@@ -3547,7 +3559,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 20955,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 20955,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Jewish Territorial Organization",
@@ -3561,7 +3577,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 17394,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 17394,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Right to the city",
@@ -6051,7 +6071,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Plastic",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100128,
       "embeddedPhotoEstimate": 0,
@@ -6059,7 +6079,8 @@
       "srcChars": 100128,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T10:02:38.423Z"
     },
     {
       "title": "World economy",
@@ -6073,7 +6094,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98706,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 99447,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Japanese yen",
@@ -6102,7 +6127,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92345,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 92345,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Whaling",
@@ -6151,7 +6180,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 84404,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 84404,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Sewage treatment",
@@ -6165,7 +6198,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 84199,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 84199,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Solar energy",
@@ -8746,7 +8783,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bras%C3%ADlia_Presidential_Act",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16203,
       "embeddedPhotoEstimate": 0,
@@ -8754,7 +8791,8 @@
       "srcChars": 16203,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T10:02:15.458Z"
     },
     {
       "title": "Peace of Augsburg",
@@ -8788,7 +8826,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16043,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 16043,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Peace of Prague (1635)",
@@ -8822,7 +8864,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 14992,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 14992,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Rio Protocol (1934)",
@@ -8836,7 +8882,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 12138,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 12138,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Jassa Singh Ramgarhia's conquest of Shivalik Hills",
@@ -9000,7 +9050,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 179806,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 179806,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Attack on Pearl Harbor",
@@ -11039,7 +11093,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 171308,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 171270,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Sexual intercourse",
@@ -11107,7 +11165,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 166228,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 166228,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Child labour",
@@ -11121,7 +11183,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 163351,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 163351,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Conspiracy theory",
@@ -11155,7 +11221,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 162281,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 162281,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Romance",
@@ -13640,7 +13710,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 168983,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 169048,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Yoga",
@@ -13654,7 +13728,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 156944,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 156953,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Gone with the Wind (film)",
@@ -13668,7 +13746,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 149535,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 149975,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Language",
@@ -15707,11 +15789,19 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Saturn",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 129372,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 129582,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.787Z",
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 26.4% < min 31%"
+      ],
+      "checkedAt": "2026-12-18T10:04:45.182Z"
     },
     {
       "title": "Xenon",
@@ -15725,7 +15815,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121454,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 121454,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Formation and evolution of the Solar System",
@@ -15739,7 +15833,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120240,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 120240,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Ganymede (moon)",
@@ -15753,7 +15851,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 134386,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 134360,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Gamma-ray burst",
@@ -15767,7 +15869,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 119237,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 119237,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Kuiper belt",
@@ -18357,11 +18463,23 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Diplodocus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 104646,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 104675,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 4: body is 195 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 3: 36 chars (212/214/248); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 4: 41 chars (203/195/236); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2: selected core facts lack page citations: F2 (required evidence P3, P6); F6 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "C1-C2: selected core facts lack page citations: F1 (required evidence P1, P2); F4 (required evidence P4); F8 (required evidence P7). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T10:02:18.648Z"
     },
     {
       "title": "Polar bear",
@@ -18417,7 +18535,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 99924,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 99924,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Koala",
@@ -18458,7 +18580,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98169,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 98169,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Humpback whale",
@@ -18472,7 +18598,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 96895,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 96895,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Starfish",
@@ -18486,7 +18616,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92264,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 92264,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Elk",
@@ -20478,7 +20612,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 132003,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 132003,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Tree",
@@ -20492,7 +20630,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131240,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 131240,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "HIV",
@@ -20546,7 +20688,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 123671,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 123671,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Life",
@@ -23973,7 +24119,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131904,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 131904,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.788Z",
+      "usableImgCount": 0
     },
     {
       "title": "Svalbard",
@@ -23983,11 +24133,21 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Svalbard",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 120056,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 120072,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 14,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 27.4% < min 31%",
+        "A1-A2: selected core facts lack page citations: F4 (required evidence P11); F6 (required evidence P8); F2 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"willem\""
+      ],
+      "checkedAt": "2026-12-18T10:02:13.394Z"
     },
     {
       "title": "Tikal",
@@ -24001,7 +24161,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102932,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 103015,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Greco-Persian Wars",
@@ -24015,7 +24179,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98767,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 98767,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Enugu (city)",
@@ -25724,7 +25892,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cricket",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121769,
       "embeddedPhotoEstimate": 0,
@@ -25886,7 +26054,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 105935,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 105935,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Tourism",
@@ -25900,7 +26072,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 104184,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 104184,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 0
     },
     {
       "title": "Skateboarding",
@@ -25910,11 +26086,23 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Skateboarding",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 104512,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 104512,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T09:56:34.789Z",
+      "usableImgCount": 3,
+      "qualityErrors": [
+        "B1-B2 page 3: body is 266 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 3: 41 chars (225/266/228); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "C1-C2 Difficulty 4.42 < min 4.57",
+        "C1-C2 b2PlusTypesPct 22.3% < min 31%",
+        "Difficulty gap C-B = 0.78 < min 0.8"
+      ],
+      "checkedAt": "2026-12-18T10:02:14.156Z"
     },
     {
       "title": "Curling",
