@@ -1,20 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T04:44:16.249Z",
+  "updatedAt": "2026-12-18T06:26:29.218Z",
   "total": 1785,
   "counts": {
-    "pending": 872,
-    "published": 104,
+    "pending": 868,
+    "published": 105,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 378,
+    "skipped_no_lead_image": 381,
     "skipped_quality": 431
   },
   "byTopic": {
     "Politics": {
-      "pending": 84,
-      "published": 10,
+      "pending": 82,
+      "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 42,
+      "skipped_no_lead_image": 43,
       "skipped_quality": 42,
       "total": 178
     },
@@ -43,18 +43,18 @@
       "total": 178
     },
     "Culture": {
-      "pending": 87,
+      "pending": 86,
       "published": 10,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 36,
+      "skipped_no_lead_image": 37,
       "skipped_quality": 45,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 85,
+      "pending": 84,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 55,
+      "skipped_no_lead_image": 56,
       "skipped_quality": 28,
       "total": 176
     },
@@ -3364,11 +3364,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Greater_Romania",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107656,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "checkedAt": "2026-12-18T06:20:54.485Z"
     },
     {
       "title": "Climate movement",
@@ -4167,7 +4168,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Theft",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 69015,
       "embeddedPhotoEstimate": 1,
@@ -13143,7 +13144,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/A_Christmas_Carol",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 66622,
       "embeddedPhotoEstimate": 0,
@@ -13151,7 +13152,8 @@
       "srcChars": 66622,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-17T15:56:46.240Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T06:26:29.218Z"
     },
     {
       "title": "Las Meninas",
@@ -15358,7 +15360,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Speed_of_light",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 147500,
       "embeddedPhotoEstimate": 0,
@@ -15366,7 +15368,8 @@
       "srcChars": 147500,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-17T15:56:46.240Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T06:20:57.818Z"
     },
     {
       "title": "Diamond",
