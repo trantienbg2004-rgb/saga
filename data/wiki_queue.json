@@ -1,13 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T10:04:45.182Z",
+  "updatedAt": "2026-12-18T13:03:41.052Z",
   "total": 1785,
   "counts": {
-    "pending": 801,
+    "pending": 789,
     "published": 108,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 408,
-    "skipped_quality": 468
+    "skipped_no_lead_image": 414,
+    "skipped_quality": 473,
+    "skipped_precheck": 1
   },
   "byTopic": {
     "Politics": {
@@ -19,74 +20,75 @@
       "total": 178
     },
     "Economy": {
-      "pending": 75,
+      "pending": 74,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 41,
+      "skipped_no_lead_image": 42,
       "skipped_quality": 51,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 78,
+      "pending": 75,
       "published": 13,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 45,
-      "skipped_quality": 44,
-      "total": 180
+      "skipped_no_lead_image": 46,
+      "skipped_quality": 45,
+      "total": 180,
+      "skipped_precheck": 1
     },
     "Society": {
-      "pending": 85,
+      "pending": 84,
       "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 45,
-      "skipped_quality": 38,
+      "skipped_quality": 39,
       "total": 178
     },
     "Culture": {
-      "pending": 81,
+      "pending": 80,
       "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 38,
-      "skipped_quality": 49,
+      "skipped_quality": 50,
       "total": 178
     },
     "Science & Technology": {
-      "pending": 78,
+      "pending": 77,
       "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 58,
+      "skipped_no_lead_image": 59,
       "skipped_quality": 32,
       "total": 176
     },
     "Environment": {
-      "pending": 84,
+      "pending": 83,
       "published": 12,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 25,
-      "skipped_quality": 59,
+      "skipped_quality": 60,
       "total": 180
     },
     "Health": {
-      "pending": 78,
+      "pending": 76,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 69,
+      "skipped_no_lead_image": 71,
       "skipped_quality": 24,
       "total": 180
     },
     "History & Geography": {
-      "pending": 89,
+      "pending": 88,
       "published": 11,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
-      "skipped_quality": 69,
+      "skipped_quality": 70,
       "total": 181
     },
     "Sports": {
-      "pending": 77,
+      "pending": 76,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 27,
+      "skipped_no_lead_image": 28,
       "skipped_quality": 59,
       "total": 174
     }
@@ -2148,7 +2150,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_sensitivity_testing",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
       "requeuedReason": "cefr_upgrade",
@@ -2158,7 +2160,8 @@
       "srcChars": 40966,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T03:57:00.651Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T12:56:58.944Z"
     },
     {
       "title": "Charter for European Security",
@@ -3595,7 +3598,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16447,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 16447,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "No Border network",
@@ -3629,7 +3636,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 14070,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 14070,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Neo-Sovietism",
@@ -3643,7 +3654,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 12970,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 12970,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Party Reform Program",
@@ -6090,7 +6105,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/World_economy",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 98706,
       "embeddedPhotoEstimate": 0,
@@ -6098,7 +6113,8 @@
       "srcChars": 99447,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:02:16.740Z"
     },
     {
       "title": "Japanese yen",
@@ -6263,7 +6279,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 72106,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 72106,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Water purification",
@@ -6277,7 +6297,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 70057,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 70057,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Natural rubber",
@@ -6291,7 +6315,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 66960,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 66960,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Retail",
@@ -6305,7 +6333,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 66697,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 66697,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Money",
@@ -6319,7 +6351,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 64045,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 64045,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Porcelain",
@@ -8822,7 +8858,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Comprehensive_Agreement_on_the_Bangsamoro",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16043,
       "embeddedPhotoEstimate": 0,
@@ -8830,7 +8866,8 @@
       "srcChars": 16043,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T12:56:57.278Z"
     },
     {
       "title": "Peace of Prague (1635)",
@@ -9068,7 +9105,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 170521,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 170521,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.129Z",
+      "usableImgCount": 0
     },
     {
       "title": "Cluster munition",
@@ -9082,7 +9123,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 157066,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 157066,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Cannon",
@@ -9092,11 +9137,17 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cannon",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_precheck",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 154797,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 154804,
+      "isDisambigOrStub": true,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 10,
+      "precheckReason": "disambiguation_or_stub",
+      "checkedAt": "2026-12-18T13:01:42.362Z"
     },
     {
       "title": "Aircraft carrier",
@@ -9121,11 +9172,23 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Firearm",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 150072,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 150165,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 5,
+      "qualityErrors": [
+        "C1-C2 page 1: body is 198 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2 page 2: body is 193 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 Difficulty 3.44 outside [3.45, 4.88]",
+        "C1-C2 Difficulty 4.3 < min 4.57",
+        "C1-C2 b2PlusTypesPct 20.5% < min 31%"
+      ],
+      "checkedAt": "2026-12-18T13:02:48.249Z"
     },
     {
       "title": "Cavalry",
@@ -9153,7 +9216,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 153480,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 153480,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Improvised explosive device",
@@ -9167,7 +9234,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 147174,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 147174,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Militia",
@@ -11089,7 +11160,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Intersex",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 171308,
       "embeddedPhotoEstimate": 0,
@@ -11097,7 +11168,15 @@
       "srcChars": 171270,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "B1-B2 page 2: body is 280 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 3: body is 279 characters; must be 200-265 characters (target 205-235 chars)",
+        "B1-B2 page 4: body is 278 characters; must be 200-265 characters (target 205-235 chars)",
+        "C1-C2: headline must be 5-11 words (got 4: \"Understanding Human Biological Variation\")",
+        "C1-C2 page 3: body is 267 characters; must be 200-265 characters (target 205-235 chars)"
+      ],
+      "checkedAt": "2026-12-18T13:03:36.528Z"
     },
     {
       "title": "Sexual intercourse",
@@ -11239,7 +11318,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 161915,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 161938,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Circumcision",
@@ -11253,7 +11336,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 161552,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 161688,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Economic inequality",
@@ -11267,7 +11354,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 161104,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 161104,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Christmas",
@@ -13706,7 +13797,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Prehistoric_religion",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 168983,
       "embeddedPhotoEstimate": 0,
@@ -13714,7 +13805,15 @@
       "srcChars": 169048,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "A1-A2 page 3: body is 195 characters; must be 200-265 characters (target 205-235 chars)",
+        "Cross-level length parity gap on page 2: 48 chars (204/225/252); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 3: 47 chars (195/242/235); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "Cross-level length parity gap on page 5: 44 chars (205/249/243); must be <= 35 chars (keep all 3 levels within 200-265 chars, target 205-235)",
+        "B1-B2 Difficulty 3.42 outside [3.45, 4.88]"
+      ],
+      "checkedAt": "2026-12-18T13:03:24.832Z"
     },
     {
       "title": "Yoga",
@@ -13809,7 +13908,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 139125,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 139125,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Conscience",
@@ -13823,7 +13926,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138486,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 138486,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Semantics",
@@ -13837,7 +13944,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137470,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 137470,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Satan",
@@ -15811,7 +15922,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Xenon",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 121454,
       "embeddedPhotoEstimate": 0,
@@ -15819,7 +15930,8 @@
       "srcChars": 121454,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:02:27.850Z"
     },
     {
       "title": "Formation and evolution of the Solar System",
@@ -15902,7 +16014,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 116257,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 116257,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Sirius",
@@ -15936,7 +16052,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102371,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 102363,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Vega",
@@ -15950,7 +16070,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 101188,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 101188,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Noble gas",
@@ -16022,7 +16146,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 92610,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 92610,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Redshift",
@@ -16076,7 +16204,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 87063,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 87063,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Callisto (moon)",
@@ -18531,7 +18663,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Millipede",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 99924,
       "embeddedPhotoEstimate": 0,
@@ -18539,7 +18671,12 @@
       "srcChars": 99924,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T09:56:34.788Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 27.7% < min 31%",
+        "C1-C2: selected core facts lack page citations: F5 (required evidence P6). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:02:42.581Z"
     },
     {
       "title": "Koala",
@@ -18634,7 +18771,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 90599,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 90599,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Platypus",
@@ -18668,7 +18809,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 88018,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 88018,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Beaver",
@@ -18702,7 +18847,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 87513,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 87513,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Hippopotamus",
@@ -18743,7 +18892,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 85668,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 85668,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Strepsirrhini",
@@ -20590,7 +20743,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Myocardial_infarction",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133169,
       "embeddedPhotoEstimate": 0,
@@ -20598,7 +20751,8 @@
       "srcChars": 133169,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.139Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T13:02:39.443Z"
     },
     {
       "title": "Pneumonia",
@@ -20746,7 +20900,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 113010,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 113010,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Species",
@@ -20760,7 +20918,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 111777,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 111777,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Prion",
@@ -20853,7 +21015,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 104377,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 104377,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Lung",
@@ -24097,7 +24263,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Second_Italo-Ethiopian_War",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133044,
       "embeddedPhotoEstimate": 0,
@@ -24105,7 +24271,11 @@
       "srcChars": 133035,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-18T06:56:51.141Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "qualityErrors": [
+        "C1-C2: selected core facts lack page citations: F2 (required evidence P2, P7); F6 (required evidence P6); F7 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-18T13:03:41.052Z"
     },
     {
       "title": "Liao dynasty",
@@ -24197,7 +24367,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 97682,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 97683,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Andaman and Nicobar Islands",
@@ -24211,7 +24385,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 94926,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 94926,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Gallic Wars",
@@ -24225,7 +24403,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 91254,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 91256,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Antananarivo",
@@ -24239,7 +24421,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 90490,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 90490,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Technical geography",
@@ -26134,7 +26320,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100061,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 100061,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.130Z",
+      "usableImgCount": 0
     },
     {
       "title": "Golf",
@@ -26148,7 +26338,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 99093,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 99090,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Rodeo",
@@ -26162,7 +26356,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100358,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 101005,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.131Z",
+      "usableImgCount": 0
     },
     {
       "title": "Zoo",
@@ -26176,7 +26374,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 97051,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 98181,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T12:56:41.132Z",
+      "usableImgCount": 0
     },
     {
       "title": "Powerlifting",
@@ -29833,12 +30035,13 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "updatedAt": "2026-11-21T08:21:10.129Z",
       "pageLength": 28137,
       "embeddedPhotoEstimate": 0,
       "readinessScore": 27,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Demise_and_revival_of_compulsory_figures"
+      "sourceUrl": "https://en.wikipedia.org/wiki/Demise_and_revival_of_compulsory_figures",
+      "checkedAt": "2026-12-18T13:01:45.168Z"
     },
     {
       "title": "Bliesbruck Baths",
