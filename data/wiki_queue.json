@@ -1,20 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T06:26:29.218Z",
+  "updatedAt": "2026-12-18T07:05:06.009Z",
   "total": 1785,
   "counts": {
-    "pending": 868,
-    "published": 105,
+    "pending": 865,
+    "published": 106,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 381,
+    "skipped_no_lead_image": 383,
     "skipped_quality": 431
   },
   "byTopic": {
     "Politics": {
-      "pending": 82,
+      "pending": 81,
       "published": 11,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 43,
+      "skipped_no_lead_image": 44,
       "skipped_quality": 42,
       "total": 178
     },
@@ -35,8 +35,8 @@
       "total": 180
     },
     "Society": {
-      "pending": 92,
-      "published": 8,
+      "pending": 91,
+      "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 43,
       "skipped_quality": 35,
@@ -83,10 +83,10 @@
       "total": 181
     },
     "Sports": {
-      "pending": 86,
+      "pending": 85,
       "published": 10,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 24,
+      "skipped_no_lead_image": 25,
       "skipped_quality": 54,
       "total": 174
     }
@@ -324,7 +324,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Motivation",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 148884,
@@ -1014,7 +1014,11 @@
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 69787,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 69787,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Palmyra",
@@ -1637,7 +1641,7 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Fernando_Mendoza",
       "hasLeadImage": true,
       "views": 37359,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
       "pageLength": 56189,
@@ -1646,7 +1650,8 @@
       "srcChars": 56192,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-17T15:56:46.240Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T06:57:11.059Z"
     },
     {
       "title": "Eastern Front (World War II)",
@@ -2205,7 +2210,7 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Clandestine_Insurgent_Rebel_Clown_Army",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
       "requeuedReason": "cefr_upgrade",
@@ -2215,7 +2220,8 @@
       "srcChars": 31893,
       "isDisambigOrStub": false,
       "precheckedAt": "2026-12-16T02:23:31.943Z",
-      "usableImgCount": 0
+      "usableImgCount": 0,
+      "checkedAt": "2026-12-18T06:57:13.236Z"
     },
     {
       "title": "Multi-sport event",
@@ -3383,7 +3389,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 95806,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 95806,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pan-Africanism",
@@ -3397,7 +3407,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 75021,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 74711,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Post–World War II anti-fascism",
@@ -3411,7 +3425,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 68052,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 68052,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Transhumanist politics",
@@ -3425,7 +3443,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 57540,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 57540,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Expansionism",
@@ -3439,7 +3461,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 40661,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 40665,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pan-Germanism",
@@ -5931,7 +5957,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 105942,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 105942,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Solar power",
@@ -5945,7 +5975,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100607,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 101600,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Nestlé",
@@ -5959,7 +5993,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 102536,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 102507,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pesticide",
@@ -5973,7 +6011,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 101213,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 101213,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Plastic",
@@ -5987,7 +6029,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 100128,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 100128,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 0
     },
     {
       "title": "World economy",
@@ -8582,7 +8628,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 21701,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 21701,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Hasan–Mu'awiya treaty",
@@ -8596,7 +8646,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 20192,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 20192,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pretoria Accord",
@@ -8625,7 +8679,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 17296,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 17296,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Brioni Agreement",
@@ -8639,7 +8697,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 17223,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 17223,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Brasilia Presidential Act",
@@ -8653,7 +8715,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 16203,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 16203,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 0
     },
     {
       "title": "Peace of Augsburg",
@@ -10834,7 +10900,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 176688,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 176688,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Creativity",
@@ -10848,7 +10918,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 179624,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 179648,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Yoruba people",
@@ -10862,7 +10936,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 176465,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 176465,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "League of Nations",
@@ -10896,7 +10974,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 174602,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 174602,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Intersex",
@@ -13200,7 +13282,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 45632,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 45632,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Ninety-five Theses",
@@ -13214,7 +13300,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 40669,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 40669,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Islam",
@@ -15405,7 +15495,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 142894,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 142894,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Hydrogen",
@@ -15434,7 +15528,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133402,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 133402,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Io (moon)",
@@ -15448,7 +15546,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131540,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 131540,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Ceres (dwarf planet)",
@@ -15462,7 +15564,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 131467,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 131464,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Halley's Comet",
@@ -15476,7 +15582,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 123291,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 123290,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Oxygen",
@@ -18047,7 +18157,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 108382,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 108694,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Cougar",
@@ -18061,7 +18175,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 108307,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 108305,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Slow loris",
@@ -18075,7 +18193,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107511,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 107511,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Iguanodon",
@@ -18089,7 +18211,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 106474,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 106474,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 0
     },
     {
       "title": "Octopus",
@@ -20113,7 +20239,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 171763,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 171763,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Alcoholism",
@@ -20185,7 +20315,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 138962,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 139140,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Myocardial infarction",
@@ -20199,7 +20333,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133169,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 133169,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Pneumonia",
@@ -23615,7 +23753,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137841,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 137841,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Everglades",
@@ -23629,7 +23771,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 137254,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 137254,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Ebla",
@@ -23643,7 +23789,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 134501,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 134504,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Second Italo-Ethiopian War",
@@ -23657,7 +23807,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 133044,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 133035,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 0
     },
     {
       "title": "Liao dynasty",
@@ -25516,7 +25670,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 110898,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 110898,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.139Z",
+      "usableImgCount": 0
     },
     {
       "title": "Basketball",
@@ -25552,7 +25710,11 @@
       "addedAt": "2026-11-20T08:49:35.085Z",
       "pageLength": 107698,
       "embeddedPhotoEstimate": 0,
-      "readinessScore": 27
+      "readinessScore": 27,
+      "srcChars": 107698,
+      "isDisambigOrStub": false,
+      "precheckedAt": "2026-12-18T06:56:51.141Z",
+      "usableImgCount": 6
     },
     {
       "title": "UEFA Champions League",
