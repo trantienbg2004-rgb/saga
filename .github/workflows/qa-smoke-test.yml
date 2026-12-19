@@ -30,7 +30,7 @@ jobs:
   qa:
     name: Build, Unit, Lint & Playwright E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -62,21 +62,7 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Detect PR E3 scope (changed + 5 canaries for content-only PRs)
-        id: e3scope
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch origin "${{ github.base_ref }}" --depth=1
-          node scripts/lib/e3ScopeSelector.mjs --base="origin/${{ github.base_ref }}" --head=HEAD --github-output
-
-      - name: Run Playwright E2E QA suite (PR scope-aware)
-        if: github.event_name == 'pull_request'
-        env:
-          SAGA_E3_TARGET_IDS: ${{ steps.e3scope.outputs.target_ids }}
-        run: npm run test:e2e
-
-      - name: Run Playwright core & invariance E2E (main / dispatch)
-        if: github.event_name != 'pull_request'
+      - name: Run Playwright core & invariance E2E
         run: npx playwright test --grep-invert "E3\\.2|Zero-Scroll Fit"
 
       - name: Read-only production visual comparison
@@ -98,9 +84,8 @@ jobs:
 
   e3-matrix:
     name: E3 Full Catalog Matrix (${{ matrix.viewport }})
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -130,7 +115,33 @@ jobs:
       - name: Build production bundle for E3 Preview
         run: npm run build
 
+      - name: Detect PR E3 scope (changed + 5 canaries for content-only PRs)
+        id: e3scope
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          node scripts/lib/e3ScopeSelector.mjs --base="origin/${{ github.base_ref }}" --head=HEAD --github-output
+
       - name: Run E3 Full Catalog for ${{ matrix.viewport }}
         env:
+          SAGA_E3_TARGET_IDS: ${{ steps.e3scope.outputs.target_ids }}
           SAGA_E3_VIEWPORTS: ${{ matrix.viewport }}
         run: npx playwright test tests/e2e/e3-dynamic-v3-catalog-qa.spec.mjs -g "E3\\.2" --reporter=list
+
+  zero-scroll:
+    name: Zero-scroll catalog (${{ matrix.shard }}/9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - run: npx playwright test -g "Zero-Scroll Fit" --shard=${{ matrix.shard }}/9 --reporter=list

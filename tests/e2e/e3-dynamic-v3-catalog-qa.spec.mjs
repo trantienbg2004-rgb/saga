@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
-
-const WIKI_DIR = path.resolve(process.cwd(), 'public', 'wiki-reader')
+import { WIKI_DIR, loadActiveCatalogManifest, advanceStory } from './catalog-sweep.mjs'
 
 const MANDATORY_VIEWPORTS = [
   { name: '320x568', width: 320, height: 568 },
@@ -27,21 +26,7 @@ const LEVELS = [
   { key: 'C1-C2', label: 'C', aria: 'Level C (C1-C2 Advanced)' },
 ]
 
-function loadActiveCatalogManifest() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, 'manifest.json'), 'utf8'))
-  const idx = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, manifest.catalogIndex), 'utf8'))
-  const shards = fs.readdirSync(WIKI_DIR).filter((f) => /^\d{4}\.json$/.test(f)).sort()
-  const stories = []
-  for (const shard of shards) {
-    const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, shard), 'utf8'))
-    for (const s of Array.isArray(parsed) ? parsed : [parsed]) {
-      stories.push(s)
-    }
-  }
-  return { manifest, idx, shards, stories }
-}
-
-test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 Viewports QA', () => {
+test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 8 Viewports QA', () => {
   test('E3.1 Active catalog contains 100% V3 stories, zero V2 legacy stories, and zero orphan files', async () => {
     const { manifest, idx, shards, stories } = loadActiveCatalogManifest()
     expect(manifest.ready).toBe(true)
@@ -55,7 +40,14 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
     const allFiles = fs.readdirSync(WIKI_DIR)
     const indexFiles = allFiles.filter((f) => f.startsWith('catalog-index-') && f.endsWith('.json'))
     expect(indexFiles).toEqual([manifest.catalogIndex])
-    expect(allFiles.includes('archive')).toBe(false)
+    const archives = (manifest.archives ?? []).map(a => path.basename(a.path)).sort()
+    if (archives.length || allFiles.includes('archive')) {
+      expect(fs.readdirSync(path.join(WIKI_DIR, 'archive')).sort()).toEqual(archives)
+    }
+    const ids = stories.map(s => s.sourceUrl)
+    expect(ids.every(Boolean)).toBe(true)
+    expect(new Set(ids).size).toBe(manifest.total)
+    expect(idx.entries.map(e => e.id).sort()).toEqual(ids.sort())
     expect(shards.length).toBe(manifest.chunks)
   })
 
@@ -68,17 +60,10 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       const targetCount = targetStories.length
       test.setTimeout(Math.max(180_000, targetCount * 8_000))
 
-      // Build headline -> story lookup by ID (all 3 level headlines mapped to canonical story.id)
-      const headlineToStory = new Map()
-      let expectedCells = 0
-      for (const s of targetStories) {
-        for (const lv of LEVELS) {
-          const v = s.levelVariants?.[lv.key]
-          if (v?.headline) headlineToStory.set(v.headline.replace(/\s+/g, ' ').trim().toLowerCase(), s)
-          expectedCells += Array.isArray(v?.pages) ? v.pages.length : 0
-        }
-        if (s.title) headlineToStory.set(s.title.replace(/\s+/g, ' ').trim().toLowerCase(), s)
-      }
+      expect(targetCount).toBeGreaterThan(0)
+      const byId = new Map(targetStories.map(s => [s.sourceUrl, s]))
+      const expectedCells = targetStories.reduce((sum, s) =>
+        sum + LEVELS.reduce((n, lv) => n + s.levelVariants[lv.key].pages.length, 0), 0)
 
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       await ctx.route('**/*', (route) => {
@@ -102,8 +87,8 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
 
       const maxSteps = Math.max(manifest.total * 2, 30)
       for (let step = 0; step < maxSteps && auditedIds.size < targetCount; step++) {
-        const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
-        const story = headlineToStory.get(rawH.toLowerCase())
+        const id = await page.locator('[data-story-slot="0"]').getAttribute('data-story-id')
+        const story = byId.get(id)
 
         if (story && !auditedIds.has(story.id)) {
           auditedIds.add(story.id)
@@ -201,16 +186,8 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
         }
 
         if (auditedIds.size >= targetCount) break
-        await page.evaluate(() => document.activeElement?.blur?.())
-        await page.keyboard.press('ArrowDown')
-        await page.waitForFunction(
-          (prev) => {
-            const el = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
-            return el && el.textContent.replace(/\s+/g, ' ').trim() !== prev
-          },
-          rawH,
-          { timeout: 5000 }
-        ).catch(() => {})
+        await advanceStory(page, id)
+        if ((step + 1) % 20 === 0) console.log(vp.name, step + 1, 'stories traversed', completedCells, 'cells')
         await page.waitForTimeout(250)
       }
 

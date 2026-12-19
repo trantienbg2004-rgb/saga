@@ -3368,6 +3368,7 @@ function App() {
                   className={className.trim()}
                   data-story-slot={isActive ? '0' : isOutgoing ? 'outgoing' : (isPrev ? '-1' : '+1')}
                   data-story-index={idx}
+                  data-story-id={storyId(item)}
                   aria-hidden={!isActive || undefined}
                 >
                   {renderStory(item, idx, pageNum, isActive, { imagePriority: isActive ? 'high' : 'low' })}
