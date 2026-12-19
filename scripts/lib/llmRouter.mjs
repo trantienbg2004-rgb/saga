@@ -55,6 +55,8 @@ export const PROVIDER_PACING_MS = Object.freeze({
 })
 
 export const CIRCUIT_5XX_THRESHOLD = 3 // Phase 4a: N=3 consecutive 5xx trips route circuit
+// Consecutive 503s on one model, counted across every key: the keys share a backend.
+export const MODEL_503_ATTEMPT_LIMIT = 4
 export const MAX_PROVIDER_CIRCUIT_OPENS = 5 // Phase 4a: K=5 opens drops provider for remainder of run
 const CIRCUIT_JITTER_MAX_MS = 15_000
 
@@ -562,7 +564,22 @@ export function createLLMRouter({
   circuitBreakerEnabled = env?.SAGA_ROUTER_CIRCUIT_BREAKER !== '0',
   transientRetryEnabled = env?.SAGA_ROUTER_TRANSIENT_RETRY !== '0',
   visionGeminiOnly = env?.SAGA_ROUTER_VISION_GEMINI_ONLY !== '0',
+  maxHttpRequests = Number(env?.SAGA_MAX_HTTP_AI_REQUESTS) || 0, // 0 = no ceiling
 } = {}) {
+  // Counted at the transport, so nested retries and schema downgrades are included.
+  const http = { total: 0, byProvider: { gemini: 0, groq: 0 }, byRole: {} }
+  const countedFetch = (provider, role) => (url, init) => {
+    if (maxHttpRequests > 0 && http.total >= maxHttpRequests) {
+      const err = new Error(`AI request ceiling reached (${http.total}/${maxHttpRequests} HTTP requests this run)`)
+      err.kind = 'budget_exhausted'
+      err.isBudget = true
+      throw err
+    }
+    http.total++
+    http.byProvider[provider]++
+    http.byRole[role] = (http.byRole[role] || 0) + 1
+    return fetchImpl(url, init)
+  }
   const keysByProvider = resolveProviderKeys(env, { geminiApiKey, geminiApiKeys })
   const allKeyObjects = [
     ...keysByProvider.gemini,
@@ -586,6 +603,7 @@ export function createLLMRouter({
   const permanentlyDeadModels = new Set() // `${provider}::${model}`
   const routeCooldownUntil = new Map() // `${provider}::${model}::${keyLabel}` -> ts
   const model503Streaks = new Map() // `${provider}::${model}` -> consecutive 503 count
+  const model503Attempts = new Map() // `${provider}::${model}` -> consecutive 503 responses across all keys
   const route5xxStreaks = new Map() // `${provider}::${model}::${keyLabel}` -> consecutive 5xx count
   const providerCircuitOpens = new Map() // provider -> open count
   const trippedProviders = new Set() // provider dropped for run
@@ -790,7 +808,7 @@ export function createLLMRouter({
       const res = await callGeminiImpl(prompt, {
         apiKey: keyObj.key,
         model,
-        fetchImpl,
+        fetchImpl: countedFetch('gemini', role),
         timeoutMs,
         schema,
         maxOutputTokens,
@@ -821,7 +839,7 @@ export function createLLMRouter({
       isLengthRetry,
       omitResponseFormat,
       timeoutMs,
-      fetchImpl,
+      fetchImpl: countedFetch('groq', role),
       jsonObjectPreferredModels,
     })
   }
@@ -932,6 +950,7 @@ export function createLLMRouter({
             rStat.outputTokens += outTok
             rStat.totalTokens += totTok
             model503Streaks.delete(modelId(route.provider, route.model))
+            model503Attempts.delete(modelId(route.provider, route.model))
             route5xxStreaks.delete(routeId(route.provider, route.model, route.keyObj.label))
             if (route.provider === 'groq') {
               const usedTokens = totTok || estTotalForGroq
@@ -939,6 +958,7 @@ export function createLLMRouter({
             }
             return out
           } catch (rawErr) {
+            if (rawErr?.isBudget) throw rawErr
             const safeMsg = sanitizeSecretText(rawErr?.message || String(rawErr), allKeyObjects)
             const err = new Error(safeMsg)
             err.kind = rawErr?.kind || (rawErr?.isQuota ? 'quota_exhausted' : rawErr?.isTemporaryRateLimit ? 'rate_limit' : rawErr?.isAuthError ? 'auth' : rawErr?.isUnavailable ? 'unavailable' : rawErr?.isTimeout ? 'timeout' : rawErr?.isModelNotFound ? 'not_found' : rawErr?.isMalformedResponse ? 'invalid_response' : 'other')
@@ -1017,8 +1037,12 @@ export function createLLMRouter({
               permanentlyDeadModels.add(modelId(route.provider, route.model))
               break
             }
+            const isModel503 = err.kind === 'unavailable'
+            const modelAttempts = isModel503 ? (model503Attempts.get(modelId(route.provider, route.model)) || 0) + 1 : 0
+            if (isModel503) model503Attempts.set(modelId(route.provider, route.model), modelAttempts)
+            const modelCircuitOpen = circuitBreakerEnabled && modelAttempts >= MODEL_503_ATTEMPT_LIMIT
             if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
-              if (transientRetryEnabled && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
+              if (transientRetryEnabled && !modelCircuitOpen && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
                 const retryDelayMs = Math.min(
                   TRANSIENT_RETRY_MAX_DELAY_MS,
                   Math.max(Number(err.retryAfterMs) || 0, TRANSIENT_RETRY_BASE_MS * (2 ** transientRetries))
@@ -1056,9 +1080,9 @@ export function createLLMRouter({
                 providerCircuitOpens.set(route.provider, opens)
                 if (opens > MAX_PROVIDER_CIRCUIT_OPENS) trippedProviders.add(route.provider)
               }
-              if (route.provider === 'gemini' && streak > 2 && groqAlive) {
-                for (const kObj of keysByProvider.gemini) {
-                  routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
+              if (modelCircuitOpen || (route.provider === 'gemini' && streak > 2 && groqAlive)) {
+                for (const kObj of keysByProvider[route.provider]) {
+                  routeCooldownUntil.set(routeId(route.provider, route.model, kObj.label), until)
                 }
               } else {
                 routeCooldownUntil.set(rId, until)
@@ -1176,6 +1200,7 @@ export function createLLMRouter({
       providers: providerStats,
       totalCalls,
       totalSuccess,
+      http: { total: http.total, byProvider: { ...http.byProvider }, byRole: { ...http.byRole } },
       keyCounts: getProviderSummary(),
       tokens: getTokenStats(),
     }

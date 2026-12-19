@@ -32,7 +32,7 @@ import {V3_LEVEL_BUDGETS,V3_NEW_BATCH_PARITY,countVisibleGraphemes,countContract
 import {validateStoryDictionaryPreflight,extractStoryTokenMap} from './lib/dictionaryPreflightGate.mjs'
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
-import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
+import {createBrowserPixelDecoder,filterPhotosByPixels} from './lib/pixelDiagramDetector.mjs'
 import {DEFAULT_GROQ_MODELS,assertFreeTierGuard,createLLMRouter} from './lib/llmRouter.mjs'
 import {loadProviderState,saveProviderState} from './lib/providerState.mjs'
 import {appendPipelineStats,createArticleCallTracker,formatTelemetryMarkdown} from './wiki/pipelineStats.mjs'
@@ -1006,10 +1006,63 @@ export function trimWikipediaEvidence(source,{targetMinWords=1200,targetMaxWords
 }
 
 /**
+ * Turns prepared packets into schedule entries. A packet holds a detached copy of
+ * its queue item, so the live item is kept in `_queueItem` and outcomes are copied
+ * back by syncPreparedOutcomes; otherwise a rejected or published packet stays
+ * "pending" and returns at the head of the next run.
+ */
+export function bindPreparedPackets(packets,queueItems,nowMs=Date.now()){
+ const keyOf=it=>canonicalStoryKey({sourcePageId:it?.pageId,sourceOrigin:it?.sourceOrigin,sourceId:it?.sourceId,sourceUrl:it?.sourceUrl})
+ const byKey=new Map(),byTitle=new Map()
+ for(const it of queueItems||[]){
+  const key=keyOf(it)
+  if(key&&!byKey.has(key))byKey.set(key,it)
+  if(it?.title&&!byTitle.has(it.title))byTitle.set(it.title,it)
+ }
+ const bound=[]
+ for(const pkt of packets||[]){
+  const queueItem=byKey.get(pkt.key)||byTitle.get(pkt.item?.title)||null
+  if(queueItem&&(queueItem.status!=='pending'||Date.parse(queueItem.retryAfter||'')>nowMs))continue
+  // Queue state wins, except for the source identity resolved while preparing.
+  const resolved=Object.fromEntries(['pageId','sourceOrigin','sourceId','sourceUrl'].filter(k=>pkt.item?.[k]!=null).map(k=>[k,pkt.item[k]]))
+  bound.push({...pkt.item,...(queueItem||{}),...resolved,_preparedPacket:pkt,_poolKey:pkt.key,_queueItem:queueItem})
+ }
+ return bound
+}
+
+export function syncPreparedOutcomes(schedule,queueItems=[]){
+ for(const item of schedule||[]){
+  if(!item?._preparedPacket)continue
+  if(!item._queueItem){
+   // Found while preparing (open sources), never queued: queue it once it has an outcome.
+   if(item.status==='pending'&&!item.retryAfter)continue
+   item._queueItem={}
+   queueItems.push(item._queueItem)
+  }
+  for(const [key,value] of Object.entries(item))if(!key.startsWith('_'))item._queueItem[key]=value
+ }
+}
+
+const CANDIDATE_RETRY_HOURS=[6,24,72,168]
+/**
+ * Records an unexpected failure on a queue item. Without this the item stayed
+ * "pending" at top priority and was paid for again on every run.
+ */
+export function deferFailedCandidate(item,message,nowMs=Date.now()){
+ const attempts=(Number(item.failedAttempts)||0)+1
+ const hours=CANDIDATE_RETRY_HOURS[Math.min(attempts,CANDIDATE_RETRY_HOURS.length)-1]
+ item.failedAttempts=attempts
+ item.lastError=String(message||'unknown').slice(0,160)
+ item.checkedAt=new Date(nowMs).toISOString()
+ item.retryAfter=new Date(nowMs+hours*3600_000).toISOString()
+ return item
+}
+
+/**
  * Build a balanced round-robin candidate schedule across the 10 topics,
  * prioritizing topics with the fewest published articles in public/wiki-reader/.
  */
-export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),usedSourceKeys=new Set(),includeSkippedQuality=false,bucketRates=null}={}){
+export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(),usedSourceKeys=new Set(),includeSkippedQuality=false,bucketRates=null,nowMs=Date.now()}={}){
  const orderedTopics=[...WIKI_TOPICS].sort((a,b)=>(byTopic[a]||0)-(byTopic[b]||0)||a.localeCompare(b))
  const buckets=new Map(orderedTopics.map(topic=>[topic,[]]))
  for(const item of queueItems||[]){
@@ -1017,6 +1070,7 @@ export function buildRoundRobinOrder(queueItems,{byTopic={},usedPageIds=new Set(
    ?(item?.status==='pending'||item?.status==='skipped_quality')
    :item?.status==='pending'
   if(!eligible)continue
+  if(item.retryAfter&&Date.parse(item.retryAfter)>nowMs)continue
   if(!WIKI_TOPICS.includes(item.topic))continue
   if(Number.isSafeInteger(item.pageId)&&usedPageIds.has(item.pageId))continue
   const sKey=canonicalStoryKey({sourcePageId:item.pageId,sourceOrigin:item.sourceOrigin,sourceId:item.sourceId,sourceUrl:item.sourceUrl})
@@ -4857,11 +4911,7 @@ export async function runPublishWikiBatch({
   })
   if(readyPackets.length){
    const prepKeys=new Set(readyPackets.map(p=>p.key))
-   const prepItems=readyPackets.map(pkt=>({
-    ...pkt.item,
-    _preparedPacket:pkt,
-    _poolKey:pkt.key
-   }))
+   const prepItems=bindPreparedPackets(readyPackets,queue.items)
    const remainingSchedule=schedule.filter(it=>{
     const k=canonicalStoryKey({sourcePageId:it.pageId,sourceOrigin:it.sourceOrigin,sourceId:it.sourceId,sourceUrl:it.sourceUrl})
     return !k||!prepKeys.has(k)
@@ -4941,6 +4991,8 @@ export async function runPublishWikiBatch({
  const canMutateQueue=!dryRun&&!isIsolatedPilot&&!effectiveRegenerateExisting
  const checkpointQueue=async()=>{
   if(!canMutateQueue)return
+  queue.items??=[]
+  syncPreparedOutcomes(schedule,queue.items)
   await saveQueueAtomic(queueFile,queue)
   queueDirty=false
   queuePersisted=true
@@ -5180,23 +5232,19 @@ export async function runPublishWikiBatch({
     verifiedPhotos=mediaCheck.photos||[]
     if(effectiveLoreCardsV2&&!dryRun&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
      const decoder=await getPixelDecoder()
-     const pxKept=[]
-     for(const ph of verifiedPhotos){
-      const pxCached=activeCache?.get?.('media',`px:${ph.url}`)
-      let px=pxCached
-      if(!px){
-       px=await inspectImageUrlPixels(ph.url,{fetchImpl,browserDecoder:decoder,bufferCache})
-       if(px&&px.reason!=='pixel:skipped-no-decoder'){
-        activeCache?.set?.('media',`px:${ph.url}`,{ok:px.ok,reason:px.reason})
-       }
-      }
-      if(px.ok)pxKept.push(ph)
-      else console.log(`[batch]   -> Pixel diagram gate rejected ${ph.fileTitle}: ${px.reason}`)
-     }
-     verifiedPhotos=pxKept.map((p,i)=>({...p,imageId:`IMG_${i}`}))
+     verifiedPhotos=await filterPhotosByPixels(verifiedPhotos,{
+      fetchImpl,
+      browserDecoder:decoder,
+      cache:activeCache,
+      bufferCache,
+      deferAmbiguous:process.env.SAGA_VISION_FILTER!=='0',
+      onReject:(ph,reason)=>console.log(`[batch]   -> Pixel diagram gate rejected ${ph.fileTitle}: ${reason}`)
+     })
     }
    }
 
+   // A prepared packet may carry ambiguous images; without the image check they are not usable.
+   if(process.env.SAGA_VISION_FILTER==='0')verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
    if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=effectiveMinPhotos){
     const visionRes=await filterPhotosWithVision(verifiedPhotos,{
      source,
@@ -5747,25 +5795,28 @@ export async function runPublishWikiBatch({
     })
     console.log(`[batch]   Contextual glossary enriched: ${Object.keys(enrichedGlossary.glossary).length} lemmas, ${Object.keys(enrichedGlossary.inflections).length} inflections.`)
    }
+   // One builder for the first draft and for a dictionary-repaired draft, so both
+   // carry the same provenance, glossary and (when regenerating) identity.
+   const buildStory=(assignment,glossaryBundle)=>{
    const builtStory=makeWikiStory({
     source,
     topic:item.topic,
     draft:{
-     variants:assigned.levelVariants,
+     variants:assignment.levelVariants,
      ...(effectiveLoreCardsV2?{
       readerLayoutVersion:4,
       cardFloorVersion:2,
       editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V3,
-      glossary:enrichedGlossary.glossary,
-      inflections:enrichedGlossary.inflections,
-      phrases:enrichedGlossary.phrases
+      glossary:glossaryBundle.glossary,
+      inflections:glossaryBundle.inflections,
+      phrases:glossaryBundle.phrases
      }:effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
      ...(effectivePageContract?{pageContractVersion:1}:{})
     },
-    photos:assigned.photos,
+    photos:assignment.photos,
     evidence:trimmed.evidence
    })
-   const story=item._regenerate&&item._existingStory
+   return item._regenerate&&item._existingStory
     ?{
      ...builtStory,
      id:item._existingStory.id,
@@ -5778,6 +5829,8 @@ export async function runPublishWikiBatch({
      licenseUrl:item._existingStory.licenseUrl||builtStory.licenseUrl
     }
     :builtStory
+   }
+   let story=buildStory(assigned,enrichedGlossary)
    const gate=validateWikiStory(story)
    if(!gate.accepted)throw Error(`Story failed catalog gate: ${gate.errors.join(', ')}`)
 
@@ -5835,14 +5888,7 @@ export async function runPublishWikiBatch({
          if(candQ.ok&&candUi.ok){
           const candAssigned=assignFixedCardPhotos(candDraft.variants,{source,articlePhotos:verifiedPhotos,usedImages:candidateUsedImages,outline:candDraft.outline})
           if(candAssigned.ok){
-           const candBuilt=makeWikiStory({
-            title:candDraft.variants['B1-B2'].headline,topic:item.topic,source,
-            levelVariants:candAssigned.levelVariants,glossary:candDraft.glossary,
-            glossaryInflections:candDraft.glossaryInflections,glossaryPhrases:candDraft.glossaryPhrases,
-            editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,readerLayoutVersion:4,
-            modelsUsed:[...generationModelsUsed],
-            storyId:item._regenerate&&item._existingStory?.id?item._existingStory.id:undefined
-           })
+           const candBuilt=buildStory(candAssigned,enrichedGlossary)
            if(validateWikiStory(candBuilt).accepted){
             const retryGate=await runSharedPublishGate(writeRoot,[candBuilt],{
              allowReplace:Boolean(item._regenerate&&targetStoryIds.has(candBuilt.id)),
@@ -5872,6 +5918,9 @@ export async function runPublishWikiBatch({
       recordQualityHistogram(errors)
       console.warn(`[batch]   -> SKIPPED_QUALITY shared publish gate: ${rejection.reason}`)
       if(resolvedCheckpointDir&&articleCheckpointKey)await deleteArticleCheckpoint(resolvedCheckpointDir,articleCheckpointKey).catch(()=>{})
+      // Keep the reason, drop the draft: serving it again can only be refused again.
+      // The catalog-wide dictionary rate is the exception, it depends on the other stories.
+      if(activeCache&&editorialCacheKey&&!item._regenerate&&!/^dict_catalog_threshold_exceeded/.test(String(rejection.reason||'')))activeCache.set('editorial',editorialCacheKey,{rejectedBySharedGate:errors.slice(0,5).map(String)})
       if(!item._regenerate){
        item.status='skipped_quality'
        if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
@@ -5972,6 +6021,12 @@ export async function runPublishWikiBatch({
    recordOutcome(isInfraErr?'infra_error':'error','runtime',[err.message])
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
+   // An API-key, quota or network failure says nothing about this candidate.
+   if(!isInfraErr&&!item._regenerate&&!item._explicit){
+    deferFailedCandidate(item,err.message)
+    queueDirty=true
+    await withCommitLock(checkpointQueue)
+   }
    if(isInfraErr){
     consecutiveInfraFailures++
    }else{
@@ -6081,7 +6136,7 @@ export async function runPublishWikiBatch({
  const avgTokensPerPublished=generatedStories.length?Math.round(tokenStats.totalTokens/generatedStories.length):0
  if(!dryRun){
   const fmtStats=(p)=>{const s=routerStats.providers[p];return `${p}=${s.success}/${s.calls} (429=${s.errors429??s.rateLimit429}, 5xx=${s.errors5xx??0}, 4xx=${s.errors4xx??0}, other=${s.errorsOther??0})`}
-  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}, tokens=${tokenStats.totalTokens} (in=${tokenStats.inputTokens}, out=${tokenStats.outputTokens}, avg/pub=${avgTokensPerPublished}), poolHits=${preparedPoolHits}, cacheHits=${editorialCacheHits}.`)
+  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}, tokens=${tokenStats.totalTokens} (in=${tokenStats.inputTokens}, out=${tokenStats.outputTokens}, avg/pub=${avgTokensPerPublished}), httpRequests=${routerStats.http?.total??0}, poolHits=${preparedPoolHits}, cacheHits=${editorialCacheHits}.`)
   if(rewriteOutdated){
    console.log(`[batch] Rewrite summary (${isIsolatedPilot?`isolated -> ${writeRoot}`:'production'}): rewritten=${replacedInCatalog}, skipped_or_failed=${failedCount} (no_lead=${skippedNoLeadImage.length}, quality=${skippedQuality.length}, errors=${transientErrors.length}), remaining_outdated=${remainingOutdatedCount} (catalog total: ${catalogTotal}).`)
   }else{

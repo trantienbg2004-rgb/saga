@@ -87,6 +87,12 @@ export function formatTelemetryMarkdown(summary = {}) {
     '',
     `**Telemetry (Phase 1):** tried=${summary.scannedCount ?? 0} · published=${summary.generatedCount ?? 0} · skipped_img=${summary.skippedNoLeadImageCount ?? 0} · skipped_quality=${summary.skippedQualityCount ?? 0} · gemini_calls=${totalGem} · groq_calls=${totalGroq} · stop_reason=\`${summary.stopReason || 'unknown'}\``,
   ]
+  const http = summary.providerStats?.http
+  if (http) {
+    const published = Number(summary.generatedCount || 0)
+    const parts = Object.entries(http.byProvider || {}).map(([k, v]) => `${k}=${v}`)
+    lines.push(`**AI HTTP requests sent:** ${http.total}${parts.length ? ` (${parts.join(', ')})` : ''} · per published article: ${published ? (http.total / published).toFixed(1) : 'n/a'}`)
+  }
   if (roleParts.length) {
     lines.push(`**Calls by Role:** ${roleParts.join(', ')}`)
   }

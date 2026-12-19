@@ -991,6 +991,11 @@ export const VISION_FILTER_SCHEMA={
  required:['decisions']
 }
 
+/** Bump when the vision prompt, scoring rule or model family changes. */
+export const VISION_POLICY_VERSION='vision-2'
+/** Rejections that hold for the image itself, whichever article uses it. */
+const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
+
 /**
  * Single batched Vision relevance gatekeeper for candidate photos.
  * Fetches up to `maxImages` verified thumbnails as base64 inlineData, sends them
@@ -1017,17 +1022,22 @@ export async function filterPhotosWithVision(photos,{
  const fetchedPhotos=[]
  const rejected=[]
  const cachedDecisions=new Map()
- const visionKeyFor=photo=>process.env.SAGA_VISION_FILENAME_CACHE==='0'
-  ?sha256(`${photo.url}|${source?.sourceTitle||''}`)
-  :sha256(String(photo.fileTitle||photo.url||'').trim().toLowerCase())
+ const leadSnippet=String((source?.paragraphs||[]).slice(0,2).join(' ')||source?.leadText||'').replace(/\s+/g,' ').trim().slice(0,600)
+ // "Wrong era" or "irrelevant" is a verdict about this article, so it is never reused for another one.
+ const imageKeyFor=photo=>sha256(`${VISION_POLICY_VERSION}|image|${photo.url}`)
+ const contextKeyFor=photo=>sha256(`${VISION_POLICY_VERSION}|context|${photo.url}|${source?.sourceTitle||''}|${topic||''}|${leadSnippet}`)
+ const readDecision=photo=>cache?.get?.('vision',contextKeyFor(photo))||cache?.get?.('vision',imageKeyFor(photo))
+ const saveDecision=(photo,row)=>{
+  cache?.set?.('vision',contextKeyFor(photo),row)
+  if(row?.keep!==true&&CONTEXT_FREE_REJECTS.has(row?.rejectType))cache?.set?.('vision',imageKeyFor(photo),row)
+ }
 
  for(const photo of candidates){
   if(!photo?.url){
    rejected.push({fileTitle:photo?.fileTitle||'',imageId:photo.imageId,reason:'vision:missing-url'})
    continue
   }
-  const vKey=visionKeyFor(photo)
-  const cached=cache?.get?.('vision',vKey)
+  const cached=readDecision(photo)
   if(cached&&typeof cached==='object'){
    cachedDecisions.set(photo.imageId.toUpperCase(),cached)
    continue
@@ -1072,13 +1082,12 @@ export async function filterPhotosWithVision(photos,{
  }
 
  if(!fetchedPhotos.length&&!cachedDecisions.size){
-  console.warn('[batch]   -> Vision filter skipped (all thumbnail downloads failed); falling back to metadata-verified pool.')
-  return {photos,rejected:[],fallbackUsed:true}
+  // Fail closed: an image nobody checked must not reach readers.
+  throw Object.assign(new Error('Image check unavailable: no thumbnail could be downloaded'),{kind:'unavailable'})
  }
 
  const decisions=new Map(cachedDecisions)
  if(fetchedPhotos.length){
-  const leadSnippet=String((source?.paragraphs||[]).slice(0,2).join(' ')||source?.leadText||'').replace(/\s+/g,' ').trim().slice(0,600)
   const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
   const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
   const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
@@ -1106,9 +1115,8 @@ export async function filterPhotosWithVision(photos,{
   try{
    result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
   }catch(err){
-   if(err?.isQuota||err?.name==='GeminiQuotaExhausted')throw err
-   console.warn(`[batch]   -> Vision filter failed (${err?.message||err}); falling back to metadata-verified pool.`)
-   return {photos,rejected:[],fallbackUsed:true}
+   console.warn(`[batch]   -> Image check failed (${err?.message||err}); candidate deferred.`)
+   throw err
   }
 
   for(const row of result?.decisions||[]){
@@ -1116,7 +1124,7 @@ export async function filterPhotosWithVision(photos,{
    if(!id)continue
    decisions.set(id,row)
    const photo=fetchedPhotos.find(p=>p.imageId.toUpperCase()===id)
-   if(photo)cache?.set?.('vision',visionKeyFor(photo),row)
+   if(photo)saveDecision(photo,row)
   }
  }
 

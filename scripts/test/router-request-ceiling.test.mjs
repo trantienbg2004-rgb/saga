@@ -1,0 +1,58 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createLLMRouter, MODEL_503_ATTEMPT_LIMIT } from '../lib/llmRouter.mjs'
+
+const SIX_KEYS = { GEMINI_API_KEYS: 'key-aaa1,key-aaa2,key-aaa3,key-aaa4,key-aaa5,key-aaa6' }
+const viaFetch = async (_prompt, { fetchImpl }) => {
+  const res = await fetchImpl('https://example.invalid/')
+  if (!res.ok) throw Object.assign(new Error(`Gemini HTTP ${res.status}`), { status: res.status, kind: 'unavailable' })
+  return { draft: { ok: true }, usage: null }
+}
+
+test('a model outage is tried a fixed number of times, not once per key', async () => {
+  const perModel = {}
+  const router = createLLMRouter({
+    env: SIX_KEYS,
+    geminiModels: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+    waitImpl: async () => {},
+    callGeminiImpl: async (_prompt, { model }) => {
+      perModel[model] = (perModel[model] || 0) + 1
+      if (model === 'gemini-3.5-flash-lite') throw Object.assign(new Error('Gemini HTTP 503: high demand'), { status: 503, kind: 'unavailable' })
+      return { draft: { ok: true }, usage: null }
+    },
+  })
+  const res = await router.invoke('hello', { role: 'single_pass' })
+  assert.equal(res.model, 'gemini-3.1-flash-lite')
+  assert.equal(perModel['gemini-3.5-flash-lite'], MODEL_503_ATTEMPT_LIMIT)
+})
+
+test('HTTP requests are counted at the transport, including failed attempts', async () => {
+  let n = 0
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'key-aaa1' },
+    geminiModels: ['gemini-3.5-flash-lite'],
+    waitImpl: async () => {},
+    fetchImpl: async () => new Response('{}', { status: ++n < 3 ? 503 : 200 }),
+    callGeminiImpl: viaFetch,
+  })
+  await router.invoke('hello', { role: 'single_pass' })
+  const { http } = router.getStats()
+  assert.equal(http.total, 3)
+  assert.equal(http.byRole.single_pass, 3)
+})
+
+test('the run ceiling stops before dispatch and is not retried on other keys', async () => {
+  let sent = 0
+  const router = createLLMRouter({
+    env: SIX_KEYS,
+    geminiModels: ['gemini-3.5-flash-lite'],
+    waitImpl: async () => {},
+    maxHttpRequests: 2,
+    fetchImpl: async () => { sent++; return new Response('{}', { status: 200 }) },
+    callGeminiImpl: viaFetch,
+  })
+  await router.invoke('one', { role: 'single_pass' })
+  await router.invoke('two', { role: 'single_pass' })
+  await assert.rejects(() => router.invoke('three', { role: 'single_pass' }), e => e.kind === 'budget_exhausted' && e.isBudget === true)
+  assert.equal(sent, 2)
+})

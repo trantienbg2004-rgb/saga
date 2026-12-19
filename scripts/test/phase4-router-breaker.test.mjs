@@ -218,43 +218,31 @@ test('providerState ignores expired lockedUntil and respects SAGA_PROVIDER_STATE
   await fs.rm(tmpDir, { recursive: true, force: true })
 })
 
-test('filterPhotosWithVision caches decisions by filename across articles unless SAGA_VISION_FILENAME_CACHE=0', async () => {
+test('image decisions are reused only where the verdict still applies', async () => {
   const store = new Map()
-  const cache = {
-    get: (ns, k) => store.get(`${ns}:${k}`) || null,
-    set: (ns, k, v) => { store.set(`${ns}:${k}`, v) },
-  }
+  const cache = { get: (ns, k) => store.get(`${ns}:${k}`) || null, set: (ns, k, v) => { store.set(`${ns}:${k}`, v) } }
   const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-  const fetchImpl = async () => new Response(pngBytes, {
-    status: 200,
-    headers: { 'content-type': 'image/png', 'content-length': String(pngBytes.length) },
+  const fetchImpl = async () => new Response(pngBytes, { status: 200, headers: { 'content-type': 'image/png' } })
+  const photo = name => ({ imageId: 'IMG_0', fileTitle: `File:${name}.jpg`, url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/${name}.jpg`, mime: 'image/jpeg' })
+  let calls = 0
+  const check = (name, title, row) => filterPhotosWithVision([photo(name)], {
+    source: { sourceTitle: title }, fetchImpl, cache,
+    callVision: async () => { calls++; return { decisions: [{ imageId: 'IMG_0', ...row }] } },
   })
-  const photo = {
-    imageId: 'IMG_0',
-    fileTitle: 'File:Roman_Colosseum_Sunset.jpg',
-    url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Roman_Colosseum_Sunset.jpg',
-    mime: 'image/jpeg',
-  }
+  const era = { keep: false, score: 2, rejectType: 'era_mismatch' }
+  const good = { keep: true, score: 5, rejectType: 'none' }
+  const unsafe = { keep: false, score: 1, rejectType: 'unsafe_content' }
 
-  let visionCalls = 0
-  const callVision = async () => {
-    visionCalls++
-    return { decisions: [{ imageId: 'IMG_0', keep: true, score: 5, rejectType: 'none', reason: 'clean' }] }
-  }
+  await check('Modern_Rome', 'Ancient Rome', era)
+  await check('Modern_Rome', 'Ancient Rome', good)
+  assert.equal(calls, 1, 'same image and article: cached')
 
-  const prev = process.env.SAGA_VISION_FILENAME_CACHE
-  try {
-    delete process.env.SAGA_VISION_FILENAME_CACHE
-    await filterPhotosWithVision([photo], { source: { sourceTitle: 'Colosseum' }, callVision, fetchImpl, cache })
-    await filterPhotosWithVision([photo], { source: { sourceTitle: 'Ancient Rome' }, callVision, fetchImpl, cache })
-    assert.equal(visionCalls, 1)
+  const modern = await check('Modern_Rome', 'Rome', good)
+  assert.equal(calls, 2, 'another article must be judged again')
+  assert.equal(modern.photos.length, 1)
 
-    process.env.SAGA_VISION_FILENAME_CACHE = '0'
-    await filterPhotosWithVision([photo], { source: { sourceTitle: 'Colosseum' }, callVision, fetchImpl, cache })
-    await filterPhotosWithVision([photo], { source: { sourceTitle: 'Ancient Rome' }, callVision, fetchImpl, cache })
-    assert.equal(visionCalls, 3)
-  } finally {
-    if (prev === undefined) delete process.env.SAGA_VISION_FILENAME_CACHE
-    else process.env.SAGA_VISION_FILENAME_CACHE = prev
-  }
+  await check('Injury', 'First aid', unsafe)
+  const reused = await check('Injury', 'Hospital', good)
+  assert.equal(calls, 3, 'an unsafe image stays rejected everywhere without a new request')
+  assert.equal(reused.photos.length, 0)
 })

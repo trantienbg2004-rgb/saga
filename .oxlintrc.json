@@ -3,6 +3,7 @@
   "plugins": ["react", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
+    "no-const-assign": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }
 }

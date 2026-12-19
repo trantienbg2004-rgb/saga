@@ -13,7 +13,7 @@ import { fetchWikipediaParsePage, WikiApiPause } from './source.mjs'
 import { collectTwoTierArticlePhotos } from './batch-media.mjs'
 import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources.mjs'
 import { createEngineCache } from './engineCache.mjs'
-import { createBrowserPixelDecoder, inspectImageUrlPixels } from '../lib/pixelDiagramDetector.mjs'
+import { createBrowserPixelDecoder, filterPhotosByPixels } from '../lib/pixelDiagramDetector.mjs'
 import { evaluateCandidatePrecheck, probePendingCandidatesBatch } from './precheckAndScore.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -161,19 +161,13 @@ export async function prepareArticleCandidate(item, {
   })
   let verifiedPhotos = mediaCheck.photos || []
   if (!skipPixel && verifiedPhotos.length >= minPhotos && (fetchImpl === fetch || fetchImpl?.isLiveFetch === true || pixelDecoder)) {
-    const pxKept = []
-    for (const ph of verifiedPhotos) {
-      const pxCached = cache?.get?.('media', `px:${ph.url}`)
-      let px = pxCached
-      if (!px) {
-        px = await inspectImageUrlPixels(ph.url, { fetchImpl, browserDecoder: pixelDecoder, bufferCache })
-        if (px && px.reason !== 'pixel:skipped-no-decoder') {
-          cache?.set?.('media', `px:${ph.url}`, { ok: px.ok, reason: px.reason })
-        }
-      }
-      if (px?.ok) pxKept.push(ph)
-    }
-    verifiedPhotos = pxKept.map((p, i) => ({ ...p, imageId: `IMG_${i}` }))
+    verifiedPhotos = await filterPhotosByPixels(verifiedPhotos, {
+      fetchImpl,
+      browserDecoder: pixelDecoder,
+      cache,
+      bufferCache,
+      deferAmbiguous: process.env.SAGA_VISION_FILTER !== '0',
+    })
   }
 
   if (verifiedPhotos.length < minPhotos) {
@@ -255,9 +249,14 @@ export async function runPreparePool({
   const orderedTopics = [...WIKI_TOPICS].sort((a, b) => (byTopic[a] || 0) - (byTopic[b] || 0) || a.localeCompare(b))
   const buckets = new Map(orderedTopics.map(t => [t, []]))
 
+  const settledKeys = new Set()
   for (const item of queue.items || []) {
-    if (item?.status !== 'pending' || !WIKI_TOPICS.includes(item.topic)) continue
-    const key = canonicalStoryKey({ sourcePageId: item.pageId, sourceOrigin: item.sourceOrigin, sourceId: item.sourceId, sourceUrl: item.sourceUrl })
+    const key = canonicalStoryKey({ sourcePageId: item?.pageId, sourceOrigin: item?.sourceOrigin, sourceId: item?.sourceId, sourceUrl: item?.sourceUrl })
+    if (item?.status !== 'pending' || Date.parse(item.retryAfter || '') > Date.now()) {
+      if (key) settledKeys.add(key)
+      continue
+    }
+    if (!WIKI_TOPICS.includes(item.topic)) continue
     if ((key && (usedKeys.has(key) || preparedKeys.has(key)))) continue
     buckets.get(item.topic).push(item)
   }
@@ -266,7 +265,7 @@ export async function runPreparePool({
     const openCands = await fetchOpenSourceCandidates({ fetchImpl, maxPerSource: 8 })
     for (const oc of openCands) {
       const key = canonicalStoryKey(oc)
-      if (!key || usedKeys.has(key) || preparedKeys.has(key)) continue
+      if (!key || usedKeys.has(key) || preparedKeys.has(key) || settledKeys.has(key)) continue
       buckets.get(oc.topic)?.push(oc)
     }
   }

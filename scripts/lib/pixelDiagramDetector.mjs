@@ -209,6 +209,39 @@ export function analyzeRgbaPixels(rgba,width,height){
  }
 }
 
+/** Bump when a threshold or the list of ambiguous verdicts changes: cached verdicts are tied to it. */
+export const PIXEL_POLICY_VERSION='px2'
+/**
+ * A plain dark or uniform background fits a chart, but just as well an eclipse, a
+ * planet, a sea lion under water or a studio portrait. Pixels cannot tell these
+ * apart, so such images go on to the image check instead of being refused here.
+ */
+const AMBIGUOUS_VERDICT=/^pixel:(?:dark-bg-diagram|uniform-bg-diagram|flat-illustration|low-entropy-graphic)\b/
+const TRANSIENT_VERDICT=/^pixel:(?:error|http-|skipped-no-decoder)/
+export const isAmbiguousPixelVerdict=reason=>AMBIGUOUS_VERDICT.test(String(reason||''))
+
+/**
+ * Pixel gate shared by pool preparation and publishing.
+ * `deferAmbiguous` must only be true when the image check runs afterwards; without
+ * it an ambiguous image is refused, as before. Ambiguous images are placed last.
+ */
+export async function filterPhotosByPixels(photos,{fetchImpl=fetch,browserDecoder=null,cache=null,bufferCache=null,deferAmbiguous=false,onReject=null}={}){
+ const clean=[],ambiguous=[]
+ for(const photo of photos||[]){
+  const key=`${PIXEL_POLICY_VERSION}:${photo.url}`
+  let verdict=cache?.get?.('media',key)
+  if(!verdict){
+   verdict=await inspectImageUrlPixels(photo.url,{fetchImpl,browserDecoder,bufferCache})
+   // A failed download says nothing about the image, so it is not remembered.
+   if(!TRANSIENT_VERDICT.test(verdict.reason))cache?.set?.('media',key,{ok:verdict.ok,reason:verdict.reason})
+  }
+  if(verdict.ok)clean.push(photo)
+  else if(deferAmbiguous&&isAmbiguousPixelVerdict(verdict.reason))ambiguous.push({...photo,pixelSuspect:verdict.reason})
+  else onReject?.(photo,verdict.reason)
+ }
+ return [...clean,...ambiguous].map((photo,i)=>({...photo,imageId:`IMG_${i}`}))
+}
+
 function resolveChromeExec(){
  const p=chromium.executablePath()
  if(p&&fs.existsSync(p))return p
