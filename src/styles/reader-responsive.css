@@ -514,6 +514,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
     --saga-vp-caption-lh: 1.3;
     display: flex;
     flex-direction: row-reverse;
+    padding-bottom: 0; /* the tab bar is at the side here, nothing to reserve below */
   }
   .app-shell[data-reader-mode] .bottom-nav,
   .app-shell[data-reader-mode]:not(.reading-mode) .bottom-nav,
