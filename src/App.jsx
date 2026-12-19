@@ -111,6 +111,7 @@ import {
   SPRING_EASING,
   SHEET_OPEN_MS,
   SHEET_CLOSE_MS,
+  PAGE_LEAVE_MS,
   SWIPE_SETTLE_MS,
   SNAPPY_MS,
   LIGHTBOX_CLOSE_MS,
@@ -2691,8 +2692,10 @@ function App() {
         const reduced = prefersReducedMotion()
         if (surface && !reduced) {
           surface.classList.remove('is-dragging')
-          surface.style.transition = 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms cubic-bezier(0.22, 1, 0.36, 1)'
-          surface.style.transform = `translate3d(${dir > 0 ? -36 : 36}px, 0, 0)`
+          // Leave the way the finger was going, from where the finger let go.
+          const leaveX = dir > 0 ? Math.min(dx, 0) - 48 : Math.max(dx, 0) + 48
+          surface.style.transition = `transform ${PAGE_LEAVE_MS}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${PAGE_LEAVE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+          surface.style.transform = `translate3d(${leaveX}px, 0, 0)`
           surface.style.opacity = '0'
           clearTimeout(swipeSettleTimerRef.current)
           swipeSettleTimerRef.current = setTimeout(() => {
@@ -2702,7 +2705,7 @@ function App() {
               surface.style.opacity = ''
             }
             changePage(dir)
-          }, 145)
+          }, PAGE_LEAVE_MS)
         } else {
           releaseSwipeTransform({ spring: false })
           changePage(dir)
@@ -2786,7 +2789,13 @@ function App() {
     if (!pointerGesture.current || pointerGesture.current.id !== event.pointerId) return
     const state = pointerGesture.current
     pointerGesture.current = null
+    if (gesture.current) return // touchend follows and finishes this finger; finishing twice undid the motion
     finishNavigationGesture(state, event.clientX, event.clientY)
+  }
+  const cancelPointer = () => {
+    pointerGesture.current = null
+    // The browser cancels the pointer once it treats a vertical drag as a pan, while touch events go on.
+    if (!gesture.current) releaseSwipeTransform({ spring: true })
   }
   const wordsByKey = useMemo(() => new Map(words.map(w => [w.id, w])), [words])
   const groupedWords = useMemo(() => groupSavedWords(words), [words])
@@ -3258,7 +3267,7 @@ function App() {
       })
     }
     const editorialLayout = isFixedCardStory(item) ? 'lore-cards-v2' : (item.readerLayoutVersion === 3 ? 'shared' : '')
-    return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={editorialLayout} data-reading-scale={isFixedCardStory(item) ? '' : (itemPage?.readingScale || '')} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
+    return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={editorialLayout} data-reading-scale={isFixedCardStory(item) ? '' : (itemPage?.readingScale || '')} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? cancelPointer : undefined}>
       <header className="topbar lore-reader-topbar">
         <div className="saga-topbar-slot saga-topbar-left">
           {interactive && item.levelVariants && (

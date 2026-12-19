@@ -13,6 +13,8 @@ export const TACTILE_MS = 240
 export const SHEET_OPEN_MS = SPRING_MS
 export const SHEET_CLOSE_MS = 220
 export const SWIPE_SETTLE_MS = SILK_MS
+/** A swiped page fades out along the finger for this long, then the next page appears. */
+export const PAGE_LEAVE_MS = 110
 export const LIGHTBOX_CLOSE_MS = 220
 export const WORDS_REMOVE_MS = 210
 export const REVIEW_GLIDE_MS = 220
