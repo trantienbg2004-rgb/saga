@@ -175,6 +175,17 @@ export function formatDefinition(raw) {
   return /[.!?]$/.test(cap) ? cap : `${cap}.`
 }
 
+/**
+ * Article glossaries sometimes store IPA without slashes, or cut short.
+ * Wrap bare IPA; drop anything unbalanced so the static dictionary is used instead.
+ */
+export function normalizeGlossaryIpa(raw) {
+  const ipa = String(raw || '').trim()
+  if (!ipa) return ''
+  if (/^\/[^/]+\/$/u.test(ipa)) return ipa
+  return /[/[\]\\]/u.test(ipa) ? '' : `/${ipa}/`
+}
+
 // Guard against attaching a plural/inflected IPA (e.g. /ˈrɒkɪts/) to a singular lemma ("rocket").
 export function sanitizeIpaForHeadword(ipa, headword) {
   const cleanIpa = String(ipa || '').trim()
@@ -237,7 +248,7 @@ export function resolveTier1Contextual(rawToken, story) {
 
   const formatHit = hit => {
     const cleanEn = formatDefinition(hit.en)
-    const cleanIpa = sanitizeIpaForHeadword(hit.ipa, hit.lemma)
+    const cleanIpa = sanitizeIpaForHeadword(normalizeGlossaryIpa(hit.ipa), hit.lemma)
     return {
       tier: 1,
       contextual: true,

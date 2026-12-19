@@ -6,6 +6,7 @@ import {
   lookupDictionaryTerm,
   normalizeLookupTerm,
 } from '../../src/services/dictionaryService.js'
+import { mergeDictionarySenses, resolveTier1Contextual } from '../../src/lib/dictionary.js'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const STUB_RE = /^(plural of |simple past|past participle|present participle|third-person singular|alternative (form|spelling) of |obsolete spelling of )/i
@@ -59,6 +60,18 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
   return targetMap
 }
 
+/**
+ * Resolves a word the way the Reader does: the article's own glossary first,
+ * merged with the static dictionary. Keeps the gate and the popup in agreement.
+ */
+export async function resolveReaderTerm(raw, { story = null, sentence = '', fetchImpl } = {}) {
+  const tier1 = resolveTier1Contextual(raw, story)
+  if (!tier1) return lookupDictionaryTerm(raw, { sentence, fetchImpl })
+  const tier2 = await lookupDictionaryTerm(tier1.lemma || raw, { sentence, fetchImpl })
+  const merged = mergeDictionarySenses(tier1, tier2?.found ? tier2 : null)
+  return { ...merged, found: merged.options.length > 0 }
+}
+
 function isMidSentenceProperNoun(raw, sentence) {
   if (!raw || !/^[A-Z]/.test(raw)) return false
   if (raw.includes('-')) return false
@@ -85,7 +98,7 @@ export async function validateStoryDictionaryPreflight(
   const missingMalformedIpaWords = []
 
   for (const [norm, info] of words.entries()) {
-    const res = await lookupDictionaryTerm(info.raw, { sentence: info.sentence, fetchImpl: activeFetch })
+    const res = await resolveReaderTerm(info.raw, { story, sentence: info.sentence, fetchImpl: activeFetch })
     if (!res.found || !res.options.length) {
       missingWords.push(norm)
       continue
@@ -150,19 +163,28 @@ export async function validateBatchDictionaryPreflight(
 
   const wikiDir = path.join(rootDir, 'public', 'wiki-reader')
   const catalogWords = new Map()
+  // A glossary only covers its own article, so a word counts as missing when
+  // at least one article that uses it cannot resolve it.
+  const catalogMissing = new Set()
+  const staticFound = new Map()
   if (fs.existsSync(wikiDir)) {
     const files = fs.readdirSync(wikiDir).filter(f => /^\d{4}\.json$/.test(f)).sort()
     for (const f of files) {
       const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, f), 'utf8'))
       const arts = Array.isArray(parsed) ? parsed : [parsed]
-      for (const art of arts) extractStoryTokenMap(art, catalogWords)
+      for (const art of arts) {
+        for (const [norm, info] of extractStoryTokenMap(art, new Map()).entries()) {
+          if (!catalogWords.has(norm)) catalogWords.set(norm, info)
+          if (!staticFound.has(norm)) {
+            const res = await lookupDictionaryTerm(info.raw, { sentence: info.sentence, fetchImpl: activeFetch })
+            staticFound.set(norm, Boolean(res.found && res.options.length))
+          }
+          if (staticFound.get(norm) || catalogMissing.has(norm)) continue
+          const res = await resolveReaderTerm(info.raw, { story: art, sentence: info.sentence, fetchImpl: activeFetch })
+          if (!res.found || !res.options.length) catalogMissing.add(norm)
+        }
+      }
     }
-  }
-
-  let baseMissing = 0
-  for (const [, info] of catalogWords.entries()) {
-    const res = await lookupDictionaryTerm(info.raw, { sentence: info.sentence, fetchImpl: activeFetch })
-    if (!res.found || !res.options.length) baseMissing++
   }
 
   const accepted = []
@@ -184,18 +206,14 @@ export async function validateBatchDictionaryPreflight(
 
     // Simulate adding this story's new unique words to projected catalog
     const storyWords = extractStoryTokenMap(story, new Map())
-    const addedMissing = []
+    const addedMissing = articleCheck.missingWords.filter(norm => !catalogMissing.has(norm))
     let addedTotal = 0
-    for (const [norm, info] of storyWords.entries()) {
-      if (catalogWords.has(norm)) continue
-      addedTotal++
-      if (articleCheck.missingWords.includes(norm)) {
-        addedMissing.push(norm)
-      }
+    for (const norm of storyWords.keys()) {
+      if (!catalogWords.has(norm)) addedTotal++
     }
 
     const projectedTotal = catalogWords.size + addedTotal
-    const projectedMissing = baseMissing + addedMissing.length
+    const projectedMissing = catalogMissing.size + addedMissing.length
     const projectedMissingPct = projectedTotal > 0 ? Number(((projectedMissing / projectedTotal) * 100).toFixed(2)) : 0
 
     if (projectedMissingPct >= maxCatalogMissingPct) {
@@ -217,18 +235,18 @@ export async function validateBatchDictionaryPreflight(
     for (const [norm, info] of storyWords.entries()) {
       if (!catalogWords.has(norm)) catalogWords.set(norm, info)
     }
-    baseMissing = projectedMissing
+    for (const norm of addedMissing) catalogMissing.add(norm)
     accepted.push({ story, details: { ...articleCheck, projectedMissingPct } })
   }
 
-  const finalPct = catalogWords.size > 0 ? Number(((baseMissing / catalogWords.size) * 100).toFixed(2)) : 0
+  const finalPct = catalogWords.size > 0 ? Number(((catalogMissing.size / catalogWords.size) * 100).toFixed(2)) : 0
   return {
     accepted: accepted.map(a => a.story),
     acceptedDetails: accepted,
     rejected,
     projectedCatalogStats: {
       uniqueWords: catalogWords.size,
-      missingWords: baseMissing,
+      missingWords: catalogMissing.size,
       missingPct: finalPct,
     },
   }

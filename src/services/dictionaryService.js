@@ -584,11 +584,6 @@ export function rerankSensesByContext(
 
     // 3. Verb & Participial Adjective rules
     const prevIsPreposition = prevWord === 'of' || prevWord === 'in' || prevWord === 'on' || prevWord === 'at' || prevWord === 'by' || prevWord === 'for' || prevWord === 'with' || prevWord === 'from' || prevWord === 'into'
-    const nextIsObjectCue =
-      (nextWord !== 'that' &&
-        !(isMidSentenceCap && (nextWord === 'one' || nextWord === 'two' || nextWord === 'three')) &&
-        DETERMINERS.has(nextWord)) ||
-      (nextWord === 'that' && !prevWordIsAdj && !prevPrevIsDet && certainPos !== 'noun')
     const prevLooksPluralSubject =
       Boolean(prevWord) &&
       !isMidSentenceCap &&
@@ -598,6 +593,17 @@ export function rerankSensesByContext(
       !prevWordIsAdj &&
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       !prevIsDet
+    // "a sporting culture that gained..." is a relative clause; "they argue that..." is not.
+    const thatFollowsVerb =
+      normalizePosCategory(options[0]?.partOfSpeech) === 'verb' ||
+      SUBJECT_PRONOUNS.has(prevWord) ||
+      prevLooksPluralSubject ||
+      norm !== lemma
+    const nextIsObjectCue =
+      (nextWord !== 'that' &&
+        !(isMidSentenceCap && (nextWord === 'one' || nextWord === 'two' || nextWord === 'three')) &&
+        DETERMINERS.has(nextWord)) ||
+      (nextWord === 'that' && thatFollowsVerb && !prevWordIsAdj && !prevPrevIsDet && certainPos !== 'noun')
     const isAuxHave = prevWord === 'have' || prevWord === 'has' || prevWord === 'had' || prevWord === "haven't" || prevWord === "hasn't" || prevWord === "hadn't"
     const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
@@ -1008,7 +1014,7 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
         )
       )
       if (lemmaRec) {
-        if (!ipa) ipa = lemmaRec.ipa || ''
+        // "relaxing" must not be shown with the sound of "relax": no IPA is better than a wrong one.
         const lemmaOptions = formatShardRecord(mappedLemma, lemmaRec, mappedLemma)
         options.push(
           ...(isIngNoun
