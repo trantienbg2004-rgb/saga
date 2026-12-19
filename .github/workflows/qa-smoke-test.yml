@@ -67,7 +67,6 @@ jobs:
 
       - name: Read-only production visual comparison
         if: always() && github.event_name == 'pull_request'
-        continue-on-error: true
         timeout-minutes: 4
         run: node scripts/reader-visual-production.mjs
 
