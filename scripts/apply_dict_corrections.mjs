@@ -17,6 +17,12 @@ const ipaOf = row => {
   return `/${String(arpabetToIpa(row.arpabet)).replace(/^\/|\/$/g, '')}/`
 }
 
+export function trimCutExample(definition) {
+  const text = String(definition || '')
+  const cut = text.replace(/(?:\s*[,;:(]\s*(?:such as|as|e\.g|i\.e|viz)|\s+such as|\s+e\.g|\s+i\.e|\s*[,;])\.$/i, '.')
+  return cut.length >= 12 ? cut : text
+}
+
 export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict'), corrections }) {
   const changed = []
   const shards = new Map()
@@ -55,6 +61,50 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     s.dirty = true
     changed.push(`+${word}`)
   }
+  // Extraction cut the examples off some meanings: "that farms, as." -> "that farms."
+  for (const file of fs.readdirSync(dictDir).filter(f => /^[a-z_]{2}\.json$/.test(f))) {
+    const s = shard(file.slice(0, 2).replace('_', ''))
+    if (path.basename(s.file) !== file) continue
+    for (const [word, record] of Object.entries(s.data)) {
+      for (const sense of record.m || []) {
+        const trimmed = trimCutExample(sense.d)
+        if (trimmed === sense.d) continue
+        sense.d = trimmed
+        s.dirty = true
+        changed.push(`trim:${word}`)
+      }
+    }
+  }
+  // Same spelling, different sound: store the pronunciation on each meaning ("i").
+  for (const [word, rule] of Object.entries(corrections.heteronyms || {})) {
+    const s = shard(word)
+    for (const sense of s.data[word]?.m || []) {
+      const special = (rule.when || []).find(([re]) => new RegExp(re, 'i').test(sense.d))
+      const ipa = special ? special[1] : rule[sense.p]
+      if (!ipa || sense.i === ipa) continue
+      sense.i = ipa
+      s.dirty = true
+      changed.push(`sound:${word}`)
+    }
+  }
+  for (const [word, patterns] of Object.entries(corrections.first || {})) {
+    const s = shard(word)
+    const senses = s.data[word]?.m
+    if (!senses) continue
+    const rank = sense => {
+      const i = patterns.findIndex(re => new RegExp(re).test(sense.d))
+      return i < 0 ? patterns.length : i
+    }
+    // Only meanings of the same part of speech trade places: which part of speech leads stays as it was.
+    const queues = {}
+    for (const [i, sense] of senses.entries()) (queues[sense.p] ||= []).push([rank(sense), i, sense])
+    for (const queue of Object.values(queues)) queue.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const ordered = senses.map(sense => queues[sense.p].shift()[2])
+    if (ordered.every((sense, i) => sense === senses[i])) continue
+    s.data[word].m = ordered
+    s.dirty = true
+    changed.push(`order:${word}`)
+  }
   for (const s of shards.values()) if (s.dirty) fs.writeFileSync(s.file, JSON.stringify(s.data))
 
   const lemmaFile = path.join(dictDir, 'lemmas.json')
@@ -67,6 +117,17 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     changed.push(`lemma:${form}`)
   }
   if (lemmasDirty) fs.writeFileSync(lemmaFile, JSON.stringify(lemmas))
+  const phraseFile = path.join(dictDir, 'phrases.json')
+  const phrases = JSON.parse(fs.readFileSync(phraseFile, 'utf8'))
+  let phrasesDirty = false
+  for (const [phrase, [p, d]] of Object.entries(corrections.phraseSenses || {})) {
+    const senses = phrases[phrase]?.m
+    if (!senses || senses.some(sense => sense.d === d)) continue
+    senses.unshift({ p, d })
+    phrasesDirty = true
+    changed.push(`phrase:${phrase}`)
+  }
+  if (phrasesDirty) fs.writeFileSync(phraseFile, JSON.stringify(phrases))
   return changed
 }
 

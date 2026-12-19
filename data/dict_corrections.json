@@ -368,6 +368,69 @@
      "The capital and largest city of Kuyavian-Pomeranian Voivodeship, Poland."
     ]
    ]
+  },
+  "don't": {
+   "arpabet": "D OW1 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"do not\"."
+    ]
+   ]
+  },
+  "doesn't": {
+   "arpabet": "D AH1 Z AH0 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"does not\"."
+    ]
+   ]
+  },
+  "didn't": {
+   "arpabet": "D IH1 D AH0 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"did not\"."
+    ]
+   ]
+  },
+  "can't": {
+   "arpabet": "K AE1 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"cannot\"."
+    ]
+   ]
+  },
+  "won't": {
+   "arpabet": "W OW1 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"will not\"."
+    ]
+   ]
+  },
+  "isn't": {
+   "arpabet": "IH1 Z AH0 N T",
+   "m": [
+    [
+     "verb",
+     "Short form of \"is not\"."
+    ]
+   ]
+  },
+  "it's": {
+   "arpabet": "IH1 T S",
+   "m": [
+    [
+     "pron",
+     "Short form of \"it is\" or \"it has\"."
+    ]
+   ]
   }
  },
  "cmudictRevision": "74790861f652b15e4ac49015a90074ad62a27690",
@@ -1664,5 +1727,206 @@
   "whispering": "W IH1 S P ER0 IH0 NG",
   "wounding": "W UW1 N D IH0 NG",
   "zoning": "Z OW1 N IH0 NG"
+ },
+ "heteronyms": {
+  "lead": {
+   "when": [
+    [
+     "gray metal|with lead",
+     "/lɛd/"
+    ]
+   ],
+   "noun": "/ˈliːd/",
+   "verb": "/ˈliːd/",
+   "adj": "/ˈliːd/"
+  },
+  "wind": {
+   "when": [
+    [
+     "turn coils|clockwork",
+     "/waɪnd/"
+    ]
+   ],
+   "noun": "/ˈwɪnd/",
+   "verb": "/ˈwɪnd/"
+  },
+  "tear": {
+   "when": [
+    [
+     "cry|tears coming",
+     "/tɪəɹ/"
+    ]
+   ],
+   "noun": "/tɛɹ/",
+   "verb": "/tɛɹ/"
+  },
+  "bow": {
+   "when": [
+    [
+     "sign of respect|showing respect",
+     "/baʊ/"
+    ]
+   ],
+   "noun": "/ˈboʊ/",
+   "verb": "/ˈboʊ/"
+  },
+  "content": {
+   "when": [
+    [
+     "happy and satisfied",
+     "/kənˈtɛnt/"
+    ]
+   ],
+   "noun": "/ˈkɑntɛnt/",
+   "verb": "/kənˈtɛnt/",
+   "adj": "/kənˈtɛnt/"
+  },
+  "record": {
+   "noun": "/ˈɹɛkɚd/",
+   "adj": "/ˈɹɛkɚd/",
+   "verb": "/ɹɪˈkɔɹd/"
+  },
+  "present": {
+   "noun": "/ˈpɹɛzənt/",
+   "adj": "/ˈpɹɛzənt/",
+   "verb": "/pɹɪˈzɛnt/"
+  },
+  "object": {
+   "noun": "/ˈɑbdʒɛkt/",
+   "verb": "/əbˈdʒɛkt/"
+  },
+  "minute": {
+   "noun": "/ˈmɪnɪt/",
+   "verb": "/ˈmɪnɪt/",
+   "adj": "/maɪˈnjuːt/"
+  },
+  "desert": {
+   "noun": "/ˈdɛzət/",
+   "adj": "/ˈdɛzət/",
+   "verb": "/dɪˈzɝt/"
+  },
+  "close": {
+   "verb": "/ˈkloʊz/",
+   "noun": "/ˈkloʊz/",
+   "adj": "/kloʊs/",
+   "adv": "/kloʊs/"
+  },
+  "live": {
+   "verb": "/ˈlɪv/",
+   "adj": "/ˈlaɪv/",
+   "adv": "/ˈlaɪv/"
+  },
+  "use": {
+   "noun": "/jus/",
+   "verb": "/juz/"
+  },
+  "excuse": {
+   "noun": "/ɪksˈkjus/",
+   "verb": "/ɪksˈkjuz/"
+  },
+  "conduct": {
+   "noun": "/ˈkɑndʌkt/",
+   "verb": "/kənˈdʌkt/"
+  },
+  "produce": {
+   "noun": "/ˈpɹoʊdus/",
+   "verb": "/pɹəˈdus/"
+  },
+  "project": {
+   "noun": "/ˈpɹɑˌdʒɛkt/",
+   "verb": "/pɹəˈdʒɛkt/"
+  },
+  "increase": {
+   "noun": "/ˈɪnkɹiːs/",
+   "verb": "/ɪnˈkɹiːs/"
+  },
+  "permit": {
+   "noun": "/ˈpɝmɪt/",
+   "verb": "/pɚˈmɪt/"
+  },
+  "export": {
+   "noun": "/ˈɛkspɔɹt/",
+   "verb": "/ɪksˈpɔɹt/"
+  },
+  "import": {
+   "noun": "/ˈɪmpɔɹt/",
+   "verb": "/ɪmˈpɔɹt/"
+  },
+  "conflict": {
+   "noun": "/ˈkɑnflɪkt/",
+   "verb": "/kənˈflɪkt/"
+  },
+  "contrast": {
+   "noun": "/ˈkɑntɹæst/",
+   "verb": "/kənˈtɹæst/"
+  },
+  "progress": {
+   "noun": "/ˈpɹɑɡɹɛs/",
+   "verb": "/pɹəˈɡɹɛs/"
+  },
+  "rebel": {
+   "noun": "/ˈɹɛbəl/",
+   "verb": "/ɹɪˈbɛl/"
+  },
+  "refuse": {
+   "noun": "/ˈɹɛfjuːs/",
+   "verb": "/ɹɪˈfjuz/"
+  },
+  "estimate": {
+   "noun": "/ˈɛstəmət/",
+   "verb": "/ˈɛstəˌmeɪt/"
+  },
+  "moderate": {
+   "noun": "/ˈmɑdəɹət/",
+   "adj": "/ˈmɑdəɹət/",
+   "verb": "/ˈmɑdəɹeɪt/"
+  },
+  "graduate": {
+   "noun": "/ˈɡɹædʒuɪt/",
+   "adj": "/ˈɡɹædʒuɪt/",
+   "verb": "/ˈɡɹædʒueɪt/"
+  },
+  "alternate": {
+   "noun": "/ˈɔltɚnət/",
+   "adj": "/ˈɔltɚnət/",
+   "verb": "/ˈɔltɚneɪt/"
+  }
+ },
+ "first": {
+  "lead": [
+   "^Showing or telling"
+  ],
+  "wind": [
+   "^Real or perceived movement",
+   "^To turn coils"
+  ],
+  "record": [
+   "^A record is something in writing"
+  ],
+  "spring": [
+   "^Spring is the part of the year"
+  ],
+  "light": [
+   "^Something that is light in weight"
+  ],
+  "close": [
+   "^To remove or block",
+   "^Close range"
+  ],
+  "tear": [
+   "^If you tear something"
+  ],
+  "object": [
+   "^An object is a thing"
+  ],
+  "use": [
+   "^Make use of"
+  ]
+ },
+ "phraseSenses": {
+  "look after": [
+   "phrasal verb",
+   "To care for; to keep safe."
+  ]
  }
 }

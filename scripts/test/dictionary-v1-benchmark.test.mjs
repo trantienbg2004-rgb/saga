@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {lookupDictionaryTerm} from '../../src/services/dictionaryService.js'
+import {applyDictCorrections,trimCutExample} from '../apply_dict_corrections.mjs'
+
+// Fixed set. Expected part of speech, meaning and sound come from English Wiktionary
+// (Kaikki extract) and CMUdict, not from what the app returned.
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
+const fetchImpl=async url=>{const f=path.join(ROOT,'public',url.replace(/^https?:\/\/[^/]+/,''));return fs.existsSync(f)?{ok:true,json:async()=>JSON.parse(fs.readFileSync(f,'utf8'))}:{ok:false}}
+const CASES=[
+ // same spelling, different meaning or sound
+ ['lead','Lead is a heavy metal used in old pipes.','noun',/metal/,/lɛd/],
+ ['lead','The pipes were made of lead.','noun',/metal/,/lɛd/],
+ ['lead','These roads lead to the old city.','verb',/telling|guide/i,/liːd/],
+ ['led','Political unification led by Prussia created a state.','verb',/telling|guide/i,/liːd/],
+ ['read','He read the book yesterday.','verb',/reading/,/ɹɛd/],
+ ['read','They read every day.','verb',/reading/,/rid/],
+ ['record','The record shows heavy rain that year.','noun',/writing/,/ˈɹɛkɚd/],
+ ['record','Scientists record the temperature each hour.','verb',/written record/,/ɹɪˈkɔɹd/],
+ ['wind','The wind blew from the sea.','noun',/air/,/wɪnd/],
+ ['wind','They wind the rope around the post.','verb',/turn coils/,/waɪnd/],
+ ['tear','A tear ran down her face.','noun',/eye/,/tɪ/],
+ ['tear','Strong storms tear the roof off.','verb',/pulling/,/tɛ/],
+ ['close','The shops close at six.','verb',/block|shut/,/kloʊz/],
+ ['close','The village is close to the sea.','adj',/near/,/kloʊs/],
+ ['object','The people object to the plan.','verb',/disagree/,/əbˈdʒɛkt/],
+ ['content','She was content with the result.','adj',/satisfied/i,/kənˈtɛnt/],
+ ['present','The king was present at the meeting.','adj',/here|place/,/ˈpɹɛz/],
+ ['bank','The bank of the river was muddy.','noun',/river/],
+ ['bank','The bank lends money to farmers.','noun',/money/],
+ ['spring','Flowers open in spring.','noun',/year/],
+ // inflected and irregular forms
+ ['did','She did the work.','verb',/./,/dɪd/],['went','They went home.','verb',/move/],
+ ['written','The letter was written in Latin.','verb',/letters, words/],['grew','This animal grew to be very long.','verb',/bigger/],
+ ['mice','The mice ate the grain.','noun',/animal/],['children','The children play outside.','noun',/son or daughter/],
+ ['better','This method is better.','adj',/greater|good/i],['bolstered','The victory bolstered his support.','verb',/support/],
+ ['citing','She left, citing poor health.','verb',/cite/],['use','Some people use the river for trade.','verb',/make use of/i,/juz/],
+ // phrases, contractions, compounds, spelling variants
+ ['carry out','They carry out tests every year.','phrasal verb',/fulfill|do/],['look after','Nurses look after patients.','phrasal verb',/care for/],
+ ['give up','They give up the land.','phrasal verb',/stop trying|hand over/],["don't","They don't agree.",'verb',/do not/,/doʊnt/],
+ ["it's","It's a large city.",'pron',/it is/],['well-known','He is a well-known writer.','adj',/know/],
+ ['part-time','She has a part-time job.','adj',/less than the normal time/,/taɪm/],['colour','The colour of the sky changes.','noun',/./],
+ ['organise','They organise the event.','verb',/plan/],
+ // names, technical words, words refused in the publishing logs
+ ['farmer','The farmer sold wheat.','noun',/animals or plants/],['Plato','The thinker Plato wrote many books.','proper noun',/philosopher/],
+ ['NASA','In 1969 NASA sent people to the Moon.','proper noun',/Aeronautics/],['isotopes','Scientists measure isotopes in the rock.','noun',/element/],
+ ['ossicones','Giraffes have ossicones on their heads.','noun',/giraffes/],['efficiently','The system works efficiently.','adv',/efficient/],
+]
+
+for(const [word,sentence,pos,meaning,sound] of CASES){
+ test(`"${word}" in: ${sentence}`,async()=>{
+  const r=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+  assert.equal(r.found,true)
+  assert.equal(r.pos,pos,r.en_def)
+  assert.match(r.en_def,meaning)
+  if(sound)assert.match(r.ipa,sound)
+ })
+}
+
+test('a lower-case word never offers the meaning of a name',async()=>{
+ const r=await lookupDictionaryTerm('farmer',{sentence:'The farmer sold wheat.',fetchImpl})
+ assert.ok(r.options.every(o=>o.partOfSpeech!=='proper noun'))
+})
+
+test('an unknown level stays empty instead of becoming C2',async()=>{
+ const r=await lookupDictionaryTerm('ossicone',{sentence:'One ossicone broke.',fetchImpl})
+ assert.equal(r.cefr,'')
+})
+
+test('corrections are already applied and applying them again changes nothing',()=>{
+ const corrections=JSON.parse(fs.readFileSync(path.join(ROOT,'data/dict_corrections.json'),'utf8'))
+ assert.deepEqual(applyDictCorrections({corrections}),[])
+})
+
+test('meanings cut before their examples are closed cleanly',()=>{
+ assert.equal(trimCutExample('Someone or something that farms, as.'),'Someone or something that farms.')
+ assert.equal(trimCutExample('To provide an excuse for.'),'To provide an excuse for.')
+})

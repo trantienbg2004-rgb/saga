@@ -260,6 +260,17 @@ export function buildCambridgeUrl(term) {
  * Safe suffix-stripping fallback rules when an inflected form is not listed
  * in `/dict/lemmas.json`.
  */
+// Irregular past forms; the same table also lists plurals and comparatives.
+const IRREGULAR_VERB_FORMS = new Set(
+  Object.keys(IRREGULAR_LEMMAS).slice(0, Object.keys(IRREGULAR_LEMMAS).indexOf('children'))
+)
+const COMPARATIVES = new Set(['better', 'best', 'worse', 'worst', 'farther', 'further', 'elder', 'eldest'])
+const COPULAS = new Set(['is', 'am', 'are', 'was', 'were', 'be', 'been', 'being', 'become', 'became', 'seem', 'seemed', 'remain', 'remained'])
+const PLURAL_WITHOUT_S = new Set(['people', 'men', 'women', 'children', 'police', 'mice'])
+// Plural-looking words that usually modify the next noun: "sports field", "news report".
+const PLURAL_MODIFIERS = new Set(['sports', 'news', 'arms', 'sales', 'savings', 'goods', 'politics', 'physics', 'mathematics', 'economics', 'series', 'species', 'always', 'perhaps', 'sometimes', 'across', 'besides', 'towards', 'afterwards', 'overseas', 'united', 'states', 'nations'])
+const isVerbFormWord = word => Boolean(word) && (IRREGULAR_VERB_FORMS.has(word) || (/ed$/u.test(word) && word.length >= 5))
+
 export function suffixLemmaCandidates(word) {
   const w = normalizeLookupTerm(word)
   if (!w || w.includes(' ') || FUNCTION_WORD_GUARD.has(w)) return []
@@ -437,7 +448,10 @@ function normalizePosCategory(rawPos) {
 
 function contentWordsOf(text, excludeWord = '') {
   const excluded = normalizeLookupTerm(excludeWord)
-  const excludedForms = excluded ? new Set([excluded, `${excluded}s`, `${excluded}es`]) : null
+  // For a phrase ("look after") each of its words is excluded, not only the whole phrase.
+  const excludedForms = excluded
+    ? new Set(excluded.split(' ').flatMap(word => [word, `${word}s`, `${word}es`]))
+    : null
   const words = String(text || '')
     .toLowerCase()
     .match(/[a-z]{4,}/gu)
@@ -484,6 +498,22 @@ export function rerankSensesByContext(
 ) {
   if (!Array.isArray(options) || options.length <= 1) return options || []
 
+  // A word written in lower case is not a name: "farmer" is not the aircraft "Farmer".
+  if (/^[a-z]/u.test(String(rawSurface || '').trim())) {
+    const common = options.filter(opt => normalizePosCategory(opt.partOfSpeech) !== 'proper noun')
+    if (common.length && common.length < options.length) options = common
+  }
+
+  {
+    // An inflected verb form keeps verb and adjective meanings only: "written" is not "a rap".
+    const form = normalized || normalizeLookupTerm(String(rawSurface || ''))
+    const inflected = Boolean(resolvedLemma) && form !== resolvedLemma
+    if (inflected && ((/ed$/u.test(form) && form.length >= 5) || (IRREGULAR_VERB_FORMS.has(form) && !DETERMINERS.has(prevWord)))) {
+      const verbal = options.filter(opt => ['verb', 'adj'].includes(normalizePosCategory(opt.partOfSpeech)))
+      if (verbal.some(opt => normalizePosCategory(opt.partOfSpeech) === 'verb')) options = verbal
+    }
+  }
+
   const availablePos = new Set(options.map(opt => normalizePosCategory(opt.partOfSpeech)))
   const posBoosts = new Map()
   const addBoost = (pos, val) => {
@@ -519,8 +549,51 @@ export function rerankSensesByContext(
     const prevIsSingularDem = prevWord === 'this' || prevWord === 'that'
     const prevIsDet = DETERMINERS.has(prevWord) && !(prevIsSingularDem && isPluralOr3pS)
     const prevPrevIsDet = DETERMINERS.has(prevPrevWord)
+    // "These roads lead to", "The people object to": a plural noun followed by its verb.
+    const leadPos = normalizePosCategory(options[0]?.partOfSpeech)
+    const afterPluralSubject =
+      availablePos.has('verb') &&
+      (leadPos === 'verb' || !availablePos.has('adv')) &&
+      Boolean(nextWord) &&
+      !COPULA_OR_AUX_FOLLOWERS.has(nextWord) &&
+      !isVerbFormWord(nextWord) &&
+      !nextWordIsNoun &&
+      !/s$/u.test(norm) &&
+      !prevIsDet &&
+      !isMidSentenceCap &&
+      !PLURAL_MODIFIERS.has(prevWord) &&
+      !FUNCTION_STOP_WORDS.has(prevWord) &&
+      (PLURAL_WITHOUT_S.has(prevWord) || (/[^su]s$/u.test(prevWord) && prevWord.length >= 4 && !/(?:ous|is)$/u.test(prevWord)))
 
-    if ((prevIsDet || isSentenceStart) && nextWordIsNoun && availablePos.has('adj')) {
+    if (
+      COPULAS.has(prevWord) &&
+      leadPos !== 'prep' &&
+      !nextWordIsNoun &&
+      (norm === lemma || COMPARATIVES.has(norm)) &&
+      availablePos.has('adj') &&
+      !/(?:ed|ing)$/u.test(norm)
+    ) {
+      // Predicate: "the bag is light", "she was content with it"
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (afterPluralSubject) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (
+      isVerbFormWord(nextWord) &&
+      // "Modern automated systems": an adjective may stand before a word in -ed
+      (IRREGULAR_VERB_FORMS.has(nextWord) || !availablePos.has('adj')) &&
+      norm === lemma &&
+      availablePos.has('noun') &&
+      !MODALS_AUX.has(prevWord) &&
+      !SUBJECT_PRONOUNS.has(prevWord) &&
+      !DEGREE_ADVERBS.has(prevWord) &&
+      (prevIsDet || isSentenceStart || prevPrevIsDet)
+    ) {
+      // Subject noun before a past verb: "The wind blew"
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if ((prevIsDet || isSentenceStart) && nextWordIsNoun && availablePos.has('adj')) {
       // Determiner or sentence-start before noun: "a right decision", "Personal freedom"
       addBoost('adj', 85)
       if (prevIsDet || norm.endsWith('al') || norm.endsWith('ous') || norm.endsWith('ic') || norm.endsWith('ive')) {
@@ -884,7 +957,7 @@ function formatShardRecord(word, record, fromLemma = '') {
       vi_context: '',
       example: item.e || '',
       partOfSpeech: item.p || record?.p || '',
-      phonetic: ipa,
+      phonetic: item.i || ipa, // same spelling, different sound: lead (metal) / lead (guide)
       cefr,
       fromLemma: fromLemma || word,
       source: 'Static Dictionary',
@@ -1087,6 +1160,12 @@ async function inspectNeighborPos(word, lemmaMap, { baseUrl, fetchImpl }) {
  *    + context-aware POS re-ranking (preserving all senses in commonality order).
  * 4. Offline fallback / clean missing state with Cambridge Dictionary link.
  */
+// "read" is written the same in the past but said /ɹɛd/. Only clear past cues count.
+function isPastRead(sentence, ctx) {
+  if (['he', 'she', 'it', 'have', 'has', 'had', 'was', 'were', 'been', 'is', 'are', 'be', 'being'].includes(ctx.prevWord)) return true
+  return /\b(?:yesterday|ago|last (?:year|week|month|night)|in 1\d{3})\b/i.test(String(sentence || ''))
+}
+
 export async function lookupDictionaryTerm(
   term,
   {
@@ -1314,6 +1393,9 @@ export async function lookupDictionaryTerm(
 
     const primary = ranked[0]
     const resolvedLemmaOut = primary.fromLemma || resolved.resolvedLemma
+    if (normalized === 'read' && isPastRead(sentence, ctx)) {
+      for (const opt of ranked) if (normalizePosCategory(opt.partOfSpeech) === 'verb') opt.phonetic = '/ɹɛd/'
+    }
     const resolvedCefr = lookupCefr(resolvedLemmaOut, lemmaMap, primary.cefr || resolved.cefr || '')
       || lookupCefr(normalized, lemmaMap, '')
     return {

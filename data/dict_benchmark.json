@@ -1078,8 +1078,9 @@
       "storyId": "saga-wiki:5951",
       "level": "A1-A2",
       "expectedLemma": "name",
-      "expectedPos": "noun",
-      "source": "catalog-sample"
+      "expectedPos": "verb",
+      "source": "catalog-sample",
+      "note": "Corrected 2026-12-19: participle of the verb name; the sampled value recorded the old wrong answer."
     },
     {
       "term": "town",
