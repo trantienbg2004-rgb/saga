@@ -1,35 +1,104 @@
-# SAGA: quy tắc làm việc cho Codex
+# SAGA — hướng dẫn chung cho AI
 
-Đọc [bối cảnh dự án](docs/SAGA_CONTEXT.md) trước khi sửa luồng đọc hoặc xuất bản. Repository này phục vụ SAGA, ứng dụng đọc kiến thức thế giới bằng tiếng Anh tại https://saga.id.vn/.
+SAGA (https://saga.id.vn/) giúp người học tiếng Anh đọc kiến thức thế giới và ôn từ.
+React + Vite, JavaScript ESM, npm; điểm vào `src/main.jsx` → `src/App.jsx`.
+Dùng quy tắc này cho mọi agent. Không cần plugin, tiến trình nền hay lịch sử chat.
 
-## An toàn Git và phát hành
+## Bắt đầu đúng phạm vi
 
-- Trước mỗi giai đoạn, kiểm tra remote, nhánh, `git status`, phần diff chưa commit và `origin/main` mới nhất. Giữ nguyên thay đổi của người dùng và của phiên trước; không reset, ghi đè hoặc xóa dữ liệu để giải quyết xung đột. Báo người dùng khi gặp xung đột chưa rõ cách xử lý.
-- Làm việc trên nhánh riêng. Không push trực tiếp lên `main`, merge, chạy workflow xuất bản trên production hoặc triển khai Cloudflare nếu người dùng chưa phê duyệt. Chỉ workflow xuất bản tự động (`.github/workflows/auto-wiki-publish.yml`) hoặc người dùng phê duyệt mới được phép push commit catalog lên `main`.
-- Không đưa tài liệu ngữ cảnh (`AGENTS.md`, `docs/SAGA_CONTEXT.md`, `README.md`) vào commit khi chưa được người dùng đồng ý. Không đưa staging report, khóa API hay nội dung báo gốc đã scrape vào Git.
-- Sau một giai đoạn quan trọng, cập nhật `docs/SAGA_CONTEXT.md` bằng kết quả đã kiểm chứng, giới hạn và việc tiếp theo; phân biệt mã đang sửa cục bộ với mã đã có trên `main` và website.
+1. Xác định kết quả người dùng muốn, giới hạn, rủi ro và cách xác minh.
+   Lỗi nhỏ biết vị trí: tới thẳng symbol và test. Không tự thêm tính năng.
+2. Chọn **đúng phần** bộ nhớ dưới đây; không đọc cả thư mục tài liệu.
+3. Tìm bằng `git ls-files`, `rg`; xem đoạn liên quan, nơi gọi, phụ thuộc trực tiếp và test.
+   Với một module, dùng hàng tương ứng trong bản đồ để giới hạn khảo sát.
+4. Mở rộng nếu chưa rõ nguyên nhân, có thay đổi liên module, kiến trúc, migration,
+   pipeline, lỗi hệ thống, rủi ro dữ liệu/bảo mật, tài liệu sai hoặc yêu cầu đánh giá rộng.
 
-## Phạm vi và chi phí làm việc
+| Khi nào đọc | Nguồn duy nhất cần cập nhật khi có thay đổi tương ứng |
+| --- | --- |
+| Tiếp tục, bị ngắt, đổi AI hoặc kết thúc giai đoạn | [Trạng thái bàn giao](docs/CURRENT_STATUS.md) |
+| Chưa biết vị trí; thêm, bỏ, đổi tên hoặc di chuyển module/test | [Bản đồ mã](docs/PROJECT_MAP.md) |
+| Trước khi sửa luồng đọc, xuất bản, kiến trúc hoặc dữ liệu | [Bối cảnh dài hạn](docs/SAGA_CONTEXT.md), chỉ phần liên quan |
+| Cân nhắc hoặc xác nhận quyết định quan trọng | [Quyết định](docs/DECISIONS.md) |
+| Chỉ khi làm nội dung, catalog, pipeline hoặc phát hành Wiki | [Tiến độ Wiki](docs/SAGA_WIKI_PROGRESS.md) |
 
-- Trước mỗi nhiệm vụ, xác định phạm vi từ yêu cầu và bối cảnh dự án hiện có; chỉ đọc những file liên quan. Chỉ mở rộng khảo sát repository khi bối cảnh không đủ hoặc có bằng chứng cần truy nguyên thêm.
-- Không tự mở rộng nhiệm vụ hay thêm tính năng chưa được yêu cầu. Sửa lỗi đơn giản ở phần liên quan và chạy kiểm thử phù hợp; thay đổi ảnh hưởng nhiều chức năng phải chạy đầy đủ các kiểm thử cần thiết.
-- Tái sử dụng kết quả kiểm tra còn hiệu lực; chỉ chạy lại khi mã, dữ liệu hoặc môi trường thay đổi có thể ảnh hưởng đến kết quả. Không bỏ kiểm thử, xác minh nguồn tin, bảo mật hoặc cổng kiểm soát quan trọng chỉ để tiết kiệm token.
-- Mặc định tối đa hai vòng tự sửa sau khi phát hiện lỗi; nếu vẫn chưa đạt, báo nguyên nhân, phần đã kiểm chứng và đề xuất bước tiếp theo. Báo cáo cuối ngắn gọn: đã làm gì, kết quả kiểm thử, vấn đề còn lại và quyết định cần người dùng đưa ra nếu có.
+## Git, quyền và an toàn
 
-## Hợp đồng sản phẩm
+- Trước mỗi giai đoạn kiểm tra root, remote, nhánh, HEAD, `git status -sb`,
+  `git diff --stat`, `git diff --cached --stat`, file mới và `origin/main` mới nhất.
+  Fetch khi có thể; nếu không, nêu giới hạn. Dùng lại kết quả còn hiệu lực.
+- Làm trên nhánh riêng. Ghi nhận thay đổi có sẵn; không tự stash, reset, force push,
+  xóa dữ liệu, ghi đè hay chọn nguyên một phía khi xung đột. Báo nếu chưa rõ cách gộp.
+- **Xin phép trước từng hành động** commit, push, tạo PR, merge, triển khai Cloudflare,
+  chạy workflow phát hành, bật lịch hay hành động ngoài cần phê duyệt, kể cả với tài liệu.
+  Quyền rõ ràng đã cấp đúng hành động và phạm vi thì không hỏi lại; không suy rộng.
+- Không push thẳng `main` nếu chưa được duyệt rõ. Chỉ quy trình xuất bản được phép
+  hoặc đợt phát hành đã duyệt được ghi catalog lên `main`; workflow không cấp quyền cho AI.
+- Khi được phép, chỉ stage hunk thuộc nhiệm vụ; xem toàn bộ staged diff, các commit sẽ
+  push và trigger CI/deploy. Kiểm tra SHA remote sau push. Không đồng nhất push với merge hay live.
+- Không ghi bí mật, khóa API, thông tin cá nhân, staging report hoặc bài gốc scrape vào Git
+  hay bộ nhớ. Không in giá trị secret; dùng kho bí mật của môi trường.
 
-- Reader hiện tải kho `public/wiki-reader/` (`contentType: "wiki"`). Giữ ba Level A1–A2, B1–B2, C1–C2 độc lập, kiểm soát bởi cổng CEFR (`evaluateArticleCEFR` và `evaluateAbsoluteCEFRGate` trong `scripts/wiki/cefrProfiler.mjs`). Bản đọc ngắn mục tiêu 5–6 trang trên khung điện thoại thông dụng, không cuộn dọc trong trang; điều chỉnh theo kích thước màn hình để không che chữ, không có trang một từ hoặc hàng trăm trang.
-- Giữ nền giấy kem; vuốt ngang chuyển trang, vuốt dọc chuyển bài, đọc lại bài đã xuất bản khi hết bài mới. Bảo toàn Read, Words, Review, tra và lưu từ.
-- **Khóa cứng giao diện Read hiện tại** (mốc chuẩn commit `ec3fde94` trên `main`): giữ nguyên bố cục ảnh nằm riêng phía trên chữ, căn giữa cả ảnh và chú thích (`caption`), giữ cỡ chữ và `line-height` đồng đều 100% giữa mọi trang và mọi Level, không cắt chuyển chữ giữa các trang làm lệch nội dung, và giữ khoảng trống an toàn phía trên thanh chuyển trang. Tuyệt đối **không tự ý thay đổi** giao diện, kích thước chữ, căn lề/kích thước ảnh hoặc khoảng cách trang của Read (`src/App.css`, `src/App.jsx`, `src/styles/page-frame.css`); nếu có đề xuất thay đổi, phải hỏi và được người dùng đồng ý trước khi sửa.
-- Ảnh chỉ dùng khi có chứng cứ quyền sử dụng của **từng ảnh** (Wikimedia Commons `CC BY`, `CC BY-SA`, `CC0`, `Public Domain`), ghi tác giả, giấy phép và liên kết nguồn; loại bỏ ảnh y khoa đồ họa/ghê rợn.
-- Giữ cổng kiểm tra nguồn, bản quyền, độ trung thực, CEFR và cấu trúc trước xuất bản. Mục tiêu chi phí vận hành là 0 đồng; giới hạn số lần gọi Gemini, xoay vòng khóa miễn phí và dừng khi hết quota.
+## Bất biến sản phẩm
 
-## Bản đồ mã và kiểm tra
+- Reader chỉ nạp `contentType: "wiki"` từ `public/wiki-reader/`; không đưa lore/news cũ
+  trở lại feed, không xóa kho lưu trữ hay shard đã phát hành.
+- Ba bản độc lập A1–A2, B1–B2, C1–C2. Mục tiêu 5–6 trang điện thoại thông dụng;
+  thích ứng khung nhìn, không cuộn dọc trong trang, mất chữ, trang một từ hoặc hàng trăm trang.
+- Giữ nền giấy kem, vuốt ngang đổi trang, dọc đổi bài, đọc lại khi hết bài mới;
+  bảo toàn Read, Words, Review, tra/lưu từ, lịch sử và tiến độ.
+- **Khóa giao diện Read** (mốc `ec3fde94`): phải có đồng ý trước khi đổi bố cục,
+  font, lề, ảnh hay khoảng cách, kể cả trong `src/App.css`, `src/App.jsx` và
+  `src/styles/page-frame.css`. Ảnh riêng trên chữ, ảnh và chú thích căn giữa,
+  cỡ chữ và line-height đồng đều mọi trang/cấp, giữ đúng văn bản và khoảng an toàn trên thanh trang.
+- Không bịa nguồn, số liệu, trích dẫn. Giữ kiểm tra nguồn, quyền, độ trung thực, cấu trúc,
+  từ điển, layout và cả `evaluateArticleCEFR` lẫn `evaluateAbsoluteCEFRGate`.
+  Kiểm tra tự động không chứng minh mọi câu đúng; đối chiếu mẫu với nguồn trước khi mở rộng.
+- Từng ảnh cần bằng chứng Wikimedia Commons (CC BY, CC BY-SA, CC0 hoặc Public Domain),
+  tác giả, giấy phép và liên kết nguồn. Loại ảnh y khoa đồ họa/ghê rợn; không hạ cổng vì thiếu ảnh.
+- Mục tiêu 0 đồng: giới hạn lượt gọi Gemini, chỉ xoay khóa miễn phí được phép trong hạn mức,
+  dừng khi hết quota; không tự bật dịch vụ tính phí hay chạy thử xuất bản thật.
 
-- Giao diện & từ điển: `src/App.jsx`, `src/App.css`, `src/lib/`, `src/services/dictionaryService.js`. Kho đang đọc: `public/wiki-reader/manifest.json`, các shard JSON và `catalog-index-*.json`. Từ điển tĩnh: `public/dict/`.
-- Ba pipeline nội dung:
-  1. **Wiki Auto-Publish (đang hoạt động):** `scripts/build_wiki_queue.mjs`, `scripts/publish_wiki_batch.mjs`, `scripts/wiki/`, `.github/workflows/auto-wiki-publish.yml`.
-  2. **Studio / External Import (thủ công):** `scripts/prepare_studio_batch.mjs`, `scripts/import_external_batch.mjs`.
-  3. **News Discover (tạm ngưng / không có lịch chạy):** `scripts/discover-collect.mjs`, `scripts/discover-live-qa.mjs`, `scripts/discover-publish.mjs`, `scripts/discover/`.
-- QA & chỉ mục: `scripts/build-reader-index.mjs`, `scripts/lore-verify.mjs`.
-- Trước bàn giao chạy `npm test`, `node scripts/lore-verify.mjs`, `npm run lint`, `npm run build`, `git diff --check`; kiểm tra trình duyệt khi cần.
+## Chi phí và chất lượng
+
+- Ưu tiên sửa cục bộ, tái sử dụng API sẵn có; tránh dependency, abstraction hoặc refactor ngoài việc.
+  Không cắt xử lý lỗi, kiểm định hay bảo mật để giảm token.
+- Xem tên file trước diff. Không đọc lại phần không đổi, quét lịch sử, dependency, cache,
+  binary, bundle, source map hay toàn bộ log mặc định. Với kho bài/từ điển: schema →
+  manifest/metadata → thống kê → mẫu hoặc truy vấn đích, không đổ toàn bộ shard/index.
+- Lọc log nhưng giữ mã thoát, lỗi và cảnh báo quan trọng. Chỉ dùng agent phụ khi được phép,
+  có lợi rõ ràng và không điều tra trùng. Sau tối đa hai vòng tự sửa mặc định, nếu vẫn lỗi,
+  dừng lặp, nêu nguyên nhân, phần đã xác minh và bước tiếp.
+- Test mục tiêu trước, mở rộng theo ảnh hưởng. Trước bàn giao thay đổi sản phẩm chạy
+  `npm test`, `node scripts/lore-verify.mjs`, `npm run lint`, `npm run build`, `git diff --check`.
+  Kiểm tra desktop và điện thoại khi đổi UI. Bảo vệ dữ liệu chưa commit trước build.
+  Chỉ tài liệu: kiểm tra đường dẫn, symbol, quy tắc, bí mật và diff; tránh build có thể ghi dữ liệu.
+  Không chạy lại kiểm tra còn hiệu lực; không bỏ cổng bắt buộc.
+
+## Tiếp tục, phục hồi và tự duy trì
+
+- Với “làm tiếp”, đổi máy/AI hoặc sau gián đoạn: đọc trạng thái, so nhánh và mốc đã ghi
+  với HEAD, `git diff --name-only <mốc> HEAD`, thay đổi local (kể cả untracked) và upstream.
+  Nếu mốc không hợp lệ, kiểm tra trực tiếp file đích. Bỏ qua chênh lệch không liên quan.
+- Đối chiếu diff liên quan để tìm việc chưa ghi, phân biệt đã xong/còn thiếu; không quy tác giả
+  hay gán mọi sửa đổi cho phiên cuối. Nếu đủ căn cứ và quyền, tiếp tục mà không hỏi lại bối cảnh.
+- Khi mâu thuẫn, kiểm tra nguồn, ngày, nhánh và phạm vi. Mã cho biết hành vi, Git cho biết
+  phiên bản, website cho biết live, người dùng xác nhận yêu cầu. Sửa phần lỗi thời có chứng cứ;
+  ghi rõ suy luận, điều chưa biết hoặc xung đột thay vì đoán.
+- **AI tự cập nhật tài liệu cục bộ, không chờ nhắc hoặc xin phép lưu**. Sau mốc quan trọng,
+  thay đổi chức năng/nghiệp vụ, lỗi lớn, phát hiện sai lệch, lúc bị chặn, trước khi kết thúc
+  việc dài hoặc thu gọn ngữ cảnh nếu biết trước: xem lại Git, tách phần của mình, chọn hàng ở bảng.
+- Đọc lại phần vừa được người khác sửa trước khi ghi. Tách nhiệm vụ đồng thời theo phạm vi,
+  nhánh, thời điểm và trạng thái phát hành. Ghi mục tiêu, mốc Git trước commit tài liệu,
+  file, kết quả test, local/remote/merge/live, trở ngại và bước tiếp theo có căn cứ.
+- Chỉ sửa đoạn bị ảnh hưởng; chỉ đổi quy tắc chung khi được xác nhận. Việc nhỏ không đổi
+  kiến thức thì bỏ qua. Không cập nhật chỉ vì timestamp, SHA của chính tài liệu hay vì vừa ghi nhớ.
+  Gộp trùng, thay trạng thái cũ thay vì nối log; giữ quyết định, lịch sử quan trọng và mốc tra cứu.
+- Cùng thư mục thấy bản local; worktree khác, máy khác và cloud có thể không thấy.
+  Chưa có quyền Git thì giữ local và báo rõ. Markdown không tự chạy khi AI dừng.
+
+## Hoàn thành
+
+Đối chiếu yêu cầu với kết quả, test và diff thực tế; kiểm tra bộ nhớ và bàn giao nhất quán.
+Trả lời ngắn bằng tiếng Việt: đã làm, bằng chứng kiểm thử, giới hạn, trạng thái đồng bộ
+và quyết định còn cần. Không tuyên bố thành công khi chưa xác minh.
