@@ -53,8 +53,9 @@ test.describe('Review tab mobile card layout', () => {
 
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       const title = page.locator('[data-story-slot="0"] .post-head h1').first()
-      await expect(title).toHaveCSS('text-align', 'justify')
-      await expect(title).toHaveCSS('text-align-last', 'left')
+      await expect(title).toHaveCSS('text-align', 'left')
+      await expect(title).toHaveCSS('text-wrap-style', 'auto')
+      await expect(title).toHaveCSS('word-spacing', '0px')
       await page.locator('.bottom-nav button', { hasText: 'Review' }).click()
 
       const reviewCard = page.locator('.cloze-card')
