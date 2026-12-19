@@ -4,8 +4,8 @@ import path from 'node:path'
 import { WIKI_DIR, loadActiveCatalogManifest, advanceStory } from './catalog-sweep.mjs'
 
 // Thousands of click snapshots can exceed 2 GB per sweep. Keep failure screenshots
-// and collect the detailed trace on the CI retry rather than on every successful run.
-test.use({ trace: 'on-first-retry' })
+// and collect a lightweight action trace on the CI retry rather than on every successful run.
+test.use({ trace: { mode: 'on-first-retry', snapshots: false, screenshots: false, sources: true } })
 
 const MANDATORY_VIEWPORTS = [
   { name: '320x568', width: 320, height: 568 },
@@ -218,6 +218,42 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 8 
       expect(failures, `${vp.name} layout/content failures`).toEqual([])
     })
   }
+
+  test('Level change preserves stories appended during the outgoing animation', async ({ page }) => {
+    const { stories } = loadActiveCatalogManifest()
+    test.setTimeout(Math.max(45_000, stories.length * 1000))
+    await page.route(/firebase|identitytoolkit|securetoken|accounts\.google/, route => route.abort())
+    // Hold the second wave of JSON until the level transition has started.
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    let requests = 0
+    await page.route(/\/\d{4,}\.json\?v=/, async route => {
+      if (++requests > 10) await gate
+      await route.continue()
+    })
+    await page.addInitScript(() => {
+      const schedule = window.setTimeout
+      window.setTimeout = (fn, delay, ...args) => {
+        if (delay !== 85 || window.finishLevel) return schedule(fn, delay, ...args)
+        window.finishLevel = () => fn(...args)
+        return 0
+      }
+    })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const active = page.locator('[data-story-slot="0"]')
+    await active.locator('[role="radio"][aria-checked="false"]').first().click()
+    await page.waitForFunction(() => !!window.finishLevel)
+    release()
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => window.finishLevel())
+    const ids = new Set()
+    for (let i = 0; i < stories.length; i++) {
+      const id = await active.getAttribute('data-story-id')
+      ids.add(id)
+      if (i + 1 < stories.length) await advanceStory(page, id)
+    }
+    expect(ids).toEqual(new Set(stories.map(s => s.sourceUrl)))
+  })
 
   test('E3.3 Removed V2 story ID in local progress/saved words falls back safely without crash or data loss', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })

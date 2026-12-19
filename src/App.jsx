@@ -1236,19 +1236,17 @@ function App() {
     setReadingLevel(level)
     try { safeLocalStorage()?.setItem(NEWS_LEVEL_KEY, level) } catch { /* private mode */ }
     const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture')
-    let targetPages = null
-    const nextStories = stories.map((item, idx) => {
+    const target = prevStory?.levelVariants ? paginateStory(applyNewsLevel(prevStory, level)) : null
+    const targetPages = target && reader
+      ? getCachedOrLayoutPages(target, reader, brokenImages, level)
+      : target?.pages
+    // The feed can append shards during the outgoing level animation.
+    // Apply the level to the current queue, never replace it with the click-time snapshot.
+    setStories(current => current.map(item => {
       if (!item.levelVariants) return item
-      const leveled = paginateStory(applyNewsLevel(item, level))
-      if (idx === storyIndex && reader) {
-        const measured = getCachedOrLayoutPages(leveled, reader, brokenImages, level)
-        targetPages = measured
-        return { ...leveled, pages: measured }
-      }
-      if (idx === storyIndex) targetPages = leveled.pages
-      return leveled
-    })
-    setStories(nextStories)
+      if (item === prevStory) return { ...target, pages: targetPages }
+      return paginateStory(applyNewsLevel(item, level))
+    }))
     if (targetPages && targetPages.length) {
       if (isFixedCardStory(prevStory)) {
         setPage(prevPageIndex >= prevPages.length ? targetPages.length : Math.min(prevPageIndex, targetPages.length - 1))
