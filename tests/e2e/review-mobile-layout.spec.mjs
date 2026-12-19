@@ -13,6 +13,7 @@ const SEEDED_WORDS = [
   {
     id: 'spontaneous',
     word: 'spontaneous',
+    photoUrl: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="teal"/></svg>',
     displayWord: 'spontaneous',
     pos: 'adjective',
     ipa: '/spɒnˈteɪ.ni.əs/',
@@ -51,7 +52,9 @@ test.describe('Review tab mobile card layout', () => {
       }, SEEDED_WORDS)
 
       await page.goto('/', { waitUntil: 'domcontentloaded' })
-      await expect(page.locator('[data-story-slot="0"] .post-head h1').first()).toHaveCSS('text-align', 'left')
+      const title = page.locator('[data-story-slot="0"] .post-head h1').first()
+      await expect(title).toHaveCSS('text-align', 'justify')
+      await expect(title).toHaveCSS('text-align-last', 'left')
       await page.locator('.bottom-nav button', { hasText: 'Review' }).click()
 
       const reviewCard = page.locator('.cloze-card')
@@ -59,6 +62,10 @@ test.describe('Review tab mobile card layout', () => {
       await page.waitForTimeout(600)
 
       await maybeCapture(page, vp, 'front')
+
+      const photo = reviewCard.locator('.cloze-face--front img')
+      await expect(photo).toHaveCSS('object-fit', 'contain')
+      expect((await photo.boundingBox()).height).toBeGreaterThan(vp.height * 0.28)
 
       const frontMetrics = await page.evaluate(() => {
         const header = document.querySelector('.saga-tab-panel--review .section-header')
@@ -146,6 +153,8 @@ test.describe('Review tab mobile card layout', () => {
       await expect(reviewCard.locator('.cloze-face--front')).toBeHidden()
       await expect(reviewCard).not.toContainText(SEEDED_WORDS[0].vietnamese)
       await expect(page.getByRole('button', { name: 'Got it' })).toBeVisible()
+      await expect(reviewCard.locator('.cloze-face--back img')).toHaveCSS('object-fit', 'contain')
+      expect(backMetrics.backBottom - backMetrics.meaningBottom).toBeLessThan(backMetrics.backHeight * 0.2)
       expect(backMetrics.meaningText).toContain('Not planned.')
       expect(backMetrics.backBottom).toBeLessThanOrEqual(backMetrics.actionsTop + 1)
       expect(backMetrics.actionsTop).toBeLessThanOrEqual(backMetrics.navTop)

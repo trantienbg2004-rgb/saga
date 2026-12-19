@@ -181,7 +181,8 @@
   display: block;
   font-size: var(--saga-vp-title-size);
   line-height: var(--saga-vp-title-lh);
-  text-align: left;
+  text-align: justify;
+  text-align-last: left;
   text-wrap: wrap;
   white-space: normal;
   overflow: visible;
@@ -588,7 +589,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
     text-align: left;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
-    text-align: left;
+    text-align: justify;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,
@@ -718,7 +719,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
     max-width: 60ch;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
-    text-align: left;
+    text-align: justify;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,
