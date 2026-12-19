@@ -300,6 +300,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
 }
 
 .app-shell .saga-tab-panel--review .review-stage {
+  max-width: none;
   flex: 1 1 0;
   min-height: 0;
   display: flex;
@@ -327,7 +328,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
 .app-shell .saga-tab-panel--review .cloze-stage {
   flex: 1 1 0;
   min-height: 0;
-  padding: 2px 2px 6px;
+  padding: 0;
   overflow: visible;
 }
 
@@ -350,6 +351,11 @@ html[data-theme="night"] .saga-tab-panel--profile {
   box-sizing: border-box;
 }
 
+/* Keep the 3D parent unclipped; WebKit can still paint a mirrored inactive face. */
+.app-shell .saga-tab-panel--review .cloze-card {
+  overflow: visible;
+}
+
 .app-shell .saga-tab-panel--review .cloze-face,
 .app-shell .saga-tab-panel--review .cloze-card:hover .cloze-face,
 .app-shell .saga-tab-panel--review .cloze-card[data-revealed="true"] .cloze-face {
@@ -363,10 +369,15 @@ html[data-theme="night"] .saga-tab-panel--profile {
   backface-visibility: hidden;
 }
 
-.app-shell .saga-tab-panel--review .cloze-face--front,
-.app-shell .saga-tab-panel--review .cloze-face--back {
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+.app-shell .saga-tab-panel--review .cloze-face[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .saga-tab-panel--review .cloze-face {
+    /* Switch faces near the edge-on point of the 460ms eased rotation. */
+    transition: visibility 0s 100ms;
+  }
 }
 
 .app-shell .saga-tab-panel--review .editorial-card-eyebrow {
@@ -550,12 +561,6 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   line-height: 1.42;
 }
 
-.app-shell .saga-tab-panel--review .cloze-face--back .cloze-answer-vi {
-  margin: 0;
-  font-size: clamp(13.5px, 1.9dvh, 15px);
-  line-height: 1.4;
-}
-
 .app-shell .saga-tab-panel--review .cloze-completed-sentence mark,
 .app-shell .saga-tab-panel--review .cloze-completed-sentence strong {
   background: transparent;
@@ -568,19 +573,10 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
 
 .app-shell .saga-tab-panel--review .soft-review-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
   flex-shrink: 0;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(6px);
-  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.app-shell .saga-tab-panel--review .soft-review-actions.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
 }
 
 .app-shell .saga-tab-panel--review .soft-review-btn {
@@ -599,6 +595,7 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   color: var(--ink-primary);
 }
 
+.app-shell .saga-tab-panel--review .soft-review-btn--flip,
 .app-shell .saga-tab-panel--review .soft-review-btn--good {
   background: var(--ink-primary);
   color: var(--bg-paper);

@@ -82,6 +82,9 @@
 .app-shell[data-reader-mode]:not(.reading-mode) > main.app-content {
   height: 100%;
   padding-inline: max(clamp(16px, 4vw, 40px), env(safe-area-inset-left, 0px));
+}
+
+.app-shell[data-reader-mode]:not(.reading-mode):not(.is-review-tab) > main.app-content {
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -178,8 +181,7 @@
   display: block;
   font-size: var(--saga-vp-title-size);
   line-height: var(--saga-vp-title-lh);
-  /* Centred over the reading column; greedy breaks fill each line before wrapping. */
-  text-align: center;
+  text-align: left;
   text-wrap: wrap;
   white-space: normal;
   overflow: visible;
@@ -586,7 +588,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
     text-align: left;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
-    text-align: center;
+    text-align: left;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,
@@ -716,7 +718,7 @@ html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-m
     max-width: 60ch;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
-    text-align: center;
+    text-align: left;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,

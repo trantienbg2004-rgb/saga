@@ -3169,7 +3169,7 @@ function App() {
       const tag = event.target?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (event.key === ' ' || event.key === 'Enter') {
-        if (event.target?.closest?.('.review-card-speak, .review-shuffle-btn, .review-hint-trigger, .editorial-reveal-btn, .cloze-rate-btn')) return
+        if (event.target?.closest?.('.review-card-speak, .review-shuffle-btn, .review-hint-trigger, .soft-review-btn, .cloze-rate-btn')) return
         event.preventDefault()
         setRevealed(r => !r)
       } else if (event.key === 'ArrowLeft') {
@@ -3821,9 +3821,6 @@ function App() {
                                 <p className="review-meaning cloze-answer-def">
                                   <span className="cloze-meaning-label">Meaning:</span> {activeReviewMeaning}
                                 </p>
-                                {activeReviewWord.vietnamese && (
-                                  <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
-                                )}
                               </div>
                             </div>
                           </>
@@ -3834,30 +3831,33 @@ function App() {
                     </m.div>
                   </AnimatePresence>
                 </div>
-                <div
-                  className={'soft-review-actions' + (revealed ? ' is-visible' : '')}
-                  aria-hidden={!revealed || undefined}
-                >
-                  <m.button
-                    type="button"
-                    className="soft-review-btn soft-review-btn--again"
-                    tabIndex={revealed ? 0 : -1}
-                    whileTap={{ scale: 0.97 }}
-                    transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
-                    onClick={() => handleReviewOutcome(false, { direction: 'left' })}
-                  >
-                    Again
-                  </m.button>
-                  <m.button
-                    type="button"
-                    className="soft-review-btn soft-review-btn--good"
-                    tabIndex={revealed ? 0 : -1}
-                    whileTap={{ scale: 0.97 }}
-                    transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
-                    onClick={() => handleReviewOutcome(true, { direction: 'right' })}
-                  >
-                    Got it
-                  </m.button>
+                <div className="soft-review-actions">
+                  {!revealed ? (
+                    <button type="button" className="soft-review-btn soft-review-btn--flip" onClick={() => setRevealed(true)}>
+                      Flip card
+                    </button>
+                  ) : (
+                    <>
+                      <m.button
+                        type="button"
+                        className="soft-review-btn soft-review-btn--again"
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                        onClick={() => handleReviewOutcome(false, { direction: 'left' })}
+                      >
+                        Again
+                      </m.button>
+                      <m.button
+                        type="button"
+                        className="soft-review-btn soft-review-btn--good"
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                        onClick={() => handleReviewOutcome(true, { direction: 'right' })}
+                      >
+                        Got it
+                      </m.button>
+                    </>
+                  )}
                 </div>
               </div>
             )}

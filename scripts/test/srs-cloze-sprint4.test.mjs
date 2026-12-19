@@ -38,6 +38,7 @@ test('cloze.js extracts single sentence, blanks inflected target word preserving
     contextSentence: '',
     definition: 'Force driving an object forward.',
   })
+  assert.equal(buildClozeCard({ word: 'river', vietnamese: 'dòng sông' }).fallbackPrompt, 'Recall this word')
   assert.equal(missing.hasCloze, false)
   assert.equal(missing.hint, 'p___')
   assert.equal(missing.fallbackPrompt, 'Force driving an object forward.')

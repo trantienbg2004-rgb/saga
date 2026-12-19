@@ -40,7 +40,7 @@ export function buildClozeCard(sense) {
   const target = canonical || surface
   const hint = buildPhraseHint(target)
   const rawContext = String(sense?.contextSentence || sense?.sentence || '').trim()
-  const fallbackPrompt = String(sense?.definition || sense?.vietnamese || 'Recall this word').trim()
+  const fallbackPrompt = String(sense?.definition || '').trim() || 'Recall this word'
 
   if (!rawContext || !target) {
     return {
