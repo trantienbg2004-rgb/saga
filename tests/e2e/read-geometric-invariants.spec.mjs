@@ -1,3 +1,4 @@
+import { advanceStory } from './catalog-sweep.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '@playwright/test'
@@ -245,21 +246,6 @@ async function rewindToPageOne(page) {
   await waitForSpreadReady(page)
 }
 
-async function nextStory(page, prevTitle = '') {
-  await page.evaluate(() => document.activeElement?.blur?.())
-  await page.keyboard.press('ArrowDown')
-  if (prevTitle) {
-    await page.waitForFunction(prev => {
-      const h1 = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
-      const cur = (h1?.textContent || '').trim()
-      return Boolean(cur && cur !== prev)
-    }, prevTitle, { timeout: 8000 }).catch(() => {})
-  } else {
-    await page.waitForTimeout(480)
-  }
-  await waitForSpreadReady(page)
-}
-
 function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   expect(m.horizontalOverflow, `${label}: horizontal overflow`).toBe(false)
   expect(m.surface, `${label}: surface missing`).not.toBeNull()
@@ -360,8 +346,10 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
 
 test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & Dead-Space Ceiling', () => {
   for (const vp of VIEWPORTS) {
-    test(`[${vp.name}] full audit of Apple (1/6..6/6), Motivation (1/5..5/5), China (1/5..5/5) + all 17 catalog stories`, async ({ page }) => {
-      test.setTimeout(420_000)
+    test(`[${vp.name}] full audit of Apple (1/6..6/6), Motivation (1/5..5/5), China (1/5..5/5) + all active catalog stories`, async ({ page }) => {
+      const catalogTotal = getExpectedCatalogTotal()
+      const timeoutMs = Math.max(360_000, catalogTotal * 8_000)
+      test.setTimeout(timeoutMs + 60_000)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       const errors = []
       page.on('pageerror', err => errors.push(String(err)))
@@ -373,7 +361,6 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       const pagerTops = []
       const foundTargets = new Set()
       let fullAuditedCount = 0
-      const catalogTotal = getExpectedCatalogTotal()
       const recordImgH = (storyKey, pNum, imgH) => {
         const k = `${storyKey}#p${pNum}`
         if (!perStoryPageImgHeights.has(k)) perStoryPageImgHeights.set(k, [])
@@ -382,16 +369,19 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
 
       const seenStories = await runBoundedCatalogSweep({
         catalogTotal,
-        timeoutMs: 360_000,
-        readCurrentKey: async step => {
+        timeoutMs,
+        readCurrentKey: async () => {
           await selectLevel(page, LEVELS[0].ariaLabel)
           await rewindToPageOne(page)
-          const p1A = await measureSpread(page)
-          return p1A.title || `story-${step}`
+          return page.locator('[data-story-slot="0"]').getAttribute('data-story-id')
         },
-        advance: prevKey => nextStory(page, prevKey),
+        advance: async id => {
+          await advanceStory(page, id)
+          await waitForSpreadReady(page)
+        },
         onStory: async (storyKey, step) => {
-          const matchedTarget = TARGET_STORIES.find(t => t.pattern.test(storyKey))
+          const title = (await measureSpread(page)).title
+          const matchedTarget = TARGET_STORIES.find(t => t.pattern.test(title))
           if (matchedTarget || (foundTargets.size === 0 && step < 3)) {
             if (matchedTarget) foundTargets.add(matchedTarget.id)
             fullAuditedCount++

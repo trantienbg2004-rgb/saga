@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test'
-import fs from 'node:fs'
-import path from 'node:path'
+import { advanceStory, loadActiveCatalogManifest } from './catalog-sweep.mjs'
 
 const ALL_VIEWPORTS = [
   { name: '320x460', width: 320, height: 460, twoCol: false },
@@ -28,11 +27,6 @@ const LEVELS = [
   { key: 'B1-B2', aria: 'Level B (B1-B2 Intermediate)' },
   { key: 'C1-C2', aria: 'Level C (C1-C2 Advanced)' },
 ]
-
-function loadCatalogCount() {
-  const manifest = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'public', 'wiki-reader', 'manifest.json'), 'utf8'))
-  return Number(manifest.total || 14)
-}
 
 async function blockAuthRequests(ctx) {
   await ctx.route('**/*', (route) => {
@@ -259,12 +253,14 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
   })
 
   const PORTRAIT_ZERO_SCROLL_VIEWPORTS = ALL_VIEWPORTS.filter((v) => !v.twoCol && v.name !== '320x460')
-  const WEBKIT_ZERO_SCROLL_NAMES = new Set(['320x568', '375x553', '414x620', '390x844'])
 
   for (const vp of PORTRAIT_ZERO_SCROLL_VIEWPORTS) {
-    test(`Zero-Scroll Fit [${vp.name}]: 231/231 pages fit with >=8px bottom clearance`, async ({ browser }, testInfo) => {
-      test.skip(testInfo.project.name === 'webkit-geometry' && !WEBKIT_ZERO_SCROLL_NAMES.has(vp.name), 'WebKit runs critical Safari heights')
-      const totalStories = loadCatalogCount()
+    test(`Zero-Scroll Fit [${vp.name}]: all active pages fit with >=8px bottom clearance`, async ({ browser }) => {
+      const { stories, manifest } = loadActiveCatalogManifest()
+      const totalStories = manifest.total
+      const byId = new Map(stories.map(s => [s.sourceUrl, s]))
+      const expectedPages = stories.reduce((n, story) =>
+        n + LEVELS.reduce((sum, lv) => sum + story.levelVariants[lv.key].pages.length, 0), 0)
       test.setTimeout(Math.max(180_000, totalStories * 15_000))
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       await blockAuthRequests(ctx)
@@ -272,14 +268,16 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       await waitForStoryAndImage(page)
 
-      const seenTitles = new Set()
+      const seenIds = new Set()
       let checkedPages = 0
       const failures = []
 
-      for (let s = 0; s < totalStories + 2 && seenTitles.size < totalStories; s++) {
-        const title = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
-        if (title && !seenTitles.has(title)) {
-          seenTitles.add(title)
+      for (let s = 0; s < totalStories + 2 && seenIds.size < totalStories; s++) {
+        const id = await page.locator('[data-story-slot="0"]').getAttribute('data-story-id')
+        const story = byId.get(id)
+        expect(story, id).toBeDefined()
+        if (!seenIds.has(id)) {
+          seenIds.add(id)
           for (const lv of LEVELS) {
             await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
             await page.waitForTimeout(80)
@@ -290,6 +288,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
               await page.waitForTimeout(60)
             }
             const pTotal = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-total') || '0')
+            expect(pTotal).toBe(story.levelVariants[lv.key].pages.length)
             for (let p = 1; p <= pTotal; p++) {
               if (p > 1) {
                 await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
@@ -315,29 +314,20 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
               })
               checkedPages++
               if (m.scrollOverflow > 2) {
-                failures.push(`${vp.name}|${title}|${lv.key}|p${p}: scrollOverflow=${m.scrollOverflow}`)
+                failures.push(`${vp.name}|${id}|${lv.key}|p${p}: scrollOverflow=${m.scrollOverflow}`)
               }
               if (m.clearance < 8) {
-                failures.push(`${vp.name}|${title}|${lv.key}|p${p}: clearance=${m.clearance.toFixed(1)}<8`)
+                failures.push(`${vp.name}|${id}|${lv.key}|p${p}: clearance=${m.clearance.toFixed(1)}<8`)
               }
             }
           }
         }
-        await page.evaluate(() => document.activeElement?.blur?.())
-        await page.keyboard.press('ArrowDown')
-        await page.waitForFunction(
-          (prev) => {
-            const el = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
-            return el && el.textContent.replace(/\s+/g, ' ').trim() !== prev
-          },
-          title,
-          { timeout: 5000 }
-        ).catch(() => {})
+        if (seenIds.size < totalStories) await advanceStory(page, id)
       }
 
       await ctx.close()
-      expect(seenTitles.size, `${vp.name}: audited all ${totalStories} stories`).toBe(totalStories)
-      expect(checkedPages, `${vp.name}: checked all 231 pages`).toBeGreaterThanOrEqual(231)
+      expect(seenIds.size, `${vp.name}: audited all ${totalStories} stories`).toBe(totalStories)
+      expect(checkedPages, `${vp.name}: checked all active pages`).toBe(expectedPages)
       expect(failures, `${vp.name} zero-scroll/clearance failures`).toEqual([])
     })
   }

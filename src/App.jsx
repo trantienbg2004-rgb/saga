@@ -1236,19 +1236,17 @@ function App() {
     setReadingLevel(level)
     try { safeLocalStorage()?.setItem(NEWS_LEVEL_KEY, level) } catch { /* private mode */ }
     const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture')
-    let targetPages = null
-    const nextStories = stories.map((item, idx) => {
+    const target = prevStory?.levelVariants ? paginateStory(applyNewsLevel(prevStory, level)) : null
+    const targetPages = target && reader
+      ? getCachedOrLayoutPages(target, reader, brokenImages, level)
+      : target?.pages
+    // The feed can append shards during the outgoing level animation.
+    // Apply the level to the current queue, never replace it with the click-time snapshot.
+    setStories(current => current.map(item => {
       if (!item.levelVariants) return item
-      const leveled = paginateStory(applyNewsLevel(item, level))
-      if (idx === storyIndex && reader) {
-        const measured = getCachedOrLayoutPages(leveled, reader, brokenImages, level)
-        targetPages = measured
-        return { ...leveled, pages: measured }
-      }
-      if (idx === storyIndex) targetPages = leveled.pages
-      return leveled
-    })
-    setStories(nextStories)
+      if (item === prevStory) return { ...target, pages: targetPages }
+      return paginateStory(applyNewsLevel(item, level))
+    }))
     if (targetPages && targetPages.length) {
       if (isFixedCardStory(prevStory)) {
         setPage(prevPageIndex >= prevPages.length ? targetPages.length : Math.min(prevPageIndex, targetPages.length - 1))
@@ -2768,8 +2766,9 @@ function App() {
   // Pointer events catch edge gestures missed by touchend after late image
   // loads or a mobile browser cancel. The touch fallback is deduplicated.
   // Horizontal swipes (LOCKED_X) are NEVER blocked even if .page-surface overflows vertically.
+  const isReaderControl = target => target.closest('button:not(.word-token), a, summary, select, label')
   const startPointer = event => {
-    if (event.pointerType !== 'touch' || selected || fullArticleOpen || event.target.closest('button, a, summary, select, label')) return
+    if (event.pointerType !== 'touch' || selected || fullArticleOpen || isReaderControl(event.target)) return
     interruptActiveMotion()
     const now = performance.now()
     pointerGesture.current = {
@@ -3018,8 +3017,7 @@ function App() {
       gesture.current = null
       return
     }
-    const control = event.target.closest('button')
-    if ((control && !control.classList.contains('word-token')) || event.target.closest('a, summary, select, label')) {
+    if (isReaderControl(event.target)) {
       gesture.current = null
       return
     }
@@ -3368,6 +3366,7 @@ function App() {
                   className={className.trim()}
                   data-story-slot={isActive ? '0' : isOutgoing ? 'outgoing' : (isPrev ? '-1' : '+1')}
                   data-story-index={idx}
+                  data-story-id={storyId(item)}
                   aria-hidden={!isActive || undefined}
                 >
                   {renderStory(item, idx, pageNum, isActive, { imagePriority: isActive ? 'high' : 'low' })}

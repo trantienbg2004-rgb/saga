@@ -1,3 +1,5 @@
+import { chromium } from 'playwright'
+import { V3_CONTENT_UI_CONTRACT_VERSION, V3_LEVELS } from '../../src/lib/v3ContentUiContract.js'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -66,6 +68,7 @@ export function computeStagingHashes(wikiDir, candidates = [], distDir = null) {
 }
 
 export function verifyCandidateBindingBeforeWrite(stories = [], layoutGate = null) {
+  if (layoutGate?.contractVersion && layoutGate.contractVersion !== V3_CONTENT_UI_CONTRACT_VERSION) throw new Error('Stale layout contract')
   const map = layoutGate?.storyHashes
   if (!map) return true
   for (const s of stories) {
@@ -87,12 +90,11 @@ export async function prepareIsolatedStaging({ root, candidates }) {
 
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-layout-stage-'))
   const stagedDist = path.join(stagingDir, 'dist')
-  fs.cpSync(srcDist, stagedDist, { recursive: true })
+  fs.cpSync(srcDist, stagedDist, { recursive: true, filter: src => src !== path.join(srcDist, 'wiki-reader') })
 
   // Replace wiki-reader inside isolated staging dist with ONLY the candidate stories
   const stagedWiki = path.join(stagingDir, 'public', 'wiki-reader')
   const distWiki = path.join(stagedDist, 'wiki-reader')
-  fs.rmSync(distWiki, { recursive: true, force: true })
   await appendWikiStories(stagingDir, candidates)
   fs.cpSync(stagedWiki, distWiki, { recursive: true })
 
@@ -106,7 +108,25 @@ export async function prepareIsolatedStaging({ root, candidates }) {
   }
 }
 
+// The publisher serializes render + write. Share the browser, never a context or catalog.
+export function createLayoutSession() {
+  let browser
+  return {
+    async render(options) {
+      if (!browser?.isConnected()) browser = await chromium.launch({ headless: true })
+      try {
+        return await verifyStagedCandidateLayout({ ...options, sharedBrowser: browser })
+      } catch (err) {
+        await browser.close().catch(() => {})
+        throw err
+      }
+    },
+    async close() { await browser?.close() },
+  }
+}
+
 export async function verifyStagedCandidateLayout({
+  sharedBrowser = null,
   root,
   candidates,
   viewports = LAYOUT_GATE_VIEWPORTS,
@@ -114,7 +134,7 @@ export async function verifyStagedCandidateLayout({
   screenshotsDir = null,
 } = {}) {
   if (!Array.isArray(candidates) || candidates.length === 0) {
-    return { ok: true, skipped: false, totalChecks: 0, passedChecks: 0, failedCount: 0, missingCoverage: [] }
+    throw new Error('Empty candidate coverage')
   }
 
   const staging = await prepareIsolatedStaging({ root, candidates })
@@ -125,6 +145,7 @@ export async function verifyStagedCandidateLayout({
     }
     const targetStoryIds = candidates.map(c => c.id).filter(Boolean)
     const gate = await runLayoutGateImpl({
+      sharedBrowser,
       root,
       distDir: staging.distDir,
       wikiDir: staging.wikiDir,
@@ -144,8 +165,14 @@ export async function verifyStagedCandidateLayout({
     ) {
       throw new Error('Staged catalog/asset hash mismatch after layout gate execution (stale or mutated staging)')
     }
+    const expected = viewports.length * candidates.reduce((sum, c) =>
+      sum + V3_LEVELS.reduce((n, level) => n + (c.levelVariants?.[level]?.pages?.length || 0), 0), 0)
+    if (gate.ok && (!expected || gate.totalChecks !== expected || gate.passedChecks !== expected || gate.missingCoverage?.length)) {
+      throw new Error('Incomplete staged layout coverage')
+    }
     return {
       ...gate,
+      contractVersion: V3_CONTENT_UI_CONTRACT_VERSION,
       manifestHash: postHashes.manifestHash,
       stagedShardsHash: postHashes.stagedShardsHash,
       distAssetsHash: postHashes.distAssetsHash,

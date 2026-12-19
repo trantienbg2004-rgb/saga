@@ -145,7 +145,8 @@ test('adaptive prompt removes shared visual map conflict and uses mixed photo/te
  assert.ok(!prompt.includes('Use the shared visual page map only for page order and image alignment'))
  assert.match(prompt,/UNIFIED CARD LENGTH/)
  assert.match(prompt,/205–235 characters/)
- assert.match(prompt,/205–245 characters/)
+ assert.match(prompt,/200–265 characters/)
+ assert.match(prompt,/35 characters difference/)
  assert.match(prompt,/5–6 thin single-idea/)
 })
 
@@ -222,3 +223,20 @@ test('editorial-meter enforces compact micro-fit floor, 35%-94% breathable range
  assert.ok(errs.some(e=>e.includes('A1-A2 page 3 (text-only)')&&e.includes('same-type visual imbalance')))
 })
 
+
+test('final reviewer must be independent and cover all cited cells of the actual final text', async () => {
+ const {reviewFinalCards}=await import('../publish_wiki_batch.mjs')
+ const levels=['A1-A2','B1-B2','C1-C2']
+ const story={levelVariants:Object.fromEntries(levels.map(level=>[level,{pages:[{text:'Final revision',evidenceIds:['P1']}]}]))}
+ const check=(model,draft)=>reviewFinalCards(story,[{id:'P1',text:'Primary passage'}],new Set(['gemini:writer']),['writer','reviewer'],async(prompt,options)=>{
+  assert.deepEqual(options.modelChainOverride,['reviewer'])
+  assert.match(prompt,/Final revision/)
+  assert.match(prompt,/Primary passage/)
+  return {model,draft}
+ })
+ const ok={approved:levels.map(l=>l+':1'),issues:[]}
+ await check('gemini:reviewer',ok)
+ await assert.rejects(check('writer',ok),/not independent/)
+ await assert.rejects(check('reviewer',{...ok,approved:ok.approved.slice(1)}),/incomplete/)
+ await assert.rejects(check('reviewer',{...ok,issues:['unsupported date']}),/rejected/)
+})

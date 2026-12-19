@@ -759,3 +759,27 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
     })
   }
 })
+
+test('Guest theme changes keep dictionary pronunciation legible at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await waitForStoryReady(page)
+  await page.locator('.bottom-nav button', { hasText: 'Profile' }).click()
+  await page.locator('.profile-tone-btn').last().click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+  await page.locator('.bottom-nav button', { hasText: 'Read' }).click()
+  const tokens = page.locator('[data-story-slot="0"] .word-token')
+  for (let i = 0; i < 8; i++) {
+    await tokens.nth(i).click()
+    const sheet = page.locator('.dictionary-sheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.locator('.dict-status-note')).toHaveCount(0)
+    const ipa = sheet.locator('.dict-ipa')
+    if (await ipa.count()) {
+      await expect(ipa).toHaveCSS('color', 'rgb(196, 191, 182)')
+      return
+    }
+    await sheet.locator('.dict-close-btn').click()
+  }
+  throw Error('No pronunciation available in the first eight words')
+})

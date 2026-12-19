@@ -1,5 +1,5 @@
 /**
- * SAGA V3 Content-UI Contract — Single Source of Truth (v3.1.0)
+ * SAGA V3 Content-UI Contract — Single Source of Truth (v3.2.0)
  *
  * Immutable design law (Section E1 / E1.3):
  * - Typography (font-size, line-height) and media-stage budget scale ONLY with
@@ -11,7 +11,7 @@
  *   character/grapheme and companion word budgets below, NOT by CSS font hacks.
  */
 
-export const V3_CONTENT_UI_CONTRACT_VERSION = '3.1.0'
+export const V3_CONTENT_UI_CONTRACT_VERSION = '3.2.0'
 
 export const V3_LEVELS = Object.freeze(['A1-A2', 'B1-B2', 'C1-C2'])
 
@@ -34,7 +34,7 @@ export const V3_CAPTION_BOUNDS = Object.freeze({
 
 /**
  * Per-level visible character (grapheme) & companion word budgets.
- * Primary layout driver: visible grapheme length (205..285 legacy ceiling,
+ * Primary layout driver: visible grapheme length (200..285 legacy ceiling,
  * unified 205..235 target across A/B/C so difficulty comes from vocabulary/style, not length).
  */
 export const V3_NEW_BATCH_MIN_CHARS = 200 // F4: old 205
@@ -68,8 +68,8 @@ export const V3_NEW_BATCH_PARITY = Object.freeze({
  * Enforces the unified new-article length & A/B/C parity contract across all
  * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
  * - Same page count (4..8) and matching photo sequence across A1-A2, B1-B2, C1-C2
- * - Every page (including the last page) within 205..245 visible graphemes
- * - Max spread across A/B/C on the same page <= 20 visible graphemes
+ * - Every page (including the last page) within 200..265 visible graphemes
+ * - Max spread across A/B/C on the same page <= 35 visible graphemes
  */
 export function validateNewBatchLengthParity(story, {
   minChars = V3_NEW_BATCH_PARITY.minChars,

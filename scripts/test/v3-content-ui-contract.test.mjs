@@ -46,7 +46,7 @@ function makeLegalStory({
 }
 
 test('V3_CONTENT_UI_CONTRACT defines strict viewport-only ceilings/floors', () => {
-  assert.equal(V3_CONTENT_UI_CONTRACT_VERSION, '3.1.0')
+  assert.equal(V3_CONTENT_UI_CONTRACT_VERSION, '3.2.0')
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyMinPx >= 16)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyLineHeight >= 1.45)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.bodyMaxPx <= 19)
@@ -245,7 +245,7 @@ test('validateNewBatchLengthParity enforces 200..265 chars, <=35 A/B/C diff, mat
   assert.ok(validateNewBatchLengthParity(missingLvl).some(e => e.includes('missing_level(C1-C2)')))
 })
 
-test('runSharedPublishGate enforces exact 205/245 and diff 20/21 boundaries across all entry profiles with zero catalog mutation on rejection', async () => {
+test('runSharedPublishGate enforces exact 200/265 and diff 35/36 boundaries across all entry profiles with zero catalog mutation on rejection', async () => {
   const dir = path.resolve(process.cwd(), 'public', 'wiki-reader')
   const shard0 = JSON.parse(fs.readFileSync(path.join(dir, '0000.json'), 'utf8'))
   const template = structuredClone(shard0[0])

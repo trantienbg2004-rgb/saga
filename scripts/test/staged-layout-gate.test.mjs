@@ -135,3 +135,16 @@ test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate 
   assert.ok(failRes.failedCount >= 2, `Expected failure on both 390x844 and 844x390, got ${failRes.failedCount}`)
   assert.ok(failRes.failed.some(f => f.viewport === '844x390'), 'Expected 2-col 844x390 cardScrollOverflowY gate to reject runaway prose')
 })
+
+test('staging rejects empty and incomplete coverage even if renderer claims success', async () => {
+  const root = makeTempRootWithDist()
+  try {
+    await assert.rejects(verifyStagedCandidateLayout({ root, candidates: [] }), /Empty candidate/)
+    await assert.rejects(verifyStagedCandidateLayout({
+      root, candidates: [loadSampleV3Candidate()],
+      runLayoutGateImpl: async () => ({ ok: true, totalChecks: 0, passedChecks: 0 }),
+    }), /Incomplete staged/)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

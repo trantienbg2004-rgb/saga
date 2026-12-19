@@ -2,7 +2,7 @@
  * Multi-provider LLM Router for SAGA Wiki pipeline.
  * Supports Gemini and Groq (up to 6+ API keys) with:
  * - Per-key pacing (no global 8s stall when multiple keys are available)
- * - Per-(key, model) 60s TPM ledger for Groq
+ * - Organization-wide Groq TPM ledger per model
  * - Round-robin load balancing across healthy providers & keys
  * - Cross-provider CEFR review routing
  * - Safe OpenAI-compatible JSON schema fallback + <think>/fence stripping
@@ -568,13 +568,45 @@ export function createLLMRouter({
 } = {}) {
   // Counted at the transport, so nested retries and schema downgrades are included.
   const http = { total: 0, byProvider: { gemini: 0, groq: 0 }, byRole: {} }
-  const countedFetch = (provider, role) => (url, init) => {
+  // One router per run. Unless independent projects are proven, all keys share
+  // their provider's allowance. These are local ceilings, not account entitlements.
+  const reservations = { gemini: [], groq: [] }
+  const countedFetch = (provider, role, model, attempt) => (url, init) => {
     if (maxHttpRequests > 0 && http.total >= maxHttpRequests) {
       const err = new Error(`AI request ceiling reached (${http.total}/${maxHttpRequests} HTTP requests this run)`)
       err.kind = 'budget_exhausted'
       err.isBudget = true
       throw err
     }
+    const now = nowFn()
+    const payload = JSON.parse(init?.body || '{}')
+    const tokens = provider === 'groq'
+      ? estimateInputTokens(...payload.messages.map(m => m.content)) + payload.max_tokens
+      : estimateInputTokens('', init?.body || '') + (payload.generationConfig?.maxOutputTokens || 0)
+    const day = reservations[provider].filter(e => now - e.ts < 86_400_000)
+    const minute = day.filter(e => now - e.ts < 60_000)
+    const sums = rows => rows.reduce((n, e) => n + e.tokens, 0)
+    const usage = { RPM: minute.length + 1, TPM: sums(minute) + tokens, RPD: day.length + 1, TPD: sums(day) + tokens }
+    for (const [unit, projected] of Object.entries(usage)) {
+      const configured = env?.[`SAGA_${provider.toUpperCase()}_${unit}`]
+      const limit = configured == null || configured === ''
+        ? (unit === 'RPM' ? 60_000 / PROVIDER_PACING_MS[provider] : Infinity)
+        : Number(configured)
+      if (!(limit > 0 && projected <= limit)) {
+        throw Object.assign(new Error(`${provider} shared ${unit} budget exhausted`), { kind: 'budget_exhausted', isBudget: true })
+      }
+    }
+    const entry = { ts: now, tokens }
+    // No await between checking and reserving, even for nested adapter retries.
+    if (provider === 'groq') {
+      if (pruneGroqLedger(model, now) + tokens > GROQ_SAFE_TPM_LIMIT) {
+        throw Object.assign(new Error('Groq shared model TPM exhausted'), { kind: 'rate_limit', status: 429 })
+      }
+      recordGroqUsage(model, entry)
+    }
+    attempt.last = entry
+    day.push(entry)
+    reservations[provider] = day
     http.total++
     http.byProvider[provider]++
     http.byRole[role] = (http.byRole[role] || 0) + 1
@@ -608,7 +640,7 @@ export function createLLMRouter({
   const providerCircuitOpens = new Map() // provider -> open count
   const trippedProviders = new Set() // provider dropped for run
   const jsonObjectPreferredModels = new Set() // `${provider}:${model}`
-  const groqTokenLedger = new Map() // `${keyLabel}::${model}` -> Array<{ ts, tokens }>
+  const groqTokenLedger = new Map() // organization/model -> reservations
   const keyCursorByProvider = { groq: 0, gemini: 0 }
   let providerCursor = 0
 
@@ -663,21 +695,18 @@ export function createLLMRouter({
   const routeId = (p, m, k) => `${p}::${m}::${k}`
   const keyId = (p, k) => `${p}::${k}`
   const modelId = (p, m) => `${p}::${m}`
-  const groqBucketId = (k, m) => `${k}::${m}`
 
-  function pruneGroqLedger(keyLabel, model, nowMs) {
-    const bucket = groqBucketId(keyLabel, model)
-    const entries = (groqTokenLedger.get(bucket) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
-    if (entries.length) groqTokenLedger.set(bucket, entries)
-    else groqTokenLedger.delete(bucket)
+  function pruneGroqLedger(model, nowMs) {
+    const entries = (groqTokenLedger.get(model) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
+    if (entries.length) groqTokenLedger.set(model, entries)
+    else groqTokenLedger.delete(model)
     return entries.reduce((sum, e) => sum + e.tokens, 0)
   }
 
-  function recordGroqUsage(keyLabel, model, tokens, nowMs) {
-    const bucket = groqBucketId(keyLabel, model)
-    const entries = (groqTokenLedger.get(bucket) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
-    entries.push({ ts: nowMs, tokens: Math.max(0, Math.round(Number(tokens) || 0)) })
-    groqTokenLedger.set(bucket, entries)
+  function recordGroqUsage(model, entry) {
+    const entries = groqTokenLedger.get(model) || []
+    entries.push(entry)
+    groqTokenLedger.set(model, entries)
   }
 
   function getKeyWaitMs(provider, keyLabel, nowMs) {
@@ -693,7 +722,7 @@ export function createLLMRouter({
     const nowMs = nowFn()
     // The Groq routes have a deliberately small output cap and text-only transport;
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
-    const geminiOnly = ['single_pass', 'multi_level_patch'].includes(role)
+    const geminiOnly = ['single_pass', 'multi_level_patch', 'final_review'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
@@ -738,7 +767,7 @@ export function createLLMRouter({
         for (const kObj of rotatedKeys) {
           if (permanentlyDeadKeys.has(keyId(provider, kObj.label))) continue
           if (provider === 'groq' && estInputTokens > 0) {
-            const used60s = pruneGroqLedger(kObj.label, model, nowMs)
+            const used60s = pruneGroqLedger(model, nowMs)
             if (used60s + estInputTokens > GROQ_SAFE_TPM_LIMIT) continue
           }
           const rId = routeId(provider, model, kObj.label)
@@ -778,9 +807,9 @@ export function createLLMRouter({
             minWait = Math.min(minWait, cdUntil - nowMs)
           }
           if (provider === 'groq' && estInputTokens > 0) {
-            const used60s = pruneGroqLedger(kObj.label, model, nowMs)
+            const used60s = pruneGroqLedger(model, nowMs)
             if (used60s + estInputTokens > GROQ_SAFE_TPM_LIMIT) {
-              const entries = groqTokenLedger.get(groqBucketId(kObj.label, model)) || []
+              const entries = groqTokenLedger.get(model) || []
               if (entries.length) {
                 const oldestReset = Math.max(1, (entries[0].ts + GROQ_TPM_WINDOW_MS) - nowMs)
                 minWait = Math.min(minWait, oldestReset)
@@ -793,7 +822,7 @@ export function createLLMRouter({
     return minWait
   }
 
-  async function invokeSingleRoute(route, prompt, { role, schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
+  async function invokeSingleRoute(route, prompt, { attempt, role, schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
     const { provider, model, keyObj } = route
     keyLastUsedAt.set(keyId(provider, keyObj.label), nowFn())
     const keyIdx = keysByProvider[provider].findIndex(k => k.label === keyObj.label)
@@ -808,7 +837,7 @@ export function createLLMRouter({
       const res = await callGeminiImpl(prompt, {
         apiKey: keyObj.key,
         model,
-        fetchImpl: countedFetch('gemini', role),
+        fetchImpl: countedFetch('gemini', role, model, attempt),
         timeoutMs,
         schema,
         maxOutputTokens,
@@ -839,7 +868,7 @@ export function createLLMRouter({
       isLengthRetry,
       omitResponseFormat,
       timeoutMs,
-      fetchImpl: countedFetch('groq', role),
+      fetchImpl: countedFetch('groq', role, model, attempt),
       jsonObjectPreferredModels,
     })
   }
@@ -918,7 +947,9 @@ export function createLLMRouter({
         while (true) {
           try {
             ensureRoleStat(role).calls++
+            const attempt = {}
             const out = await invokeSingleRoute(route, prompt, {
+              attempt,
               role,
               schema,
               schemaName,
@@ -934,6 +965,7 @@ export function createLLMRouter({
             rStat.success++
             const estOut = Math.ceil(String(out?.rawText || '').length / 3.5)
             const { inTok, outTok, totTok, isMeasured } = extractTokenUsage(out?.usage, estInputTokens, estOut)
+            if (attempt.last && isMeasured && totTok > 0) attempt.last.tokens = totTok
             stats[route.provider].inputTokens += inTok
             stats[route.provider].outputTokens += outTok
             stats[route.provider].totalTokens += totTok
@@ -952,10 +984,6 @@ export function createLLMRouter({
             model503Streaks.delete(modelId(route.provider, route.model))
             model503Attempts.delete(modelId(route.provider, route.model))
             route5xxStreaks.delete(routeId(route.provider, route.model, route.keyObj.label))
-            if (route.provider === 'groq') {
-              const usedTokens = totTok || estTotalForGroq
-              recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
-            }
             return out
           } catch (rawErr) {
             if (rawErr?.isBudget) throw rawErr
@@ -1007,7 +1035,7 @@ export function createLLMRouter({
               )
               routeCooldownUntil.set(rId, nowFn() + cd)
               if (route.provider === 'groq') {
-                groqTokenLedger.set(groqBucketId(route.keyObj.label, route.model), [{ ts: nowFn() - GROQ_TPM_WINDOW_MS + cd, tokens: GROQ_SAFE_TPM_LIMIT }])
+                recordGroqUsage(route.model, { tokens: GROQ_SAFE_TPM_LIMIT, ts: nowFn() - GROQ_TPM_WINDOW_MS + cd })
               }
               if (route.provider !== 'groq') {
                 tempCooldownKeysInCall.add(keyId(route.provider, route.keyObj.label))
@@ -1208,6 +1236,7 @@ export function createLLMRouter({
 
   return {
     invoke,
+    directGeminiFetch: role => countedFetch('gemini', role, null, {}),
     hasUsableRoute,
     hasHighOutputRoute,
     getProviderSummary,

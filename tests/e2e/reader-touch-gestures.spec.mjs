@@ -15,9 +15,9 @@ async function waitForReady(page) {
   await page.waitForTimeout(150)
 }
 
-async function dispatchTouchSwipe(page, selector, startX, startY, endX, endY, { steps = 6, stepDelayMs = 18 } = {}) {
-  await page.evaluate(
-    async ({ sel, sx, sy, ex, ey, nSteps, delay }) => {
+async function dispatchTouchSwipe(page, selector, startX, startY, endX, endY, { steps = 6, stepDelayMs = 18, track = false } = {}) {
+  return page.evaluate(
+    async ({ sel, sx, sy, ex, ey, nSteps, delay, track }) => {
       const target = document.querySelector(sel)
       if (!target) throw new Error(`Missing touch target: ${sel}`)
 
@@ -68,9 +68,19 @@ async function dispatchTouchSwipe(page, selector, startX, startY, endX, endY, { 
         fire('touchmove', x, y, false)
       }
       await new Promise((r) => setTimeout(r, delay))
+      const surface = target.closest('.page-surface')
+      const left = () => surface.getBoundingClientRect().left
+      const positions = track ? [left()] : []
       fire('touchend', ex, ey, true)
+      if (!track) return
+      // Sample only the outgoing page; the incoming page legitimately starts on the right.
+      while (surface.isConnected && surface.style.opacity === '0' && positions.length < 60) {
+        positions.push(left())
+        await new Promise(requestAnimationFrame)
+      }
+      return positions
     },
-    { sel: selector, sx: startX, sy: startY, ex: endX, ey: endY, nSteps: steps, delay: stepDelayMs }
+    { sel: selector, sx: startX, sy: startY, ex: endX, ey: endY, nSteps: steps, delay: stepDelayMs, track }
   )
 }
 
@@ -197,3 +207,39 @@ test.describe('Reader Touch Gestures (Chromium & WebKit, hasTouch: true)', () =>
     await ctx.close()
   })
 })
+
+for (const target of ['img.hero-photo', '.word-token']) {
+  test(`Swiping left from ${target} never springs back before the page changes`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
+    try {
+      await blockAuthRequests(ctx)
+      const page = await ctx.newPage()
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await waitForReady(page)
+      const selector = '[data-story-slot="0"] ' + target
+      const start = page.locator(selector).first()
+      await expect(start).toBeVisible()
+      await page.locator('[data-story-slot="0"] img.hero-photo').evaluate(async img => {
+        await document.fonts.ready
+        await img.decode()
+        await Promise.all(document.querySelector('[data-story-slot="0"]').getAnimations({ subtree: true })
+          .filter(anim => Number.isFinite(anim.effect.getComputedTiming().endTime)).map(anim => anim.finished))
+      })
+      const box = await page.locator(selector).evaluateAll(nodes => {
+        const chosen = nodes.find(node => node.getBoundingClientRect().right > 245) || nodes[0]
+        chosen.setAttribute('data-swipe-origin', '')
+        return chosen.getBoundingClientRect().toJSON()
+      })
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      const initial = await page.locator('[data-story-slot="0"] .page-surface').boundingBox()
+      const positions = await dispatchTouchSwipe(page, '[data-swipe-origin]', x, y, Math.max(2, x - 160), y, { steps: 10, track: true })
+      expect(positions[0]).toBeLessThan(initial.x - 60)
+      expect(positions.length).toBeGreaterThan(2)
+      expect(Math.max(...positions)).toBeLessThanOrEqual(positions[0] + 1)
+      await expect(page.locator('[data-story-slot="0"] .page-control')).toHaveAttribute('data-page-num', '2')
+    } finally {
+      await ctx.close()
+    }
+  })
+}
