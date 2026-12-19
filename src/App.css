@@ -2258,7 +2258,7 @@
 
 .dictionary-sheet .dict-ipa {
   font-family: var(--font-ui);
-  color: #595751;
+  color: var(--ink-secondary);
 }
 
 .dictionary-sheet .dict-cefr-badge {

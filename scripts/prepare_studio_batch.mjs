@@ -21,7 +21,7 @@ import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import { readWikiCatalog } from './wiki/catalog.mjs'
 import { CEFR_ABSOLUTE_THRESHOLDS } from './wiki/cefrProfiler.mjs'
-import { CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
+import { CONTRACT_PAGE_CHAR_BOUNDS as bounds, CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
 import { createBrowserPixelDecoder, inspectImageUrlPixels } from './lib/pixelDiagramDetector.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -187,7 +187,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Headlines: Craft 3 distinct editorial headlines (5-10 words, <= 44 chars). A1-A2 H1 must have ZERO non-topic C1+ or academic jargon (never "Pathogenesis", "Eradication", etc.).
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
-   - EVERY SINGLE PAGE (including the last page) in A1-A2, B1-B2, and C1-C2 MUST target **205–235 visible characters** (hard CI gate: **205–245 characters** on every page, and max **20 characters** difference between the longest and shortest level on the same page; companion CEFR word bounds: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page). Distinguish CEFR by vocabulary, grammar, and natural phrasing — NOT by making A1-A2 shorter.
+   - EVERY SINGLE PAGE (including the last page) in A1-A2, B1-B2, and C1-C2 MUST target **${bounds.targetMin}–${bounds.targetMax} visible characters** (hard CI gate: **${bounds.min}–${bounds.max} characters** on every page, and max **${bounds.maxLevelDiff} characters** difference between the longest and shortest level on the same page; companion CEFR word bounds: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page). Distinguish CEFR by vocabulary, grammar, and natural phrasing — NOT by making A1-A2 shorter.
    - Write 2 to 4 complete sentences per page ending cleanly with ".", "!", or "?". No bullet points, no headings inside page text, no ellipses cutoffs.
    - Include 4 to 6 high-value contextual "glossary" entries per level (exact substrings appearing in that level's pages, using the schema {"surface","lemma","pos","en_def","cefr"} so SAGA's 0ms instant tap-dictionary works immediately).
 
@@ -195,7 +195,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Before printing the JSON, verify for EVERY article:
      [x] Exact wikipediaTitle & topic copied verbatim.
      [x] Exact pageCount matched across A1-A2, B1-B2, and C1-C2.
-     [x] Every single page (including the last page) is 205-245 visible characters (target 205-235) and A/B/C differ by <= 20 characters on every page.
+     [x] Every single page (including the last page) is ${bounds.min}-${bounds.max} visible characters (target ${bounds.targetMin}-${bounds.targetMax}) and A/B/C differ by <= ${bounds.maxLevelDiff} characters on every page.
      [x] Page P directly matches IMG_{P-1} AND [PAGE P SOURCE FACTS] with zero invented numbers/facts.
      [x] Clear CEFR separation across A1-A2 (8-12w/sent), B1-B2 (13-17w/sent), C1-C2 (18-24w/sent).
      [x] Valid, unescaped, parseable JSON array only.

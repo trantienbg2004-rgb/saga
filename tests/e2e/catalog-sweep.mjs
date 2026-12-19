@@ -23,5 +23,11 @@ export async function advanceStory(page, id) {
   await page.waitForFunction(prev => {
     const active = document.querySelector('[data-story-slot="0"]')
     return active?.dataset.storyId && active.dataset.storyId !== prev && active.querySelector('.word-token') !== null
-  }, id, { timeout: 5000 })
+  }, id, { timeout: 5000 }).catch(async error => {
+    const current = await page.locator('[data-story-slot="0"]').evaluate(el => ({
+      id: el.dataset.storyId, index: el.dataset.storyIndex, next: !!document.querySelector('[data-story-slot="+1"]'),
+      dialog: !!document.querySelector('[role="dialog"]'),
+    }))
+    throw new Error(`Reader failed to advance from ${id}: ${JSON.stringify(current)}`, { cause: error })
+  })
 }

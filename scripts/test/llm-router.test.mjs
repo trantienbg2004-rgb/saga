@@ -244,11 +244,11 @@ test('router redacts real API key strings from error messages and Route failed l
   assert.equal(warnings.some(w => w.includes('[llmRouter] Route failed:') && w.includes('[REDACTED]') && !w.includes(secret)), true)
 })
 
-test('Groq 6000 TPM ledger tracks (key, model) independently so another Groq model on the same key can run', async () => {
+test('Groq TPM is shared by keys in the same model bucket but not across models', async () => {
   const seenModels = []
   const now = 9_000_000
   const router = createLLMRouter({
-    env: { GROQ_API_KEY: 'gsk-key-1' },
+    env: { GROQ_API_KEYS: 'gsk-key-1,gsk-key-2' },
     groqModels: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'],
     waitImpl: async () => {},
     nowFn: () => now,

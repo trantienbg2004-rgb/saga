@@ -100,6 +100,7 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8,
       }
       const entry = {
         id: art.id,
+        readerId: art.sourceUrl || art.sourceTitle,
         title: art.title,
         sourceTitle: art.sourceTitle,
         shard: f,
@@ -314,6 +315,7 @@ async function measureCurrentPage(page) {
 }
 
 export async function runLayoutGate({
+  sharedBrowser = null,
   root = ROOT,
   distDir = null,
   wikiDir = null,
@@ -335,23 +337,10 @@ export async function runLayoutGate({
     throw new Error(`Staged layout gate missing target story IDs in catalog: ${missing.join(', ')}`)
   }
 
-  const allTargetHeadlines = new Map()
-  for (const group of [v3Stories, includeV2Sample ? v2HighRiskSample : []]) {
-    for (const s of group) {
-      const parsed = JSON.parse(fs.readFileSync(path.join(resolvedWikiDir, s.shard), 'utf8'))
-      const arts = Array.isArray(parsed) ? parsed : [parsed]
-      const art = arts.find(a => a.id === s.id)
-      if (!art) continue
-      const lv = art.levelVariants || {}
-      for (const obj of [lv.A, lv.B, lv.C, lv['A1-A2'], lv['B1-B2'], lv['C1-C2'], art]) {
-        if (obj?.headline) allTargetHeadlines.set(obj.headline.replace(/\s+/g, ' ').trim().toLowerCase(), s)
-        if (obj?.title) allTargetHeadlines.set(obj.title.replace(/\s+/g, ' ').trim().toLowerCase(), s)
-      }
-    }
-  }
+  const byReaderId = new Map([...v3Stories, ...(includeV2Sample ? v2HighRiskSample : [])].map(s => [s.readerId, s]))
 
   const srv = await startStaticDistServer(resolvedDistDir)
-  const browser = await chromium.launch({ headless: true })
+  const browser = sharedBrowser || await chromium.launch({ headless: true })
   const results = []
   const boundaryResults = []
   const missingCoverage = []
@@ -380,20 +369,17 @@ export async function runLayoutGate({
       const auditedIds = new Set()
       const maxSteps = Math.max(70, wantedIds.size * 3)
       for (let step = 0; step < maxSteps && auditedIds.size < wantedIds.size; step++) {
-        const hText = (await page.locator('.story-layer:not(.outgoing) .post-head h1').innerText()).replace(/\s+/g, ' ').trim().toLowerCase()
-        const target = allTargetHeadlines.get(hText)
-        if (target && !auditedIds.has(target.id)) {
+        const readerId = await page.locator('[data-story-slot="0"]').getAttribute('data-story-id')
+        const target = byReaderId.get(readerId)
+        if (target && wantedIds.has(target.id) && !auditedIds.has(target.id)) {
           auditedIds.add(target.id)
           for (const lv of LAYOUT_GATE_LEVELS) {
             await page.getByRole('radio', { name: lv.ariaLabel }).click()
-            await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs }).catch(async () => {
-              // If story wasn't on page 1, navigate back to page 1 then settle
-              while (Number((await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num')) || 1) > 1) {
-                await page.locator('.story-layer:not(.outgoing) .page-control button').first().click()
-                await page.waitForTimeout(80)
-              }
-              await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs })
-            })
+            const pager = page.locator('[data-story-slot="0"] .page-control')
+            for (let back = 0; back < 8 && Number(await pager.getAttribute('data-page-num')) > 1; back++) {
+              await pager.locator('.page-arrow-prev').click()
+            }
+            await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs })
             let cur = await measureCurrentPage(page)
             const expectedPages = target.expectedPagesByLevel[lv.key] || cur.pageTotal
             if (cur.pageTotal !== expectedPages) {
@@ -419,6 +405,7 @@ export async function runLayoutGate({
               if (overflowPx > 2) issues.push(`unreachableTextBelowPager=+${overflowPx}px`)
               if (m.lastWordTapBlocked) issues.push('lastWordTapBlocked')
               if (!m.navIsSideRail && m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
+              if (target.isV3 && !m.hasImage) issues.push('missingImage')
               if (m.hasImage && !m.imgLoaded) issues.push('imgNotLoaded')
               if (m.hasImage && m.aspectDelta > 0.08) issues.push(`aspectDelta=${m.aspectDelta.toFixed(3)}`)
               if (m.hasImage && m.capTop > 0 && m.imgBottom > m.capTop + 2) issues.push('imgOverlapCaption')
@@ -445,8 +432,12 @@ export async function runLayoutGate({
           }
         }
         if (auditedIds.size < wantedIds.size) {
+          await page.evaluate(() => document.activeElement?.blur())
           await page.keyboard.press('ArrowDown')
-          await page.waitForTimeout(350)
+          await page.waitForFunction(prev => {
+            const id = document.querySelector('[data-story-slot="0"]')?.dataset.storyId
+            return id && id !== prev
+          }, readerId, { timeout: timeoutMs })
           await page.locator('.story-layer:not(.outgoing) .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
         }
       }
@@ -513,7 +504,7 @@ export async function runLayoutGate({
       durationMs: Date.now() - startedAt,
     }
   } finally {
-    await browser.close()
+    if (!sharedBrowser) await browser.close()
     await srv.close()
   }
 }

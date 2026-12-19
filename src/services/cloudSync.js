@@ -316,10 +316,11 @@ async function fetchUserCloudSnapshot(db, uid) {
   }
 }
 
-async function writeBatchedSenses(db, uid, senses) {
+async function writeBatchedSenses(db, uid, senses, isCurrent) {
   const valid = senses.map(serializeSenseForFirestore).filter(Boolean)
   const chunkSize = 400
   for (let i = 0; i < valid.length; i += chunkSize) {
+    if (isCurrent && !isCurrent()) return
     const batch = writeBatch(db)
     for (const item of valid.slice(i, i + chunkSize)) {
       const ref = doc(db, 'users', uid, 'senses', sanitizeSenseDocId(item.id))
@@ -374,11 +375,13 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
       { merge: true },
     )
     if (toUpsert.length > 0) {
-      await writeBatchedSenses(db, uid, toUpsert)
+      await writeBatchedSenses(db, uid, toUpsert, isCurrent)
     }
     for (const delId of toDelete) {
-      await deleteDoc(doc(db, 'users', uid, 'senses', sanitizeSenseDocId(delId))).catch(() => {})
+      if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
+      await deleteDoc(doc(db, 'users', uid, 'senses', sanitizeSenseDocId(delId)))
     }
+    if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
     const metaWrites = []
     if (prefsChanged) metaWrites.push(setDoc(doc(db, 'users', uid, 'meta', 'preferences'), { ...mergedPrefs, updatedAt: Date.now() }, { merge: true }))
     if (progressChanged) metaWrites.push(setDoc(doc(db, 'users', uid, 'meta', 'readingProgress'), { ...mergedProgress, updatedAt: Date.now() }, { merge: true }))
@@ -438,33 +441,36 @@ export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent
   if (upsertSenses.length > 0) {
     const chunkSize = 400
     for (let i = 0; i < upsertSenses.length; i += chunkSize) {
+      if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session', writes, deletes }
       const chunk = upsertSenses.slice(i, i + chunkSize)
       const batch = writeBatch(client.db)
-      let batchCount = 0
+      const sent = []
       for (const entry of chunk) {
         const ser = serializeSenseForFirestore(entry.op.payload)
         if (!ser) {
-          acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+          lastErr = 'invalid-sense'
+          failed.push({ key: entry.key, sentOpId: entry.sentOpId })
           continue
         }
         const ref = doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(ser.id))
         batch.set(ref, ser, { merge: true })
-        batchCount += 1
+        sent.push({ key: entry.key, sentOpId: entry.sentOpId })
       }
-      if (batchCount > 0) {
+      if (sent.length) {
         try {
           await batch.commit()
-          writes += batchCount
-          for (const entry of chunk) acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+          writes += sent.length
+          acked.push(...sent)
         } catch (err) {
           lastErr = err?.code || err?.message || 'batch-commit-failed'
-          for (const entry of chunk) failed.push({ key: entry.key, sentOpId: entry.sentOpId })
+          failed.push(...sent)
         }
       }
     }
   }
 
   for (const entry of deleteSenses) {
+    if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session', writes, deletes }
     try {
       await deleteDoc(doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(entry.op.targetId)))
       deletes += 1
@@ -476,6 +482,7 @@ export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent
   }
 
   for (const entry of upsertMeta) {
+    if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session', writes, deletes }
     try {
       await setDoc(
         doc(client.db, 'users', uid, 'meta', entry.op.targetId),
@@ -495,6 +502,7 @@ export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent
   }
 
   let latest = typeof getOutbox === 'function' ? await getOutbox() : outbox
+  if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session', writes, deletes }
   if (acked.length > 0) {
     latest = acknowledgeSentOps(latest, acked)
   }

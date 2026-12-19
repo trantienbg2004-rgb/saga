@@ -3,6 +3,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { WIKI_DIR, loadActiveCatalogManifest, advanceStory } from './catalog-sweep.mjs'
 
+// Thousands of click snapshots can exceed 2 GB per sweep. Keep failure screenshots
+// and collect the detailed trace on the CI retry rather than on every successful run.
+test.use({ trace: 'on-first-retry' })
+
 const MANDATORY_VIEWPORTS = [
   { name: '320x568', width: 320, height: 568 },
   { name: '360x800', width: 360, height: 800 },

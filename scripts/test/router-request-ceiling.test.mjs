@@ -56,3 +56,34 @@ test('the run ceiling stops before dispatch and is not retried on other keys', a
   await assert.rejects(() => router.invoke('three', { role: 'single_pass' }), e => e.kind === 'budget_exhausted' && e.isBudget === true)
   assert.equal(sent, 2)
 })
+
+for (const unit of ['RPM', 'RPD', 'TPM', 'TPD']) {
+  test(`concurrent Gemini keys share a single ${unit} reservation before HTTP`, async () => {
+    let requests = 0
+    const router = createLLMRouter({
+      env: { ...SIX_KEYS, ['SAGA_GEMINI_' + unit]: unit.startsWith('T') ? '100' : '1' },
+      geminiModels: ['gemini-3.5-flash-lite'],
+      waitImpl: async () => {},
+      fetchImpl: async () => { requests++; return new Response('{}') },
+      callGeminiImpl: async (_, { fetchImpl }) => {
+        await fetchImpl('https://example.invalid/', { body: JSON.stringify({ generationConfig: { maxOutputTokens: 75 } }) })
+        return { draft: { ok: true } }
+      },
+    })
+    const results = await Promise.allSettled([router.invoke('first'), router.invoke('second')])
+    assert.equal(requests, 1)
+    assert.equal(results.filter(r => r.reason?.isBudget).length, 1)
+  })
+}
+
+test('direct vision requests and routed generation share the same HTTP ceiling', async () => {
+  let sent = 0
+  const router = createLLMRouter({
+    env: SIX_KEYS, maxHttpRequests: 1, geminiModels: ['gemini-3.5-flash-lite'],
+    callGeminiImpl: viaFetch, fetchImpl: async () => { sent++; return new Response('{}') },
+  })
+  await router.directGeminiFetch('vision')('https://example.invalid/')
+  await assert.rejects(router.invoke('generate'), err => err.isBudget)
+  assert.equal(sent, 1)
+  assert.equal(router.getStats().http.byRole.vision, 1)
+})

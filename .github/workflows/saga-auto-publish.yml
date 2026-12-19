@@ -120,6 +120,14 @@ jobs:
           SAGA_STRICT_FILL: '0'
           SAGA_PUBLISH_CONCURRENCY: 'auto'
           # Hard ceiling on AI HTTP requests per run, retries included. Runs of 2026-12-18 sent 33 to 517.
+          SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
+          SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
+          SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
+          SAGA_GEMINI_TPD: ${{ vars.SAGA_GEMINI_TPD }}
+          SAGA_GROQ_RPM: ${{ vars.SAGA_GROQ_RPM }}
+          SAGA_GROQ_TPM: ${{ vars.SAGA_GROQ_TPM }}
+          SAGA_GROQ_RPD: ${{ vars.SAGA_GROQ_RPD }}
+          SAGA_GROQ_TPD: ${{ vars.SAGA_GROQ_TPD }}
           SAGA_MAX_HTTP_AI_REQUESTS: ${{ vars.SAGA_MAX_HTTP_AI_REQUESTS || '300' }}
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
