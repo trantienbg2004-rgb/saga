@@ -2271,17 +2271,11 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.2;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--border-hairline, rgba(44, 42, 38, 0.16));
+  /* Plain text, matching the CEFR label in Saved Words. */
+  padding: 0;
+  border: 0;
   color: var(--ink-secondary, #595751);
-  background: var(--surface-subtle, rgba(44, 42, 38, 0.05));
-}
-
-html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
-  border-color: rgba(232, 224, 210, 0.22);
-  color: rgba(232, 224, 210, 0.85);
-  background: rgba(232, 224, 210, 0.08);
+  background: transparent;
 }
 
 .dictionary-sheet .dict-surface-note {
@@ -4709,9 +4703,8 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
 .dict-sense-cefr {
   display: inline-block;
   margin-right: 7px;
-  padding: 0 5px;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface-strong);
+  padding: 0;
+  background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-ui);
   font-size: 10.5px;

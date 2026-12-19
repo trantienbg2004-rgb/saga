@@ -526,18 +526,13 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   font-size: var(--soft-meta-size);
 }
 
+/* Same plain-text CEFR label as Saved Words and the dictionary sheet. */
 .app-shell .saga-tab-panel--review .cloze-cefr-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
   letter-spacing: 0.04em;
-  line-height: 1.35;
-  background: var(--accent-soft);
-  color: var(--accent-brand);
-  border: 1px solid var(--border-hairline);
 }
 
 .app-shell .saga-tab-panel--review .cloze-completed-sentence {

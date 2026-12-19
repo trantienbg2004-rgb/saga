@@ -19,7 +19,7 @@ import { evictPhoto, resolvePhoto, photoResult } from './lib/photoLoad.js'
 import { buildPreloadQueue, collectPreloadPlan, isDataSaverEnabled, startSequentialPreload } from './lib/imagePreload.js'
 import { createPaginationCache, makePaginationCacheKey } from './lib/paginationCache.js'
 import { prefetchFullArticle } from './services/fullArticleService.js'
-import { displayHeadline, preventHeadlineWidow, readerSection, shortCategoryLabel } from './lib/editorial.js'
+import { displayHeadline, readerSection, shortCategoryLabel } from './lib/editorial.js'
 import { computeAdaptiveReaderChrome, computeAdaptiveReaderLayout, computeSharedPagePhotoMaxH } from './lib/v3ContentUiContract.js'
 
 function getAppHeight() {
@@ -2651,6 +2651,9 @@ function App() {
     }
   }
   const getScrollableSurface = target => {
+    // Landscape and desktop scroll the text card itself, not the page surface.
+    const card = target?.closest?.('.reading-card')
+    if (card && card.scrollHeight > card.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(card).overflowY)) return card
     const surface = target?.closest?.('.page-surface')
     if (!surface || surface.scrollHeight <= surface.clientHeight + 2) return null
     return surface
@@ -3274,7 +3277,7 @@ function App() {
         </div><div className="story-end-next">Swipe up for the next story</div>
       </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
-        <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{preventHeadlineWidow(displayHeadline(item))}</h1>
+        <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{displayHeadline(item)}</h1>
         {pageNumber === 0 && editorialDeck(item) && <p className="deck lore-deck">{editorialDeck(item)}</p>}
       </div>
       <div className={"article-media " + (pagePhotoMissing ? "article-media-empty" : "")}>

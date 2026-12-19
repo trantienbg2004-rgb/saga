@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {planAnchoredWikiPages} from '../../src/lib/readerPagination.js'
 import {readableStory} from '../../src/lib/feedQueue.js'
 import {tokenizeWithGlossary} from '../../src/utils/dictionaryTokenizer.js'
-import {preventHeadlineWidow} from '../../src/lib/editorial.js'
+import {displayHeadline} from '../../src/lib/editorial.js'
 import {LORE_CARDS_MAX_ASPECT,LORE_CARDS_MIN_ASPECT,assignFixedCardPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,makeWikiStory,validateWikiStory} from '../wiki/catalog.mjs'
 import {LORE_CARDS_CHAR_BOUNDS,toEditorialTitleCase,validateArticleQuality} from '../publish_wiki_batch.mjs'
@@ -115,12 +115,13 @@ test('dictionaryTokenizer preserves intact alphanumeric tokens like 1300s, 1970s
  assert.ok(plain.includes('1300s')&&plain.includes('1970s')&&plain.includes('20th'))
 })
 
-test('preventHeadlineWidow joins final two short words with NBSP without altering short or long-tail titles',()=>{
- assert.equal(preventHeadlineWidow('Exploring Darmstadt and its rich history'),'Exploring Darmstadt and its rich\u00A0history')
- assert.equal(preventHeadlineWidow('Analyzing the Dynamics of Cultural Legacy'),'Analyzing the Dynamics of Cultural\u00A0Legacy')
- assert.equal(preventHeadlineWidow('Humanitarian Law and Modern Security'),'Humanitarian Law and Modern\u00A0Security')
- assert.equal(preventHeadlineWidow('Short Title Only'),'Short Title Only')
- assert.equal(preventHeadlineWidow('Advanced Methods for Susceptibility Testing'),'Advanced Methods for Susceptibility Testing')
+test('headlines keep ordinary spaces so lines break naturally',()=>{
+ // The old NBSP between the last two words forced early breaks on most real titles.
+ for(const headline of ['Exploring Darmstadt and its rich history','How Early Weapons Became Modern Missiles']){
+  const shown=displayHeadline({contentType:'wiki',readingLevel:'B1-B2',levelVariants:{'B1-B2':{headline}}})
+  assert.equal(shown,headline)
+  assert.ok(!shown.includes('\u00A0'))
+ }
 })
 
 test('toEditorialTitleCase normalizes minor words while preserving acronyms and hyphens',()=>{
