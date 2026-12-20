@@ -148,3 +148,9 @@ test('staging rejects empty and incomplete coverage even if renderer claims succ
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('legacy fresh-catalog CLI refuses direct replacement before reading drafts', () => {
+  assert.throws(() => execSync('node scripts/wiki/build-fresh-catalog.mjs --publish', {
+    cwd: ROOT, stdio: 'pipe',
+  }), /Direct replacement disabled/)
+})

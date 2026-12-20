@@ -5,7 +5,7 @@
 ## An toàn Git và phát hành
 
 - Trước mỗi giai đoạn, kiểm tra remote, nhánh, `git status`, phần diff chưa commit và `origin/main` mới nhất. Giữ nguyên thay đổi của người dùng và của phiên trước; không reset, ghi đè hoặc xóa dữ liệu để giải quyết xung đột. Báo người dùng khi gặp xung đột chưa rõ cách xử lý.
-- Làm việc trên nhánh riêng. Không push trực tiếp lên `main`, merge, chạy workflow xuất bản trên production hoặc triển khai Cloudflare nếu người dùng chưa phê duyệt. Chỉ workflow xuất bản tự động (`.github/workflows/auto-wiki-publish.yml`) hoặc người dùng phê duyệt mới được phép push commit catalog lên `main`.
+- Làm việc trên nhánh riêng. Không push trực tiếp lên `main`, merge, chạy workflow xuất bản trên production hoặc triển khai Cloudflare nếu người dùng chưa phê duyệt. Chỉ workflow xuất bản tự động (`.github/workflows/saga-auto-publish.yml`) hoặc người dùng phê duyệt mới được phép push commit catalog lên `main`.
 - Không đưa tài liệu ngữ cảnh (`AGENTS.md`, `docs/SAGA_CONTEXT.md`, `README.md`) vào commit khi chưa được người dùng đồng ý. Không đưa staging report, khóa API hay nội dung báo gốc đã scrape vào Git.
 - Sau một giai đoạn quan trọng, cập nhật `docs/SAGA_CONTEXT.md` bằng kết quả đã kiểm chứng, giới hạn và việc tiếp theo; phân biệt mã đang sửa cục bộ với mã đã có trên `main` và website.
 
@@ -18,18 +18,20 @@
 
 ## Hợp đồng sản phẩm
 
-- Reader hiện tải kho `public/wiki-reader/` (`contentType: "wiki"`). Giữ ba Level A1–A2, B1–B2, C1–C2 độc lập, kiểm soát bởi cổng CEFR (`evaluateArticleCEFR` và `evaluateAbsoluteCEFRGate` trong `scripts/wiki/cefrProfiler.mjs`). Bản đọc ngắn mục tiêu 5–6 trang trên khung điện thoại thông dụng, không cuộn dọc trong trang; điều chỉnh theo kích thước màn hình để không che chữ, không có trang một từ hoặc hàng trăm trang.
-- Giữ nền giấy kem; vuốt ngang chuyển trang, vuốt dọc chuyển bài, đọc lại bài đã xuất bản khi hết bài mới. Bảo toàn Read, Words, Review, tra và lưu từ.
-- **Khóa cứng giao diện Read hiện tại** (mốc chuẩn commit `ec3fde94` trên `main`): giữ nguyên bố cục ảnh nằm riêng phía trên chữ, căn giữa cả ảnh và chú thích (`caption`), giữ cỡ chữ và `line-height` đồng đều 100% giữa mọi trang và mọi Level, không cắt chuyển chữ giữa các trang làm lệch nội dung, và giữ khoảng trống an toàn phía trên thanh chuyển trang. Tuyệt đối **không tự ý thay đổi** giao diện, kích thước chữ, căn lề/kích thước ảnh hoặc khoảng cách trang của Read (`src/App.css`, `src/App.jsx`, `src/styles/page-frame.css`); nếu có đề xuất thay đổi, phải hỏi và được người dùng đồng ý trước khi sửa.
-- Ảnh chỉ dùng khi có chứng cứ quyền sử dụng của **từng ảnh** (Wikimedia Commons `CC BY`, `CC BY-SA`, `CC0`, `Public Domain`), ghi tác giả, giấy phép và liên kết nguồn; loại bỏ ảnh y khoa đồ họa/ghê rợn.
-- Giữ cổng kiểm tra nguồn, bản quyền, độ trung thực, CEFR và cấu trúc trước xuất bản. Mục tiêu chi phí vận hành là 0 đồng; giới hạn số lần gọi Gemini, xoay vòng khóa miễn phí và dừng khi hết quota.
+- Reader dùng `public/wiki-reader/`, chỉ nhận kiến thức `contentType: "wiki"`. Không đưa lore/news cũ vào Reader. Bảo toàn tài khoản, Saved Words, ví dụ, lịch sử và SRS; không gán lại ID cho chủ đề khác.
+- Bài mới: ba level A1–A2, B1–B2, C1–C2 có cùng số trang, kiến thức, điều kiện và ảnh tại từng vị trí. Chọn số trang theo ý có chứng cứ và ảnh phù hợp trong [contract](docs/V3_CONTENT_UI_CONTRACT.md). Mỗi trang đóng góp ý mới và cùng dẫn ít nhất một đoạn nguồn hỗ trợ ý đó. Không chép ID để vượt kiểm tra.
+- Có thể cải tiến Read và các màn hình liên quan. Giữ nền giấy, tiêu đề căn trái tự nhiên, cỡ chữ thống nhất theo viewport, ảnh đúng tỷ lệ, chú thích và chữ truy cập được phía trên pager. Vuốt ngang chuyển trang, dọc chuyển bài sau khi xử lý cuộn, không chặn tra từ. Kiểm tra cả Night.
+- Mỗi trang cần ảnh thật khác nhau, có nguồn, tác giả, quyền tái sử dụng từng ảnh, liên kết giấy phép và chú thích đúng. Không nhận ảnh chưa giải mã, sơ đồ thay ảnh, ảnh ghê rợn hoặc chưa được kiểm chứng.
+- Giữ kiểm tra nguồn, quyền, CEFR, từ điển, layout thật và duyệt độc lập bản cuối. Không coi kiểm tra tự động là bằng chứng tuyệt đối. Không dùng ngoại lệ CEFR của kho cũ cho bài mới.
+- Chỉ dùng dịch vụ miễn phí đã xác nhận. Tính cả retry/vision; mặc định khóa cùng provider chia sẻ hạn mức. Tuân thủ Retry-After, dừng khi hết quota.
+- Thay kho: sao lưu và thử khôi phục catalog, queue, metadata và checkpoint; dựng staging riêng. Không chuyển kho, triển khai hoặc bật lịch khi staging trống, chưa có lượt thật đạt hoặc còn gate lỗi. Workflow thành công với 0 bài không chứng minh xuất bản thành công.
 
 ## Bản đồ mã và kiểm tra
 
 - Giao diện & từ điển: `src/App.jsx`, `src/App.css`, `src/lib/`, `src/services/dictionaryService.js`. Kho đang đọc: `public/wiki-reader/manifest.json`, các shard JSON và `catalog-index-*.json`. Từ điển tĩnh: `public/dict/`.
 - Ba pipeline nội dung:
-  1. **Wiki Auto-Publish (đang hoạt động):** `scripts/build_wiki_queue.mjs`, `scripts/publish_wiki_batch.mjs`, `scripts/wiki/`, `.github/workflows/auto-wiki-publish.yml`.
+  1. **Wiki Auto-Publish (kiểm tra trạng thái GitHub trước khi chạy):** `scripts/build_wiki_queue.mjs`, `scripts/publish_wiki_batch.mjs`, `scripts/wiki/`, `.github/workflows/saga-auto-publish.yml`.
   2. **Studio / External Import (thủ công):** `scripts/prepare_studio_batch.mjs`, `scripts/import_external_batch.mjs`.
   3. **News Discover (tạm ngưng / không có lịch chạy):** `scripts/discover-collect.mjs`, `scripts/discover-live-qa.mjs`, `scripts/discover-publish.mjs`, `scripts/discover/`.
 - QA & chỉ mục: `scripts/build-reader-index.mjs`, `scripts/lore-verify.mjs`.
-- Trước bàn giao chạy `npm test`, `node scripts/lore-verify.mjs`, `npm run lint`, `npm run build`, `git diff --check`; kiểm tra trình duyệt khi cần.
+- Trước bàn giao chạy `npm test`, `node scripts/lore-verify.mjs`, `npm run lint`, `npm run build`, `git diff --check`; chạy Playwright Chromium/WebKit và ma trận mọi trang × ba level khi sửa Reader.

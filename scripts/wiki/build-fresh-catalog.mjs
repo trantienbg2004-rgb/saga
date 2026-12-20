@@ -1,20 +1,18 @@
-/** Build and publish a completely fresh, verified >=200-story Wikipedia catalog from candidate & draft pools. */
+/** Audit legacy draft pools; never replace the live catalog from this path. */
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
+import os from 'node:os'
 import {validateWikiDraft} from './editor.mjs'
 import {assignWikipediaPhotos} from './media.mjs'
 import {makeWikiStory,appendWikiStories,WIKI_TARGET_STORIES,WIKI_TARGET_PER_TOPIC} from './catalog.mjs'
-import {WIKI_TOPICS} from './discovery.mjs'
 import {auditWikiCatalog} from './audit.mjs'
 import {verifyWikiRelease} from '../build-reader-index.mjs'
 
-const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
 const CANDIDATE_DIR=process.env.SAGA_CANDIDATES_DIR||'/tmp/wiki-candidates'
 const DRAFT_DIR=process.env.SAGA_DRAFTS_DIR||'/tmp/wiki-drafts'
 
 async function main(){
- const publish=process.argv.includes('--publish')
+ if(process.argv.includes('--publish'))throw Error('Direct replacement disabled: use --stage and the release gates')
  const files=(await fs.readdir(DRAFT_DIR)).filter(f=>f.endsWith('.json')).sort()
  const usedUrls=new Set()
  const stories=[]
@@ -57,12 +55,12 @@ async function main(){
  if(!audit.passed){
   throw Error(`Fresh catalog audit failed: total=${audit.total}, failed=${audit.failed}, targetMet=${audit.targetMet}`)
  }
- if(publish){
-  const pubDir=path.join(base,'public','wiki-reader')
-  await fs.rm(pubDir,{recursive:true,force:true})
-  const res=await appendWikiStories(base,stories)
-  const release=await verifyWikiRelease(base)
-  console.log('PUBLISHED FRESH CATALOG:',JSON.stringify({...res,release}))
+ if(process.argv.includes('--stage')){
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'saga-fresh-'))
+  const res=await appendWikiStories(root,stories)
+  const release=await verifyWikiRelease(root,{requirePhotoPerPage:true})
+  if(!release.ready||release.total!==stories.length)throw Error('Incomplete staged catalog')
+  console.log('STAGED ONLY:',JSON.stringify({root,...res,release}))
  }
 }
 
