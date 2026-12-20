@@ -1,3 +1,4 @@
+import { nounSenses } from './learnerSenses.js'
 /**
  * Standalone Multi-Tier $0-Runtime Dictionary Service.
  *
@@ -565,7 +566,16 @@ export function rerankSensesByContext(
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       (PLURAL_WITHOUT_S.has(prevWord) || (/[^su]s$/u.test(prevWord) && prevWord.length >= 4 && !/(?:ous|is)$/u.test(prevWord)))
 
-    if (
+    if (norm === 'long' && nextWord === 'ago' && availablePos.has('adv')) {
+      addBoost('adv', 100)
+      certainPos = 'adv'
+    } else if (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) &&
+      norm.endsWith('s') && norm !== lemma && availablePos.has('verb')) {
+      addBoost('verb', 90)
+    } else if (nextWordIsNoun && availablePos.has('adj') && norm === lemma && !isMidSentenceCap &&
+      (leadPos === 'intj' || /(?:able|ible|ous|ful|ive|ical)$/.test(norm))) {
+      addBoost('adj', 85)
+    } else if (
       COPULAS.has(prevWord) &&
       leadPos !== 'prep' &&
       !nextWordIsNoun &&
@@ -783,6 +793,7 @@ export function rerankSensesByContext(
   const sentWords = contentWordsOf(sentence, lemma)
   const sentStems = sentWords.map(w => (w.length >= 5 ? w.slice(0, 5) : w))
 
+  const context = new Set(String(sentence || '').toLowerCase().match(/[a-z]+/g))
   const scored = options.map((opt, idx) => {
     const posCat = normalizePosCategory(opt.partOfSpeech)
     const pBoost = posBoosts.get(posCat) || (noPosCue && posCat === primaryPos ? 15 : 0)
@@ -805,7 +816,12 @@ export function rerankSensesByContext(
 
     // Preserve build-time commonality order strictly inside the same POS boost bucket
     // except when lexical overlap clearly identifies a specific sense in the winning POS.
-    const total = pBoost + (pBoost > 0 || posBoosts.size === 0 ? lexBoost : 0)
+    const usageHits = opt.example ? contentWordsOf(opt.example, lemma).filter(w => context.has(w)).length : 0
+    if (opt.learnerRank != null && (norm === lemma || usageHits || !Object.hasOwn(IRREGULAR_LEMMAS,norm))) {
+      lexBoost += (opt.learnerRank === 0 ? 8 : 1) + Math.min(16, usageHits * 8)
+    }
+    const cueHits = opt.cues?.filter(w => context.has(w)).length || 0
+    const total = pBoost + (pBoost > 0 || posBoosts.size === 0 ? lexBoost + Math.min(40, cueHits * 20) : 0)
     return { opt, idx, total }
   })
 
@@ -967,11 +983,14 @@ function formatShardRecord(word, record, fromLemma = '') {
   const ipa = record?.ipa || ''
   const cefr = String(record?.c || '').trim().toUpperCase()
   const rawMeanings = Array.isArray(record?.m) ? record.m : []
-  return rawMeanings
-    .filter(item => item && item.d)
+  const notes = Object.hasOwn(nounSenses, word) ? nounSenses[word] : []
+  const supplemental = notes.map(([terms,d,e]) => ({p:'noun',d,e,cues:terms.split(' ')}))
+  return [...rawMeanings, ...supplemental]
+    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.')
     .map(item => ({
       definition: item.d,
       en_def: item.d,
+      cues: item.cues,
       vi_context: '',
       example: item.e || '',
       partOfSpeech: item.p || record?.p || '',
@@ -1272,7 +1291,7 @@ export async function lookupDictionaryTerm(
               : []
         if (rawOptions.length) {
           const ordered = rerankSensesByContext(rawOptions, {
-            term: rawSurface,
+            rawSurface,
             sentence,
             prevWord,
             nextWord,
@@ -1379,6 +1398,23 @@ export async function lookupDictionaryTerm(
   }
 
   if (resolved && resolved.options.length) {
+    const usage = await loadDictionaryShard('usage-examples', {baseUrl, fetchImpl})
+    const notes = usage[resolved.resolvedLemma]
+    if (Array.isArray(notes) && !STRICT_FUNCTION_POS_WORDS.has(normalized)) {
+      const base = resolved.options
+      const ranks = new Map()
+      for (const note of notes) {
+        if (!Array.isArray(note) || note.length !== 3 || !note.every(v => typeof v === 'string')) continue
+        const [pos,definition,example] = note
+        const samePos = base.filter(o => o.partOfSpeech === pos && o.fromLemma === resolved.resolvedLemma)
+        if (!samePos.length) continue
+        const learnerRank = ranks.get(pos) || 0
+        ranks.set(pos, learnerRank+1)
+        const hit = samePos.find(o => o.definition === definition)
+        if (hit) Object.assign(hit, {example,learnerRank})
+        else base.push({...samePos[0],definition,en_def:definition,example,learnerRank,cues:undefined})
+      }
+    }
     const ctx = extractSentenceContext(sentence, rawSurface, {
       prevWord,
       nextWord,
@@ -1397,10 +1433,10 @@ export async function lookupDictionaryTerm(
         (DETERMINERS.has(ctx.prevWord) ||
           DETERMINERS.has(ctx.prevPrevWord) ||
           (posSet.has('noun') && /^[A-Z]/u.test(ctx.matchedSurface || rawSurface) && !ctx.isSentenceStart) ||
-          (posSet.has('adj') && (ctx.isSentenceStart || /(?:ed|ing)$/u.test(normalized) || normalized === 'known')))
+          posSet.has('adj'))
       ) {
         const nextInfo = await inspectNeighborPos(ctx.nextWord, lemmaMap, { baseUrl, fetchImpl })
-        nextWordIsNoun = nextInfo.isNoun
+        nextWordIsNoun = nextInfo.isNoun || (normalizePosCategory(resolved.options[0].partOfSpeech) === 'adj' && ctx.nextWord.endsWith('s'))
       }
       if (
         ctx.prevWord &&
