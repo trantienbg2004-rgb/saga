@@ -227,18 +227,31 @@ test('editorial-meter enforces compact micro-fit floor, 35%-94% breathable range
 test('final reviewer must be independent and cover all cited cells of the actual final text', async () => {
  const {reviewFinalCards}=await import('../publish_wiki_batch.mjs')
  const levels=['A1-A2','B1-B2','C1-C2']
- const story={levelVariants:Object.fromEntries(levels.map(level=>[level,{pages:[{text:'Final revision',evidenceIds:['P1']}]}]))}
- const check=(model,draft)=>reviewFinalCards(story,[{id:'P1',text:'Primary passage'}],new Set(['gemini:writer']),['writer','reviewer'],async(prompt,options)=>{
+ const story={levelVariants:Object.fromEntries(levels.map(level=>[level,{headline:'One headline for '+level,pages:[{text:'Final revision',evidenceIds:['P1']}]}]))}
+ const check=(model,draft)=>reviewFinalCards(story,[{id:'P1',text:'Primary passage about the first windmill'}],new Set(['gemini:writer']),['writer','reviewer'],async(prompt,options)=>{
   assert.deepEqual(options.modelChainOverride,['reviewer'])
   assert.match(prompt,/Final revision/)
+  const payload=JSON.parse(prompt.split('\n').at(-1))
+  assert.equal(payload.articleHeadlines['B1-B2'],'One headline for B1-B2')
+  assert.ok(payload.cells.every(c=>!('headline' in c)))
   assert.match(prompt,/Primary passage/)
   return {model,draft}
  })
- const ok={approved:levels.map(l=>l+':1'),issues:[]}
+ const ok={anchors:['Primary passage about the first windmill'],approved:levels.map(l=>l+':1'),issues:[],bands:{'A1-A2':'A2','B1-B2':'B1','C1-C2':'C1'}}
  await check('gemini:reviewer',ok)
+ await assert.rejects(check('reviewer',{...ok,anchors:['Made up text not in the source']}),/source anchors/)
+ await assert.rejects(check('reviewer',{...ok,bands:{}}),/incomplete/)
+ await assert.rejects(check('reviewer',{...ok,bands:{...ok.bands,'C1-C2':'B2'}}),e=>e.reviewRejected&&e.message.includes('C1-C2 rated B2'))
  await assert.rejects(check('writer',ok),/not independent/)
  await assert.rejects(check('reviewer',{...ok,approved:ok.approved.slice(1)}),/incomplete/)
+ await assert.rejects(check('reviewer',{...ok,issues:['B1-B2:1: unsupported date']}),e=>e.reviewRejected&&e.missing.join()==='B1-B2:1')
  await assert.rejects(check('reviewer',{...ok,issues:['unsupported date']}),/rejected/)
  await assert.rejects(check('reviewer',{approved:ok.approved.slice(1),issues:['unsupported date']}),e=>e.reviewRejected&&e.message.includes('A1-A2:1'))
  await assert.rejects(check('reviewer',{approved:[],issues:[null]}),e=>!e.reviewRejected&&e.message.includes('incomplete'))
+})
+
+test('Reviewer repair is limited to rejected cells, never an unscoped rewrite', async () => {
+ const {reviewPatchTargets}=await import('../publish_wiki_batch.mjs')
+ assert.deepEqual(reviewPatchTargets(['B1-B2:2','C1-C2:2']),{'B1-B2':{fixHeadline:false,failingPageIndexes:[1]},'C1-C2':{fixHeadline:false,failingPageIndexes:[1]}})
+ for(const rows of [undefined,[],['C1-C2:0'],['C1-C2:1','B1-B2:2','B1-B2:3','B1-B2:4']])assert.equal(reviewPatchTargets(rows),null)
 })

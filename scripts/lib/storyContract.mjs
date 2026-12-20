@@ -4,11 +4,11 @@
  * catalog validation (scripts/wiki/catalog.mjs), release verification (scripts/lore-verify.mjs),
  * and photo recovery (scripts/repair_wiki_photos.mjs).
  */
-import { V3_NEW_BATCH_PARITY, countVisibleGraphemes } from '../../src/lib/v3ContentUiContract.js'
+import { V3_PAGE_COUNT_BOUNDS, minimumReaderPages, V3_NEW_BATCH_PARITY, countVisibleGraphemes } from '../../src/lib/v3ContentUiContract.js'
 
 export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
-export const CONTRACT_MIN_PAGES=4
-export const CONTRACT_MAX_PAGES=8
+export const CONTRACT_MIN_PAGES=V3_PAGE_COUNT_BOUNDS.min
+export const CONTRACT_MAX_PAGES=V3_PAGE_COUNT_BOUNDS.max
 export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
  min:V3_NEW_BATCH_PARITY.minChars,
  lastMin:V3_NEW_BATCH_PARITY.minChars,
@@ -96,7 +96,7 @@ export function isApprovedPhotoOrigin(imageUrl,provenance){
  * - Valid Wikimedia Commons / Wikipedia-embedded / Openverse CC provenance on every photo.
  */
 export function validateStoryContract(story,{
- minPages=CONTRACT_MIN_PAGES,
+ minPages=minimumReaderPages(story),
  maxPages=CONTRACT_MAX_PAGES,
  minWords=CONTRACT_PAGE_WORD_BOUNDS.min,
  maxWords=CONTRACT_PAGE_WORD_BOUNDS.max,

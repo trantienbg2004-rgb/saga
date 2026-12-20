@@ -1099,3 +1099,75 @@ test('patch search keeps budget for the last advanced card', () => {
   assert.equal(result.rank[0],0)
   assert.ok(result.evaluations<=72)
 })
+
+test('Paired generation checks the pool before spending, rejects unsupported evidence and reused photos', async () => {
+  const { generatePairedCards } = await import('../publish_wiki_batch.mjs')
+  const source = { sourceTitle: 'Rain' }
+  const evidence = Array.from({length:5}, (_,i)=>({id:'P'+i,text:'Passage '+i}))
+  const verifiedPhotos = makeSamplePhotos()
+  const levels = ['A1-A2','B1-B2','C1-C2']
+  const headlines = Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[0].text.slice(0,35)]))
+  const cards = evidence.map((e,i)=>({fact:e.text,hasUncertainty:false,caption:'Mountain stream',imageId:'IMG_'+i,evidenceIds:[e.id],
+    ...Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[i].text]))}))
+  let calls = 0
+  const invokeGemini = async (_, {schema}) => {
+    calls++
+    const fields = schema.properties.cards.items.properties
+    assert.deepEqual(fields.evidenceIds.items.enum, evidence.map(e=>e.id))
+    assert.deepEqual(fields.imageId.enum, verifiedPhotos.map(p=>p.imageId))
+    return {model:'writer',draft:{cards,headlines,glossary:[]}}
+  }
+  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,...opts})
+  assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
+  assert.equal((await run({evidence:evidence.slice(0,2)})).ok,false)
+  assert.equal(calls,0)
+  cards[2].imageId='IMG_0'
+  assert.match((await run()).quality.errors[0], /repeated photo on page 3/)
+  cards[2].imageId='IMG_2'
+  cards[3].evidenceIds=['unverified']
+  assert.match((await run()).quality.errors[0], /Invalid evidence on page 4/)
+  assert.equal(calls,2)
+  cards[3].evidenceIds=['P3']
+  cards[1]['A1-A2']='Too short.'
+  const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
+  try {
+    const roles=[]
+    const interrupted=async (prompt,opts)=>{
+      roles.push(opts.role)
+      if(opts.role==='single_pass')return invokeGemini(prompt,opts)
+      throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+    }
+    for(let i=0;i<2;i++){
+      await assert.rejects(run({cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs',invokeGemini:interrupted}),/quota exhausted/)
+      assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
+    }
+    assert.equal(roles.filter(r=>r==='single_pass').length,1)
+    assert.equal(roles.length,3)
+  } finally {
+    await fs.rm(cacheDir,{recursive:true,force:true})
+  }
+})
+
+test('AI transport telemetry keeps numeric rate headers only and leaves unavailable limits unknown', async () => {
+  const counted = createCountingFetch(async () => ({ ok:false, status:429, headers:new Headers({
+    'x-ratelimit-remaining-requests':'0', 'x-ratelimit-limit-tokens':'6000',
+    'x-ratelimit-limit-requests':'unknown', 'authorization':'private'
+  }) }))
+  await counted('https://api.groq.com/openai/v1/chat/completions')
+  assert.deepEqual(counted.getStats().aiResponses,[{provider:'groq',status:429,limits:{'remaining-requests':0,'limit-tokens':6000}}])
+})
+
+test('A paired copy edit cannot exchange the photo caption or cite an unrelated passage', async () => {
+  const { applyPagePatchRepair } = await import('../publish_wiki_batch.mjs')
+  const page = { text:'Original.', caption:'Harbour', evidenceIds:['P1'], imageId:'IMG_2' }
+  const update = ids => applyPagePatchRepair({pages:[page]}, {pages:[{pageIndex:0,text:'Revised.',caption:'Elsewhere',evidenceIds:ids}]}, [{imageId:'IMG_2',lockedEvidence:['P1']}]).pages[0]
+  assert.deepEqual(update(['P2']),page)
+  assert.deepEqual(update(['P1']),{...page,text:'Revised.'})
+})
+
+test('A wrong plural IPA is repaired on the lemma rather than rewriting the science', async () => {
+  const { glossaryRepairTargets } = await import('../publish_wiki_batch.mjs')
+  const story = {glossary:{gymnosperm:{lemma:'gymnosperm',ipa:'/ˈdʒɪmnəʊspɜːmz/',en:'A plant with uncovered seeds.'}}}
+  assert.deepEqual(glossaryRepairTargets({ok:false,missingMalformedIpaWords:['gymnosperms'],missingWords:['rare']},story),['gymnosperm'])
+  assert.deepEqual(glossaryRepairTargets({ok:true,missingWords:['rare']},story),[])
+})

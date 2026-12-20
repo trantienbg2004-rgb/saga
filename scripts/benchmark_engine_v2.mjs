@@ -53,6 +53,7 @@ function parseCliArgs(argv = process.argv.slice(2)) {
     else if (a.startsWith('--report=')) opts.reportFile = a.split('=')[1] || ''
     else if (a.startsWith('--artifact-dir=')) opts.artifactDir = a.split('=')[1] || ''
   }
+  if (!/^[a-z0-9-]+$/i.test(opts.mode)) throw Error('Invalid benchmark mode')
   return opts
 }
 
@@ -60,6 +61,7 @@ export function createCountingFetch(baseFetch = fetch) {
   const stats = {
     totalHttpRequests: 0,
     httpErrors: 0,
+    aiResponses: [],
     byCategory: {
       wikipedia: 0,
       commons: 0,
@@ -95,6 +97,14 @@ export function createCountingFetch(baseFetch = fetch) {
     stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1
     try {
       const res = await baseFetch(input, init)
+      if (cat === 'gemini' || cat === 'groq') {
+        const limits = {}
+        for (const name of ['limit-requests', 'remaining-requests', 'limit-tokens', 'remaining-tokens']) {
+          const raw = res.headers?.get?.('x-ratelimit-' + name)
+          if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) limits[name] = Number(raw)
+        }
+        stats.aiResponses.push({ provider: cat, status: res.status, limits })
+      }
       if (!res?.ok) stats.httpErrors++
       return res
     } catch (err) {
@@ -307,7 +317,9 @@ async function runRealStagingBenchmark({
   const outputRoot = path.join(tmpDir, 'out')
   const stagingQueueFile = path.join(tmpDir, 'staging_queue.json')
   const isolatedPoolFile = path.join(tmpDir, 'prepared_pool.json')
-  const cacheDir = path.join(tmpDir, 'cache')
+  const resume = process.env.SAGA_RESUME_STAGING === '1' && process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_TEMP
+  const stateDir = resume ? path.join(process.env.RUNNER_TEMP, 'saga-staging', mode) : tmpDir
+  const cacheDir = path.join(stateDir, 'cache')
 
   try {
     await prepareIsolatedOutputRoot(ROOT, outputRoot)
@@ -344,6 +356,8 @@ async function runRealStagingBenchmark({
       queueFile: stagingQueueFile,
       preparedPoolFile: isolatedPoolFile,
       engineCache: isolatedCache,
+      checkpointDir: path.join(stateDir, 'checkpoints'),
+      providerStateFile: path.join(stateDir, 'provider_state.json'),
       fetchImpl: countingFetch,
       loreCardsV2: true,
       maxArticles: candidates.length,
@@ -393,6 +407,8 @@ async function runRealStagingBenchmark({
 
     if (artifactDir) {
       await fs.mkdir(artifactDir, { recursive: true })
+      const failures = path.join(outputRoot, 'data', 'failed-drafts')
+      if (fsSync.existsSync(failures)) await fs.cp(failures, path.join(artifactDir, 'failed-drafts'), { recursive: true })
       const stagedWikiDir = path.join(outputRoot, 'public', 'wiki-reader')
       if (fsSync.existsSync(stagedWikiDir)) {
         await fs.cp(stagedWikiDir, path.join(artifactDir, 'staged-wiki-reader'), { recursive: true })
@@ -418,9 +434,9 @@ async function runRealStagingBenchmark({
     return {
       ok: published > 0,
       reportType: 'full-staging-benchmark',
-      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider }) =>
-        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider,
-          ...(outcome === 'skipped_quality' ? { reasons } : {}) })),
+      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider, writers, reviewer, bands, failureCode }) =>
+        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider, writers, reviewer, bands, failureCode,
+          ...(['skipped_quality', 'skipped_no_lead_image', 'skipped_precheck'].includes(outcome) || stopStage === 'catalog' ? { reasons } : {}) })),
       productionConfigParity: {
         loreCardsV2: true,
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,
@@ -430,6 +446,7 @@ async function runRealStagingBenchmark({
         renderedLayoutGateEnabled: true,
         isolatedOutputRoot: true,
         isolatedCache: true,
+        resumeEnabled: Boolean(resume),
       },
       billingGuard: {
         freeTierRoutesOnly: routeCheck.freeTierRoutesOnly,

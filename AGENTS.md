@@ -19,11 +19,11 @@
 ## Hợp đồng sản phẩm
 
 - Reader dùng `public/wiki-reader/`, chỉ nhận kiến thức `contentType: "wiki"`. Không đưa lore/news cũ vào Reader. Bảo toàn tài khoản, Saved Words, ví dụ, lịch sử và SRS; không gán lại ID cho chủ đề khác.
-- Bài mới: ba level A1–A2, B1–B2, C1–C2 có cùng số trang, kiến thức, điều kiện và ảnh tại từng vị trí. Chọn số trang theo ý có chứng cứ và ảnh phù hợp trong [contract](docs/V3_CONTENT_UI_CONTRACT.md). Mỗi trang đóng góp ý mới và cùng dẫn ít nhất một đoạn nguồn hỗ trợ ý đó. Không chép ID để vượt kiểm tra.
+- Bài mới: ba level A1–A2, B1–B2, C1–C2 có cùng số trang, kiến thức, điều kiện và ảnh tại từng vị trí. Bài mới cardFloorVersion 2 có 5–8 trang, không ép đủ số bằng ý lặp. Chọn số trang theo ý có chứng cứ và ảnh phù hợp trong [contract](docs/V3_CONTENT_UI_CONTRACT.md). Mỗi trang đóng góp ý mới và cùng dẫn ít nhất một đoạn nguồn hỗ trợ ý đó. Không chép ID để vượt kiểm tra.
 - Có thể cải tiến Read và các màn hình liên quan. Giữ nền giấy, tiêu đề căn trái tự nhiên, cỡ chữ thống nhất theo viewport, ảnh đúng tỷ lệ, chú thích và chữ truy cập được phía trên pager. Vuốt ngang chuyển trang, dọc chuyển bài sau khi xử lý cuộn, không chặn tra từ. Kiểm tra cả Night.
 - Mỗi trang cần ảnh thật khác nhau, có nguồn, tác giả, quyền tái sử dụng từng ảnh, liên kết giấy phép và chú thích đúng. Không nhận ảnh chưa giải mã, sơ đồ thay ảnh, ảnh ghê rợn hoặc chưa được kiểm chứng.
 - Giữ kiểm tra nguồn, quyền, CEFR, từ điển, layout thật và duyệt độc lập bản cuối. Không coi kiểm tra tự động là bằng chứng tuyệt đối. Không dùng ngoại lệ CEFR của kho cũ cho bài mới.
-- Chỉ dùng dịch vụ miễn phí đã xác nhận. Tính cả retry/vision; mặc định khóa cùng provider chia sẻ hạn mức. Tuân thủ Retry-After, dừng khi hết quota.
+- Chỉ dùng dịch vụ miễn phí đã xác nhận. Tính cả retry/vision; mặc định khóa cùng provider chia sẻ hạn mức. Tuân thủ Retry-After, dừng khi hết quota. Lỗi giới hạn ngày của Groq khóa model chung, không thử lại từng khóa. Tách số bài vượt gate máy khỏi số bài đủ phát hành và số đã ra production; không dùng bài biên tập tay để tính năng suất tự động.
 - Thay kho: sao lưu và thử khôi phục catalog, queue, metadata và checkpoint; dựng staging riêng. Không chuyển kho, triển khai hoặc bật lịch khi staging trống, chưa có lượt thật đạt hoặc còn gate lỗi. Workflow thành công với 0 bài không chứng minh xuất bản thành công.
 
 ## Bản đồ mã và kiểm tra

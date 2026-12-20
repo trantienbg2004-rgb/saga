@@ -41,7 +41,7 @@ test('Phase 4: Gemini quota_exhausted locks model across all same-project keys w
   assert.ok(locks['gemini::gemini-3.6-flash']?.lockedUntil > Date.now())
 })
 
-test('Phase 4: Groq 429 TPD locks exhausted (key, model) route without looping 100+ retries', async () => {
+test('Phase 4: Groq 429 TPD stops each model across all keys and persists across runs', async () => {
   let groqCalls = 0
   const locks = {}
   const router = createLLMRouter({
@@ -58,9 +58,13 @@ test('Phase 4: Groq 429 TPD locks exhausted (key, model) route without looping 1
   })
 
   await assert.rejects(() => router.invoke('hello', { role: 'generate' }))
-  assert.equal(groqCalls, 6) // 1 call per (3 org keys x 2 models), zero multi-pass retries (old: 100+)
+  assert.equal(groqCalls, 2) // One per model, not per key.
   assert.equal(router.hasUsableRoute(), false)
-  assert.equal(locks['groq::openai/gpt-oss-120b::GROQ_API_KEY']?.reason, 'groq_tpd_exhausted')
+  assert.equal(locks['groq::openai/gpt-oss-120b']?.reason, 'groq_tpd_exhausted')
+  for (const initialLocks of [locks, { 'groq::openai/gpt-oss-120b::GROQ_API_KEY': locks['groq::openai/gpt-oss-120b'] }]) {
+    const restart = createLLMRouter({ env: { GROQ_API_KEY_2: 'another' }, groqModels: ['openai/gpt-oss-120b'], initialLocks })
+    assert.equal(restart.hasUsableRoute(), false)
+  }
 })
 
 test('Phase 4: 5xx circuit breaker opens after N=3 failures and persistent providerState locks survive restart', async () => {

@@ -20,6 +20,11 @@ export const V3_PAGE_COUNT_BOUNDS = Object.freeze({
   max: 8,
 })
 
+// cardFloorVersion 2 is written by both the live publisher and external import.
+export const V3_NEW_CARD_MIN = 5
+export const minimumReaderPages = story =>
+  story?.cardFloorVersion >= 2 ? V3_NEW_CARD_MIN : V3_PAGE_COUNT_BOUNDS.min
+
 export const V3_HEADLINE_BOUNDS = Object.freeze({
   minChars: 8,
   maxChars: 44,
@@ -102,7 +107,7 @@ export function validateNewBatchLengthParity(story, {
     return variants[lv].pages
   })
   const counts = pageLists.map(p => p.length)
-  if (counts.some(c => c < V3_PAGE_COUNT_BOUNDS.min || c > V3_PAGE_COUNT_BOUNDS.max)) {
+  if (counts.some(c => c < minimumReaderPages(story) || c > V3_PAGE_COUNT_BOUNDS.max)) {
     errors.push(`new_batch_parity:page_count_out_of_bounds(${counts.join('/')})`)
   }
   if (new Set(counts).size > 1) {
@@ -254,8 +259,8 @@ export function evaluateV3ContentUiContract(story) {
     if (hLen < V3_HEADLINE_BOUNDS.minChars || hLen > V3_HEADLINE_BOUNDS.maxChars) {
       errors.push(`${level}:headline-chars(${hLen} not in ${V3_HEADLINE_BOUNDS.minChars}..${V3_HEADLINE_BOUNDS.maxChars})`)
     }
-    if (pages.length < V3_PAGE_COUNT_BOUNDS.min || pages.length > V3_PAGE_COUNT_BOUNDS.max) {
-      errors.push(`${level}:page-count(${pages.length} not in ${V3_PAGE_COUNT_BOUNDS.min}..${V3_PAGE_COUNT_BOUNDS.max})`)
+    if (pages.length < minimumReaderPages(story) || pages.length > V3_PAGE_COUNT_BOUNDS.max) {
+      errors.push(`${level}:page-count(${pages.length} not in ${minimumReaderPages(story)}..${V3_PAGE_COUNT_BOUNDS.max})`)
     }
     const levelBudget = V3_LEVEL_BUDGETS[level]
     pages.forEach((page, idx) => {

@@ -491,7 +491,7 @@ test('Groq hard-clamps estTotalTokens <= 6500 and supports multi-round wait reco
 
 test('gpt-oss sends reasoning_effort=low, falls back to message.reasoning, and classifies TPD as quota_exhausted', async () => {
   const seenBodies = []
-  const router = createLLMRouter({
+  const options = {
     env: {
       GROQ_API_KEY: 'gsk-tpd',
       GROQ_API_KEY_2: 'gsk-good',
@@ -513,13 +513,14 @@ test('gpt-oss sends reasoning_effort=low, falls back to message.reasoning, and c
         choices: [{ finish_reason: 'stop', message: { content: '', reasoning: '{"ok":true,"from":"reasoning"}' } }],
       })
     },
-  })
-
-  const r1 = await router.invoke('p1')
-  assert.equal(r1.parsed.from, 'reasoning')
+  }
+  const router = createLLMRouter(options)
+  await assert.rejects(router.invoke('p1'))
   assert.equal(seenBodies[0].reasoning_effort, 'low')
-  // Next call should not hit gsk-tpd again because TPD was marked quota_exhausted
-  const r2 = await router.invoke('p2')
-  assert.equal(r2.keyLabel, 'GROQ_API_KEY_2')
+  await assert.rejects(router.invoke('p2'))
+  assert.equal(seenBodies.length, 1)
+  const nextDay = createLLMRouter({ ...options, env: { GROQ_API_KEY_2: 'gsk-good' } })
+  assert.equal((await nextDay.invoke('p1')).parsed.from, 'reasoning')
+  assert.equal((await nextDay.invoke('p2')).keyLabel, 'GROQ_API_KEY_2')
   assert.equal(seenBodies.length, 3)
 })

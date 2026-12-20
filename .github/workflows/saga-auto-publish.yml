@@ -306,6 +306,9 @@ jobs:
             echo "ERROR: Publish step failed to emit required outputs (published_count, stop_reason, has_valid_changes)."
             exit 1
           fi
+          if [ "$DRY_RUN" != "true" ] && [ "$PUBLISHED_COUNT" = "0" ]; then
+            echo "::warning title=No articles published::Check quota, source, photo and quality outcomes in the run summary."
+          fi
           if [ "$VERIFY_OUTCOME" != "success" ]; then
             echo "ERROR: Catalog or queue verification failed."
             exit 1

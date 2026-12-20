@@ -651,7 +651,8 @@ export function createLLMRouter({
     for (const [lockKey, entry] of Object.entries(initialLocks)) {
       if (!entry || Number(entry.lockedUntil) <= tNow) continue
       const parts = lockKey.split('::')
-      if (parts.length >= 3) unavailableRoutes.add(lockKey)
+      if (parts[0] === 'groq' && parts[1] && entry.reason === 'groq_tpd_exhausted') permanentlyDeadModels.add(parts.slice(0, 2).join('::'))
+      else if (parts.length >= 3) unavailableRoutes.add(lockKey)
       else if (parts.length === 2) permanentlyDeadModels.add(lockKey)
       else trippedProviders.add(lockKey)
     }
@@ -1027,15 +1028,9 @@ export function createLLMRouter({
             const shortMsg = safeMsg.replace(/\s+/g, ' ').trim().slice(0, 180)
             console.warn(`[llmRouter] Route failed: ${route.provider}/${route.keyObj.label}/${route.model} (${err.kind}, HTTP ${err.status || 'n/a'}): ${shortMsg}`)
 
+            if (route.provider === 'groq' && err.kind === 'rate_limit' && /tokens per day|\bTPD\b/i.test(safeMsg)) err.kind = 'quota_exhausted'
             if (err.kind === 'rate_limit') {
               stats[route.provider].rateLimit429++
-              if (circuitBreakerEnabled && route.provider === 'groq' && /tokens per day|\bTPD\b/i.test(safeMsg)) {
-                unavailableRoutes.add(rId)
-                const dur = parseResetDurationMs(safeMsg, err.retryAfterMs)
-                const lockedUntil = dur ? (nowFn() + dur) : computeNextUtcMidnightMs(nowFn())
-                onPersistentLock?.(rId, { lockedUntil, reason: 'groq_tpd_exhausted' })
-                break
-              }
               const cd = Number.isFinite(err.retryAfterMs)
                 ? Math.max(MIN_429_COOLDOWN_MS, err.retryAfterMs + 1000)
                 : TEMP_429_COOLDOWN_MS
@@ -1060,10 +1055,12 @@ export function createLLMRouter({
                 permanentlyDeadModels.add(modelId('gemini', route.model))
                 const lockedUntil = computeNextPacificMidnightMs(nowFn())
                 onPersistentLock?.(`gemini::${route.model}`, { lockedUntil, reason: 'gemini_project_quota_exhausted' })
-              } else if (circuitBreakerEnabled && route.provider === 'groq') {
+              } else if (route.provider === 'groq') {
+                // Keys are not evidence of separate organizations. Stop this model for all keys.
+                permanentlyDeadModels.add(modelId('groq', route.model))
                 const dur = parseResetDurationMs(safeMsg, err.retryAfterMs)
                 const lockedUntil = dur ? (nowFn() + dur) : computeNextUtcMidnightMs(nowFn())
-                onPersistentLock?.(rId, { lockedUntil, reason: 'groq_tpd_exhausted' })
+                onPersistentLock?.(modelId('groq', route.model), { lockedUntil, reason: 'groq_tpd_exhausted' })
               }
               break
             }
