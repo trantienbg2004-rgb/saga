@@ -48,7 +48,9 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
     const text = [obj.title, obj.headline, extractPages(obj.pages), obj.text, obj.body].filter(Boolean).join('\n')
     for (const sent of text.split(/(?<=[.!?])\s+/)) {
       const trimmedSent = sent.trim()
-      for (const tok of trimmedSent.match(TOKEN_RE) || []) {
+      // Reader renders alphanumeric dates and ordinals as text, never as "s" or "th".
+      const prose = trimmedSent.replace(/\b\d+(?:st|nd|rd|th|s)\b/gi, ' ')
+      for (const tok of prose.match(TOKEN_RE) || []) {
         const norm = normalizeLookupTerm(tok)
         if (!norm || !/[a-z]/.test(norm)) continue
         if (!targetMap.has(norm)) {

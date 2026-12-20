@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveReaderTerm, validateStoryDictionaryPreflight } from '../lib/dictionaryPreflightGate.mjs'
+import { extractStoryTokenMap, resolveReaderTerm, validateStoryDictionaryPreflight } from '../lib/dictionaryPreflightGate.mjs'
 
 const TEXT = 'The zorbaline stood near the old river and many people came to see it every day.'
 const story = glossary => ({
@@ -32,4 +32,9 @@ test('glossary IPA is wrapped when bare and dropped when cut short', async () =>
   assert.equal(normalizeGlossaryIpa('/ˈprɛəri/'), '/ˈprɛəri/')
   assert.equal(normalizeGlossaryIpa('/ˌəʊvəˈraɪ'), '')
   assert.equal(normalizeGlossaryIpa(''), '')
+})
+
+test('preflight never invents a suffix lookup for a date or an ordinal', () => {
+  const words = extractStoryTokenMap({ text: 'The 14th-century tools survived into the 1900s.' })
+  assert.deepEqual([...words.keys()], ['the', 'century', 'tools', 'survived', 'into'])
 })

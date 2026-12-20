@@ -154,3 +154,20 @@ test('legacy fresh-catalog CLI refuses direct replacement before reading drafts'
     cwd: ROOT, stdio: 'pipe',
   }), /Direct replacement disabled/)
 })
+
+test('staging a linked benchmark build never writes candidates through to dist', async () => {
+  const root = makeTempRootWithDist()
+  const linked = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-linked-'))
+  try {
+    fs.symlinkSync(path.join(root, 'dist'), path.join(linked, 'dist'), 'junction')
+    const stage = await prepareIsolatedStaging({ root: linked, candidates: [loadSampleV3Candidate()] })
+    try {
+      assert.ok(fs.existsSync(path.join(stage.wikiDir, 'manifest.json')))
+      assert.equal(fs.lstatSync(stage.distDir).isSymbolicLink(), false)
+      assert.equal(fs.existsSync(path.join(root, 'dist', 'wiki-reader')), false)
+    } finally { stage.cleanup() }
+  } finally {
+    fs.rmSync(linked, { recursive: true, force: true })
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
