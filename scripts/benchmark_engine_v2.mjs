@@ -418,8 +418,9 @@ async function runRealStagingBenchmark({
     return {
       ok: published > 0,
       reportType: 'full-staging-benchmark',
-      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory }) =>
-        ({ title, outcome, stopStage, errorCategory })),
+      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider }) =>
+        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider,
+          ...(outcome === 'skipped_quality' ? { reasons } : {}) })),
       productionConfigParity: {
         loreCardsV2: true,
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,

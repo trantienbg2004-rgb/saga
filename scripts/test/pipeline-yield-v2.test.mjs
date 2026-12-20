@@ -163,6 +163,7 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
     // Checkpoint should exist with blueprint + A1-A2 cached
     const saved = await readArticleCheckpoint(tmpDir, '7771', { sourceVersionToken: '9001', photoSig: 'abc123' })
     assert.ok(saved?.blueprint)
+    assert.ok(saved.modelsUsed.includes('gemini-3.5-flash-lite'))
     assert.ok(saved?.variants?.['A1-A2'])
     assert.equal(saved?.variants?.['B1-B2'], undefined)
 
@@ -181,11 +182,12 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
       invokeGemini: async (_prompt, opts) => {
         rolesCalled.push(opts.role)
         const lvl = rolesCalled.length === 1 ? 'B1-B2' : 'C1-C2'
-        return { model: 'gemini-3.5-flash-lite', draft: { headline: 'Why Builders Carved Steep Hills', pages: makeLevelPages(lvl), glossary: [] } }
+        return { model: 'gemini-3.1-flash-lite', draft: { headline: 'Why Builders Carved Steep Hills', pages: makeLevelPages(lvl), glossary: [] } }
       },
     })
     assert.equal(rolesCalled.includes('blueprint'), false)
     assert.equal(res2.geminiCalls, 2)
+    assert.ok(res2.modelsUsed.includes('gemini-3.5-flash-lite'))
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }

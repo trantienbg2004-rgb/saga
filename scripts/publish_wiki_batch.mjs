@@ -82,7 +82,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=5
-export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-11'
+export const EDITORIAL_PROMPT_VERSION='v3-3step-sweetspot-12'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -1934,6 +1934,7 @@ export function buildSinglePassEditorialPrompt(source,topic,evidence,lockedPhoto
   `- C1-C2: Economist-style precision (>= ${tC.minB2PlusTypesPct}% B2+, avg >= ${tC.minAvgSentenceLength}w/sent, max ${tC.maxSingleSentenceLength}w/sent, <= ${tC.maxC2OrUnlistedPerPage} C2/OOV/page, <= ${tC.maxSemicolonSentencesPerPage} semicolon/page, Difficulty >= ${tC.minDifficulty}).`,
   '',
   'HARD RULES:',
+  'Do not infer benefits, dates, motives, or causes from a photograph. Use its description only for the caption. Use ordinary verbs even in C; avoid strings of abstract adjectives. Include concrete details from the cited passage. Write six short words per headline, 30-39 characters.',
   readerWordBudgetGuidance(),
   `- Headlines: 3 distinct Title Case hooks, 5-11 words, <= ${HEADLINE_MAX_CHARS} chars, NO colon lists, never repeat "${source.sourceTitle}".`,
   `- Card body: target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars — AIM FOR THE SWEET SPOT 215–232 chars (~3 sentences; hard bounds ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} including the final page; max ${V3_NEW_BATCH_PARITY.maxLevelDiffChars} chars difference between the longest and shortest A/B/C body at the same pageIndex; keeping every card in 215–232 automatically guarantees <= 20 diff and zero floor/ceiling misses). No "X is a..." opener on Card 1; no filler closers (${BANNED_FILLER_CLOSERS.slice(0,2).join(' | ')}).`,
@@ -2131,11 +2132,13 @@ export function selectLocalPatchChoices(variants,patches,targetsByLevel,lockedOu
  let evaluations=0
  const rank=v=>{evaluations++;return scoreFn(v)}
  let beam=[{variants:structuredClone(variants),rank:rank(variants)}]
- for(const {level,opts} of operations){
+ // Reserve a first choice for every remaining field, including the final C cards.
+ for(const [index,{level,opts}] of operations.entries()){
+  const limit=maxEvaluations-(operations.length-index-1)
   const next=[...beam]
   for(const entry of beam){
    for(const option of opts){
-    if(evaluations>=maxEvaluations)break
+    if(evaluations>=limit)break
     const updated={...entry.variants,[level]:applyPagePatchRepair(entry.variants[level],option,lockedOutline,targetsByLevel[level])}
     next.push({variants:updated,rank:rank(updated)})
    }
@@ -2278,7 +2281,8 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
    for(const id of page.evidenceIds||[])citedIds.add(id)
    const len=countVisibleGraphemes(splitParagraphs(page.text).join(' '))
    const peers=LEVELS.filter(l=>l!==level).map(l=>countVisibleGraphemes(splitParagraphs(variants[l]?.pages?.[idx]?.text).join(' ')))
-   const row={pageIndex:idx,currentChars:len,targetChars:224,deltaChars:224-len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}
+   const targetChars=Math.round(Math.max(215,Math.min(232,(peers[0]+peers[1])/2)))
+   const row={pageIndex:idx,currentChars:len,targetChars,deltaChars:targetChars-len,currentWords:countContractWords(page.text),otherLevelChars:peers,text:page.text,caption:page.caption,evidenceIds:page.evidenceIds,photo:lockedOutline[idx]?.wikiCaption||lockedOutline[idx]?.fileTitle||''}
    if(needSentInfo)row.sentenceWordCounts=String(page.text||'').split(/[.!?]+/).map(s=>s.trim().split(/\s+/).filter(Boolean).length).filter(Boolean)
    lines.push(JSON.stringify(row))
   }
@@ -2289,6 +2293,8 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
  return [
   'Repair only failing fields of "'+source.sourceTitle+'". Return JSON {"variants":{"LEVEL":{"headline":optional string,"pages":[{"pageIndex":integer,"text":string,"caption":optional string,"evidenceIds":[string]}]}}}. Include only requested levels. Omit unchanged pages. Never alter the locked photo or page count.',
   `Every changed body must have ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters including spaces, aim 224 (215-232); maximum ${LORE_CARDS_CHAR_BOUNDS.maxLevelDiff} characters difference across the three levels on the same page. Verify actual length, complete sentences, natural CEFR phrasing, source facts and accurate passage citations. Preserve uncertainty; no filler. Repair only the listed errors.`,
+  readerWordBudgetGuidance(),
+  'Use concrete verbs and short function words, not stacks of abstract nouns. Do not infer claims from images. If short, explain a detail from the cited passage. Count space-separated words and check the signed deltaChars for each card.',
   choiceGuidance,
   ...blocks,
   'SOURCE PASSAGES (shared once):',
@@ -3953,10 +3959,11 @@ async function repairAndHydrateLoreCardsDraft({
   quality.uiContract=ui
   quality.errors.push(...ui.errors)
   if(preflightDraftRoot){
-   const dictKey=sha256(JSON.stringify(normalized.variants))
+   const dictStory={title:normalized.variants['B1-B2'].headline,levelVariants:normalized.variants,...glossaryState}
+   const dictKey=sha256(JSON.stringify(dictStory))
    let check=dictMemo.get(dictKey)
    if(!check){
-    check=await validateStoryDictionaryPreflight({title:normalized.variants['B1-B2'].headline,levelVariants:normalized.variants},{rootDir:preflightDraftRoot,maxArticleMissingPct:2.1})
+    check=await validateStoryDictionaryPreflight(dictStory,{rootDir:preflightDraftRoot,maxArticleMissingPct:2.1})
     dictMemo.set(dictKey,check)
    }
    quality.errors.push(...dictionaryDraftErrors(normalized,check))
@@ -3976,6 +3983,7 @@ async function repairAndHydrateLoreCardsDraft({
   const errors=textErrors(q).filter(e=>{
    const s=String(e)
    if(/^Missing Tier 1 glossary entry/i.test(s))return false
+   if(/^Cross-level (evidence mismatch|factual drift|date mismatch) on page |^Invalid evidence on page /i.test(s))return true
    if(s.startsWith(level))return true
    if(level==='B1-B2'&&s.startsWith('Difficulty gap B-A'))return true
    if(level==='C1-C2'&&s.startsWith('Difficulty gap C-B'))return true
@@ -4052,6 +4060,7 @@ async function repairAndHydrateLoreCardsDraft({
   const variant=normalizedDraft.variants[level]
   const narrow=nearLexicalPatchTargets(level,variant,errors,quality.absGate,source.sourceTitle)
   if(narrow)return narrow
+  errors=errors.map(e=>e.replace(/^Cross-level (evidence mismatch|factual drift|date mismatch) on page /i,'$1 on page '))
   const global=errors.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
   return preferPagePatch&&!global?identifySingleLevelPatchTargets(level,variant,errors,quality.absGate):{usePatch:false}
  }
@@ -4367,13 +4376,17 @@ export async function generateLoreCardsV2ThreeStep({
  let geminiCalls=0
  const modelsUsed=new Set()
  const useCkpt=Boolean(checkpointDir&&checkpointKey&&isArticleCheckpointEnabled())
- const ckpt=useCkpt?await readArticleCheckpoint(checkpointDir,checkpointKey,{sourceVersionToken,photoSig}).catch(()=>null):null
+ const saved=useCkpt?await readArticleCheckpoint(checkpointDir,checkpointKey,{sourceVersionToken,photoSig}).catch(()=>null):null
+ // A legacy checkpoint without writer provenance cannot guarantee independent review.
+ const ckpt=Array.isArray(saved?.modelsUsed)&&saved.modelsUsed.length?saved:null
+ for(const model of ckpt?.modelsUsed||[])modelsUsed.add(model)
  const saveCkpt=async data=>{
   if(!useCkpt)return
   await writeArticleCheckpoint(checkpointDir,checkpointKey,{
    title:source?.sourceTitle||'',
    sourceVersionToken,
    photoSig,
+   modelsUsed:[...modelsUsed],
    ...data
   }).catch(()=>{})
  }
@@ -4541,6 +4554,10 @@ export function classifyQualityErrorBucket(errMsg){
   return 'editorial_layout'
  }
  if(/editorial card body/i.test(msg))return 'editorial_card_bounds'
+ if(/dictionary preflight/i.test(msg))return 'dictionary'
+ if(/Reader contract words/i.test(msg))return 'reader_words'
+ if(/glossary entry/i.test(msg))return 'glossary'
+ if(/evidence mismatch|Invalid evidence/i.test(msg))return 'evidence'
  if(/length parity gap|body is \d+ characters/i.test(msg))return 'card_length_parity'
  if(/page count/i.test(msg))return 'page_count'
  if(/CEFR descriptor review/i.test(msg))return 'cefr_descriptor_review'
@@ -5175,7 +5192,9 @@ export async function runPublishWikiBatch({
   const recordOutcome=(outcome,stopStage,reasons=[],finalModel=null)=>{
    if(outcomeRecorded)return
    outcomeRecorded=true
-   articleTelemetry.push(tracker.finish({outcome,stopStage,reasons,finalModel}))
+   const entry=tracker.finish({outcome,stopStage,reasons,finalModel})
+   if(isIsolatedPilot&&outcome==='skipped_quality')entry.reasons=[...new Set(reasons)]
+   articleTelemetry.push(entry)
   }
   const generationModelsUsed=new Set()
   const invokeForItem=async(prompt,opts={})=>{

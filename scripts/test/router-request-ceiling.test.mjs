@@ -102,3 +102,22 @@ test('a shared minute window can reopen without increasing the HTTP ceiling', as
   await assert.rejects(router.invoke('third'), e => e.isBudget)
   assert.deepEqual(sent, [100000, 160000])
 })
+
+test('a long Retry-After applies across every key of the same Gemini project', async () => {
+  let now = 1_000_000
+  let sent = 0
+  const router = createLLMRouter({
+    env: SIX_KEYS,
+    geminiModels: ['gemini-3.5-flash-lite'],
+    nowFn: () => now,
+    waitImpl: async ms => { now += ms },
+    callGeminiImpl: async () => {
+      sent++
+      throw Object.assign(new Error('RPM'), { status: 429, kind: 'rate_limit', retryAfterMs: 180_000 })
+    },
+  })
+  await assert.rejects(router.invoke('first'))
+  now += 70_000
+  await assert.rejects(router.invoke('second'))
+  assert.equal(sent, 1)
+})

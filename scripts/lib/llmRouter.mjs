@@ -63,7 +63,6 @@ const CIRCUIT_JITTER_MAX_MS = 15_000
 const MAX_WAIT_WHEN_ALL_COOLING_MS = 15_000
 const TEMP_429_COOLDOWN_MS = 60_000
 const MIN_429_COOLDOWN_MS = 2_000
-const MAX_429_COOLDOWN_MS = 65_000
 const UNAVAILABLE_503_COOLDOWN_MS = 120_000
 const GEMINI_503_STREAK_COOLDOWN_MS = 180_000
 const DEFAULT_TIMEOUT_MS = 35_000
@@ -916,7 +915,7 @@ export function createLLMRouter({
         if (unavailableRoutes.has(routeId(route.provider, route.model, route.keyObj.label))) continue
         if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) continue
         const liveCdUntil = routeCooldownUntil.get(routeId(route.provider, route.model, route.keyObj.label)) || 0
-        if (liveCdUntil > nowFn() && (liveCdUntil - nowFn()) > MAX_WAIT_WHEN_ALL_COOLING_MS) continue
+        if (liveCdUntil > nowFn() && !route.isCooldown) continue
         const remBudget = deadlineMs - nowFn()
         if (Number.isFinite(deadlineMs) && remBudget < 10_000) {
           const bErr = new Error(`Runtime budget exhausted (${Math.max(0, Math.round(remBudget / 1000))}s remaining)`)
@@ -1037,14 +1036,15 @@ export function createLLMRouter({
                 onPersistentLock?.(rId, { lockedUntil, reason: 'groq_tpd_exhausted' })
                 break
               }
-              const cd = Math.min(
-                MAX_429_COOLDOWN_MS,
-                Math.max(
-                  MIN_429_COOLDOWN_MS,
-                  Number.isFinite(Number(err.retryAfterMs)) ? Math.ceil(Number(err.retryAfterMs)) + 1000 : TEMP_429_COOLDOWN_MS
-                )
-              )
-              routeCooldownUntil.set(rId, nowFn() + cd)
+              const cd = Number.isFinite(err.retryAfterMs)
+                ? Math.max(MIN_429_COOLDOWN_MS, err.retryAfterMs + 1000)
+                : TEMP_429_COOLDOWN_MS
+              const until = nowFn() + cd
+              const shared = route.provider === 'groq' || geminiSameProject
+              for (const key of shared ? keysByProvider[route.provider] : [route.keyObj]) {
+                const id = routeId(route.provider, route.model, key.label)
+                routeCooldownUntil.set(id, Math.max(until, routeCooldownUntil.get(id) || 0))
+              }
               if (route.provider === 'groq') {
                 recordGroqUsage(route.model, { tokens: GROQ_SAFE_TPM_LIMIT, ts: nowFn() - GROQ_TPM_WINDOW_MS + cd })
               }

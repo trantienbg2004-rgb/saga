@@ -1089,3 +1089,13 @@ test('22. prebuild-clean-public respects SAGA_KEEP_UNCOMMITTED_PUBLIC=1 in CI wi
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('patch search keeps budget for the last advanced card', () => {
+  const pages = Array.from({length: 8}, (_,pageIndex)=>({pageIndex,text:'old'}))
+  const variants = Object.fromEntries(LEVELS.map(l=>[l,{pages}]))
+  const patches = Object.fromEntries(LEVELS.map(l=>[l,{pages:pages.map(p=>({...p,text:'fixed',alternatives:[{text:'other'}]}))}]))
+  const targets = Object.fromEntries(LEVELS.map(l=>[l,{failingPageIndexes:pages.map(p=>p.pageIndex)}]))
+  const result = selectLocalPatchChoices(variants,patches,targets,[],v=>[LEVELS.flatMap(l=>v[l].pages).filter(p=>p.text!=='fixed').length])
+  assert.equal(result.rank[0],0)
+  assert.ok(result.evaluations<=72)
+})
