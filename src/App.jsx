@@ -27,7 +27,7 @@ function getAppHeight() {
   return Math.round(window.visualViewport?.height || window.innerHeight || 0)
 }
 import { loadRecommendationProfile, rememberReading, rankRecommendations } from './lib/recommendationEngine.js'
-import { handleReaderArrowKey } from './lib/readerKeyboard.js'
+import { handleReaderArrowKey, handleReaderDialogKey } from './lib/readerKeyboard.js'
 import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel} from './lib/newsLevels.js'
 import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
@@ -137,13 +137,12 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
 
   const onLevelKeyDown = event => {
     event.stopPropagation()
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      onChange(LEVEL_SEGMENTS[(activeLevelIndex + 1) % LEVEL_SEGMENTS.length].level)
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      onChange(LEVEL_SEGMENTS[(activeLevelIndex - 1 + LEVEL_SEGMENTS.length) % LEVEL_SEGMENTS.length].level)
-    }
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+    if (!delta || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const next = (activeLevelIndex + delta + LEVEL_SEGMENTS.length) % LEVEL_SEGMENTS.length
+    event.currentTarget.querySelectorAll('[role="radio"]')[next].focus()
+    onChange(LEVEL_SEGMENTS[next].level)
   }
 
   return (
@@ -313,7 +312,9 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const figureRef = useRef(null)
   const imgRef = useRef(null)
   const label = photoCaption({ image, caption: fullCaption }) || shortLabel
-  const openLightbox = () => {
+  const photoTrigger = useRef(null)
+  const openLightbox = event => {
+    photoTrigger.current = event.currentTarget
     clearTimeout(lightboxTimerRef.current)
     lightboxTimerRef.current = null
     setLightboxClosing(false)
@@ -439,10 +440,9 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   }, [asset?.url, asset?.width, asset?.height])
   useEffect(() => {
     if (!zoomed) return
-    const closeOnEscape = event => { if (event.key === 'Escape') closeLightbox() }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [zoomed, lightboxClosing])
+    const trigger = photoTrigger.current
+    return () => trigger?.focus({ preventScroll: true })
+  }, [zoomed])
   const handleImgError = () => {
     if (background || !image) return
     const badUrl = asset?.url || ''
@@ -489,7 +489,7 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
         width={heroWidth} height={heroHeight} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
-        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
+        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox(event) } }}
         onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
         onError={handleImgError} />
       <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
@@ -501,8 +501,8 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
         </svg>
       </button>
     </div>
-    {zoomed && createPortal(<div className={'lore-lightbox' + (lightboxClosing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label="Enlarged article photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>
-      <button type="button" className="lore-lightbox-close" aria-label="Close enlarged photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>×</button>
+    {zoomed && createPortal(<div className={'lore-lightbox' + (lightboxClosing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label="Enlarged article photograph" onKeyDown={event => handleReaderDialogKey(event, closeLightbox)} onClick={event => { event.stopPropagation(); closeLightbox() }}>
+      <button type="button" autoFocus className="lore-lightbox-close" aria-label="Close enlarged photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>×</button>
       <img src={asset.url} alt={label} decoding="async" loading="eager" width={heroWidth} height={heroHeight} onClick={event => event.stopPropagation()} />
       {fullCaption && <p className="lore-lightbox-caption" onClick={event => event.stopPropagation()}>{fullCaption}</p>}
     </div>, document.body)}
@@ -998,6 +998,12 @@ function App() {
     }
   }, [])
   const [showCredits, setShowCredits] = useState(false)
+  const creditsTrigger = useRef(null)
+  useEffect(() => {
+    if (!showCredits) return
+    const trigger = creditsTrigger.current
+    return () => trigger?.focus({ preventScroll: true })
+  }, [showCredits])
   const [fullArticleStory, setFullArticleStory] = useState(null)
   const fullArticleOpen = Boolean(fullArticleStory)
   const markBrokenImage = image => {
@@ -3284,7 +3290,7 @@ function App() {
         </div>
         <div className="story-end-actions">
           <div className="story-end-next">Swipe up for the next story</div>
-          <button type="button" className="story-credits" onClick={() => setShowCredits(true)}>Credits</button>
+          <button type="button" className="story-credits" onClick={event => { creditsTrigger.current = event.currentTarget; setShowCredits(true) }}>Credits</button>
         </div>
       </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
@@ -4059,12 +4065,14 @@ function App() {
               className="definition-sheet sources-sheet"
               role="dialog"
               aria-label="Sources and licenses"
+              aria-modal="true"
+              onKeyDown={event => handleReaderDialogKey(event, () => setShowCredits(false))}
               initial={{ transform: 'translate3d(0, 100%, 0)' }}
               animate={{ transform: 'translate3d(0, 0, 0)', transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
               exit={{ transform: 'translate3d(0, 100%, 0)', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
               onClick={event => event.stopPropagation()}
             >
-          <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>
+          <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button autoFocus aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>
           <h2>Sources &amp; credits</h2>
           <p><strong>Article:</strong> {story.attribution || story.sourceTitle || story.title}</p>
           <p><strong>Text license:</strong> {story.license || 'See original article for terms'} {safeStoryUrl(story.licenseUrl) && <a href={safeStoryUrl(story.licenseUrl)} target="_blank" rel="noopener noreferrer">License terms ↗</a>}</p>

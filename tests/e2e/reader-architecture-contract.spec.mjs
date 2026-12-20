@@ -351,8 +351,14 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
     // Verify lightbox trigger still works cleanly on click
     await page.locator('.story-layer:not(.outgoing) .lore-photo-zoom-trigger').click()
     await expect(page.locator('.lore-lightbox[role="dialog"]')).toBeVisible({ timeout: 5000 })
+    const close = page.getByRole('button', { name: 'Close enlarged photograph' })
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Tab')
+    await expect(close).toBeFocused()
+    await expect(page.locator('.story-layer:not(.outgoing) .page-control')).toHaveAttribute('data-page-num', '1')
     await page.keyboard.press('Escape')
-    await page.waitForTimeout(250)
+    await expect(page.locator('.lore-lightbox')).toHaveCount(0)
+    await expect(page.locator('.story-layer:not(.outgoing) .lore-photo-zoom-trigger')).toBeFocused()
 
     await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
     await waitForReaderReady(page)
