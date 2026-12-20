@@ -255,3 +255,21 @@ test('Reviewer repair is limited to rejected cells, never an unscoped rewrite', 
  assert.deepEqual(reviewPatchTargets(['B1-B2:2','C1-C2:2']),{'B1-B2':{fixHeadline:false,failingPageIndexes:[1]},'C1-C2':{fixHeadline:false,failingPageIndexes:[1]}})
  for(const rows of [undefined,[],['C1-C2:0'],['C1-C2:1','B1-B2:2','B1-B2:3','B1-B2:4']])assert.equal(reviewPatchTargets(rows),null)
 })
+
+test('Review edits count distinct pages and isolate wrong senses from prose',async()=>{
+ const {planReviewEdit,applyReviewMeanings}=await import('../publish_wiki_batch.mjs')
+ const bundle={glossary:{chamber:{en:'A bedroom.',ipa:'/test/',cefr:'C1',pos:'noun'}}}
+ const missing=['C1-C2:1','A1-A2:2','B1-B2:2','C1-C2:2']
+ const issues=missing.map((id,i)=>id+': '+(i?'missing qualification':'GLOSSARY[chamber] wrong sense'))
+ const {targets,terms}=planReviewEdit(missing,issues,bundle.glossary)
+ assert.deepEqual(terms,['chamber'])
+ assert.deepEqual(targets['C1-C2'].failingPageIndexes,[1])
+ assert.equal(planReviewEdit(missing,issues.slice(1),bundle.glossary),null)
+ assert.equal(planReviewEdit(missing,issues,{}),null)
+ const corrected={en:'One part of a group that makes laws.',vi:'Một viện của quốc hội.',pos:'noun',ipa:'/bad/'}
+ const next=applyReviewMeanings(bundle,terms,{sense_0:corrected,sense_1:corrected})
+ assert.deepEqual(next.glossary.chamber,{...bundle.glossary.chamber,en:corrected.en,vi:corrected.vi})
+ assert.equal(bundle.glossary.chamber.en,'A bedroom.')
+ assert.equal(applyReviewMeanings(bundle,terms,{}),null)
+ assert.equal(applyReviewMeanings(bundle,terms,{sense_0:{...corrected,pos:'invalid'}}),null)
+})

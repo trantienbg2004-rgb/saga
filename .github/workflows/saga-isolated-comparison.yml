@@ -52,7 +52,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=244
+          offset=248
           limit=4
           code=0
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?

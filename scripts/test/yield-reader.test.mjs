@@ -103,3 +103,13 @@ test('A noun gloss does not displace a finite verb; noun and plural uses stay in
     if (word==='mandate') assert.equal(merged.en_def==='An order.',pos==='noun')
   }
 })
+
+test('Show modern forms of the headword, never obsolete alternatives or inflected particles', async () => {
+  const { dictionaryForms } = await import('../../src/services/dictionaryService.js')
+  const lemmas=JSON.parse(await readFile('public/dict/lemmas.json','utf8'))
+  assert.deepEqual(dictionaryForms('carry out','phrasal verb',lemmas),['carries out','carried out','carrying out'])
+  assert.deepEqual(dictionaryForms('take place','verb',lemmas).sort(),['taken place','takes place','taking place','took place'])
+  assert.deepEqual(dictionaryForms('child','noun',lemmas),['children'])
+  assert.deepEqual(dictionaryForms('look forward to','phrasal verb',lemmas),['looks forward to','looked forward to','looking forward to'])
+  assert.deepEqual(dictionaryForms('all of a sudden','idiom',lemmas),[])
+})

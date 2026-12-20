@@ -725,7 +725,7 @@ export function createLLMRouter({
     const nowMs = nowFn()
     // The Groq routes have a deliberately small output cap and text-only transport;
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
-    const geminiOnly = ['single_pass', 'multi_level_patch', 'final_review'].includes(role)
+    const geminiOnly = ['single_pass', 'multi_level_patch', 'review_patch', 'final_review'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
