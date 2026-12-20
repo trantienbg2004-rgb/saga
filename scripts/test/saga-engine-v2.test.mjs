@@ -1122,17 +1122,18 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   let calls = 0
   const invokeGemini = async (_, {schema}) => {
     calls++
-    const fields = schema.properties.cards.items.properties
-    assert.deepEqual(fields.evidenceIds.items.enum, evidence.map(e=>e.id))
-    assert.deepEqual(fields.imageId.enum, verifiedPhotos.map(p=>p.imageId))
-    return {model:'writer',draft:{cards,headlines,glossary:[]}}
+    const slots = schema.properties.cards.properties
+    assert.deepEqual(slots.IMG_0.properties.evidenceIds.items.enum, evidence.map(e=>e.id))
+    assert.deepEqual(Object.keys(slots), verifiedPhotos.map(p=>p.imageId))
+    assert.equal(slots.IMG_0.properties.imageId, undefined)
+    return {model:'writer',draft:{cards:Object.fromEntries(cards.map(({imageId,...card})=>[imageId,card])),headlines,glossary:[]}}
   }
   const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,...opts})
   assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
   assert.equal((await run({evidence:evidence.slice(0,2)})).ok,false)
   assert.equal(calls,0)
   cards[2].imageId='IMG_0'
-  assert.match((await run()).quality.errors[0], /repeated photo on page 3/)
+  assert.match((await run()).quality.errors[0], /Invalid number of supported cards: 4/)
   cards[2].imageId='IMG_2'
   cards[3].evidenceIds=['unverified']
   assert.match((await run()).quality.errors[0], /Invalid evidence on page 4/)
@@ -1208,4 +1209,11 @@ test('A wrong plural IPA is repaired on the lemma rather than rewriting the scie
   const story = {glossary:{gymnosperm:{lemma:'gymnosperm',ipa:'/ˈdʒɪmnəʊspɜːmz/',en:'A plant with uncovered seeds.'}}}
   assert.deepEqual(glossaryRepairTargets({ok:false,missingMalformedIpaWords:['gymnosperms'],missingWords:['rare']},story),['gymnosperm'])
   assert.deepEqual(glossaryRepairTargets({ok:true,missingWords:['rare']},story),[])
+})
+
+test('Photo briefs prefer distinct suggested evidence in the same section and do not invent links', async () => {
+  const { pairedPhotoBriefs } = await import('../publish_wiki_batch.mjs')
+  const rows = [{id:'P1',sectionIndex:1,text:'The wheel rotates.'},{id:'P2',sectionIndex:1,text:'The river rises.'}]
+  const pics = [{sectionIndex:1,caption:'Wheel'},{sectionIndex:1,caption:'Wheel and river'},{caption:'Bird'}]
+  assert.deepEqual(pairedPhotoBriefs(pics, rows).map(p => p.suggested[0]), ['P1','P2',undefined])
 })
