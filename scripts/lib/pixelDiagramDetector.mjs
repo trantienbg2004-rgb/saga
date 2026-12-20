@@ -259,6 +259,33 @@ export async function createBrowserPixelDecoder(){
  const page=await browser.newPage()
  await page.setContent('<!doctype html><canvas id="c"></canvas>')
  return {
+  async contactSheets(parts){
+   return page.evaluate(async images=>{
+    const sheets=[]
+    for(let start=0;start<images.length;start+=4){
+     const canvas=document.createElement('canvas')
+     canvas.width=1024
+     canvas.height=images.length-start>2?1024:512
+     const ctx=canvas.getContext('2d')
+     ctx.fillStyle='white'
+     ctx.fillRect(0,0,canvas.width,canvas.height)
+     ctx.font='bold 22px sans-serif'
+     ctx.fillStyle='black'
+     for(const [i,{inlineData}] of images.slice(start,start+4).entries()){
+      const photo=new Image()
+      photo.src='data:'+inlineData.mimeType+';base64,'+inlineData.data
+      await photo.decode()
+      const scale=Math.min(504/photo.naturalWidth,476/photo.naturalHeight,1)
+      const w=photo.naturalWidth*scale,h=photo.naturalHeight*scale
+      const x=i%2*512,y=Math.floor(i/2)*512
+      ctx.fillText('Image #'+(start+i+1),x+8,y+24)
+      ctx.drawImage(photo,x+(512-w)/2,y+30+(480-h)/2,w,h)
+     }
+     sheets.push({inlineData:{mimeType:'image/jpeg',data:canvas.toDataURL('image/jpeg',0.94).split(',')[1]}})
+    }
+    return sheets
+   },parts)
+  },
   async decode(buffer,mime='image/jpeg'){
    const dataUrl=`data:${mime};base64,${Buffer.from(buffer).toString('base64')}`
    const res=await page.evaluate(async url=>{

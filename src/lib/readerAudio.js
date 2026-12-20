@@ -403,17 +403,19 @@ export function createArticleReaderController({
     }
   }
 
-  const speakUtteranceQueue = async (chunks, rate, expectedSessionId) => {
+  const speakUtteranceQueue = async (chunks, rate, expectedSessionId, locale) => {
     if (!synth || !UtteranceCtor || !chunks.length) return false
     const voices = await getVoicesReady(synth)
     if (sessionId !== expectedSessionId) return false
-    const preferredVoice = selectBestEnglishVoice(voices)
+    const preferredVoice = selectBestEnglishVoice(locale
+      ? voices.filter(v => v.lang?.replace('_', '-').toLowerCase() === locale.toLowerCase())
+      : voices)
 
     for (const chunk of chunks) {
       if (sessionId !== expectedSessionId) return false
       const finished = await new Promise(resolve => {
         const utterance = new UtteranceCtor(chunk)
-        utterance.lang = preferredVoice?.lang || 'en-US'
+        utterance.lang = preferredVoice?.lang || locale || 'en-US'
         if (preferredVoice) utterance.voice = preferredVoice
         utterance.rate = rate
         utterance.pitch = 1.0
@@ -542,14 +544,14 @@ export function createArticleReaderController({
     return true
   }
 
-  const playWordPronunciation = async (word, { speechRate } = {}) => {
+  const playWordPronunciation = async (word, { speechRate, locale } = {}) => {
     const cleanWord = String(word || '').trim()
     if (!cleanWord) return false
     // Immediately stop any active article narration so two voices never overlap
     stop()
     const expectedSessionId = ++sessionId
 
-    const humanUrl = await lookupWikimediaWordAudio(cleanWord, {
+    const humanUrl = locale ? null : await lookupWikimediaWordAudio(cleanWord, {
       fetchImpl,
       timeoutMs: wordTimeoutMs,
     })
@@ -562,7 +564,7 @@ export function createArticleReaderController({
 
     // Immediate fallback to best Neural/Enhanced English voice at calm learner speed
     const rate = Number.isFinite(Number(speechRate)) && Number(speechRate) > 0 ? Number(speechRate) : 0.92
-    return speakUtteranceQueue([cleanWord], rate, expectedSessionId)
+    return speakUtteranceQueue([cleanWord], rate, expectedSessionId, locale)
   }
 
   return {

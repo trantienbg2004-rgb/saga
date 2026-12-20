@@ -849,13 +849,31 @@ export async function loadLemmaMap({ baseUrl = defaultBaseUrl(), fetchImpl = fet
   return lemmasPromise
 }
 
+// Original learner notes. Levels are SAGA estimates for the whole expression, not its easiest word.
+const phraseNotes = {
+  'carry out': ['phrasal verb', 'B1', '/ˌkæri ˈaʊt/', 'To do a task or perform a planned activity.', 'Scientists carried out three tests.'],
+  'take place': ['verb', 'B1', '/teɪk ˈpleɪs/', 'To happen, often at a particular time or in a particular place.', 'The race took place in May.'],
+  'look forward to': ['phrasal verb', 'B1', '/lʊk ˈfɔːwəd tə/', 'To feel happy about something that will happen.', 'We look forward to meeting you.'],
+  'look up': ['phrasal verb', 'A2', '/lʊk ˈʌp/', 'To search for information in a book or online.', 'I looked the word up in a dictionary.'],
+  'turn on': ['phrasal verb', 'A2', '/tɜːn ˈɒn/', 'To make a light or machine start working.', 'Please turn the fan on.'],
+  'turn off': ['phrasal verb', 'A2', '/tɜːn ˈɒf/', 'To make a light or machine stop working.', 'I turned it off before I left.'],
+  'make a decision': ['collocation', 'B1', '/meɪk ə dɪˈsɪʒən/', 'To choose what to do after thinking about the options.', 'We made a decision to move.'],
+  'break the ice': ['idiom', 'B2', '/breɪk ði ˈaɪs/', 'To help people feel relaxed when they first meet.', 'A joke broke the ice at dinner.'],
+  'pay attention to': ['collocation', 'A2', '/peɪ əˈtenʃən tə/', 'To watch, listen to or think carefully about something.', 'Pay attention to the signs.'],
+}
+
 export async function loadPhraseMap({ baseUrl = defaultBaseUrl(), fetchImpl = fetch } = {}) {
   const key = `${baseUrl}dict/phrases.json`
   if (phrasesPromise && phrasesCacheKey === key) return phrasesPromise
   phrasesCacheKey = key
-  phrasesPromise = fetchJsonSafe(key, fetchImpl).then(data =>
-    data && typeof data === 'object' ? data : {}
-  )
+  phrasesPromise = fetchJsonSafe(key, fetchImpl).then(data => {
+    const phrases = { ...data }
+    for (const [lemma, [p,c,ipa,d,e]] of Object.entries(phraseNotes)) {
+      const senses = phrases[lemma]?.m || []
+      phrases[lemma] = { p, c, ipa, m: [{ p, d, e }, ...senses] }
+    }
+    return phrases
+  })
   return phrasesPromise
 }
 
@@ -1010,9 +1028,18 @@ export function resolveStaticPhrase(
     resolvedLemma: matchedKey,
     sentence,
   })
+  const cue = {
+    'carry out': /\b(orders?|instructions?|command)\b/i.test(sentence) ? /order|fulfill/i : /activity|task|perform/i,
+    'take off': /\b(plane|flight|aircraft|jet|runway|pilot|rocket|helicopter)\b/i.test(sentence) ? /flight|ground/i : /remove/i,
+    'pick up': /\b(station|airport|school|collect|passengers?)\b/i.test(sentence) ? /collect/i : /lift/i,
+    'bring up': /\b(topic|question|issue|meeting|discussion)\b/i.test(sentence) ? /mention/i : null,
+    'look up': /\b(prospects|things|economy)\b/i.test(sentence) ? /prospects/i : /search/i,
+  }[matchedKey]
+  const preferred = cue ? ranked.findIndex(o => cue.test(o.definition)) : phraseNotes[matchedKey] ? ranked.findIndex(o => o.example === phraseNotes[matchedKey][4]) : -1
+  if (preferred > 0) ranked.unshift(...ranked.splice(preferred, 1))
   const primary = ranked[0]
   const pos = String(record.p || primary.partOfSpeech || 'phrase').trim()
-  const phraseCefr = lookupCefr(matchedKey, lemmaMap, record?.c || primary.cefr || '')
+  const phraseCefr = record.c || effectiveCefrWordlist[matchedKey] || ''
 
   return {
     tier: 2,

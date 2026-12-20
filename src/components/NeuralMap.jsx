@@ -528,7 +528,6 @@ export default function NeuralMap({ senses = [], onReviewWord, onOpenStory }) {
             <span className="neural-inspect-status">{selectedStatus}</span>
           </div>
           {selectedSense.definition && <p className="neural-inspect-def">{selectedSense.definition}</p>}
-          {selectedSense.vietnamese && <p className="neural-inspect-vi">{selectedSense.vietnamese}</p>}
           <div className="neural-inspect-actions">
             {onReviewWord && (
               <button

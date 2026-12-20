@@ -11,7 +11,7 @@ import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
-import { refreshCatalog, refillCatalog, hasUnfetchedShards, REFRESH_INTERVAL_MS } from './lib/continuousReader.js'
+import { refreshCatalog, refillCatalog, newestEntries, hasUnfetchedShards, REFRESH_INTERVAL_MS } from './lib/continuousReader.js'
 import { QUEUE_TARGET, queuedUnread, lowOnStories, refreshDue } from './lib/loreStockPolicy.js'
 import { createEdgeNavigation } from './lib/edgeNavigation.js'
 import { photoCaption, photoLabel, photoSourceLink } from './lib/photoPresentation.js'
@@ -32,10 +32,9 @@ import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel}
 import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
 import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
-import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
+import { buildCambridgeUrl, loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
 import {
   createDictionaryCache,
-  detectPhraseAroundTap,
   formatDefinition,
   mergeDictionarySenses,
   resolveTier1Contextual,
@@ -997,6 +996,10 @@ function App() {
       fonts.removeEventListener?.('loadingdone', bump)
     }
   }, [])
+  const newestDialog = useRef(null)
+  const [newest, setNewest] = useState([])
+  const [openingNewest, setOpeningNewest] = useState(false)
+  const [newestError, setNewestError] = useState(false)
   const [showCredits, setShowCredits] = useState(false)
   const creditsTrigger = useRef(null)
   useEffect(() => {
@@ -2352,7 +2355,7 @@ function App() {
       surface: selectedSurface || selected,
       isPhrase: Boolean(lookup.isPhrase || /\s/.test(canonicalWord)),
       definition: def,
-      vietnamese: meaning?.vi || '',
+      vietnamese: '',
       cefr: resolveWordCefr(selected, meaning?.cefr || lookup.cefr || ''),
       phonetic: cleanIpa,
       partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
@@ -2480,8 +2483,8 @@ function App() {
     })
   }, [selected, lookup])
 
-  const speak = value => {
-    articleReaderRef.current?.playWordPronunciation(value, { speechRate: prefs.speechRate })
+  const speak = (value, locale) => {
+    articleReaderRef.current?.playWordPronunciation(value, { speechRate: prefs.speechRate, locale })
   }
   const toggleArticleAudio = () => {
     if (articlePlaying) {
@@ -2923,6 +2926,31 @@ function App() {
     }
   }
 
+  const openNewest = async entry => {
+    const pool = poolsRef.current[0]
+    setOpeningNewest(true)
+    setNewestError(false)
+    try {
+      if (!newestEntries(pool).includes(entry)) throw Error('Catalog changed')
+      const { items } = await refillCatalog({ fetchImpl: fetch, baseUrl: import.meta.env.BASE_URL,
+        pools: [{ ...pool, index: [entry] }], target: 1 })
+      if (!newestDialog.current?.open) return
+      if (!items.length || poolsRef.current[0]?.manifest !== pool.manifest) throw Error('Story unavailable')
+      const prepared = paginateStory(applyNewsLevel(items[0], readingLevelRef.current))
+      catalogByIdRef.current.set(entry.id, prepared)
+      loadedRef.current.add(entry.id)
+      setStories(old => [prepared, ...old.filter(item => storyId(item) !== entry.id)])
+      setStoryIndex(0)
+      setPage(0)
+      setPageMotion(null)
+      newestDialog.current.close()
+    } catch {
+      setNewestError(true)
+    } finally {
+      setOpeningNewest(false)
+    }
+  }
+
   const openStoryFromReview = async (targetStoryId, targetTitle) => {
     const matchStory = s =>
       (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
@@ -3073,43 +3101,19 @@ function App() {
     const cleanSentence = String(sentenceText || '').trim()
       || event?.currentTarget?.closest?.('.saga-sentence')?.textContent?.trim()
       || ''
-    const rawSurface = surfaceText || word
-    let targetWord = word
-    let targetSurface = rawSurface
-    let nextPhraseCtx = null
-
-    if (String(word || '').includes(' ')) {
-      nextPhraseCtx = { phrase: word, phraseSurface: rawSurface, word: '', wordSurface: '', mode: 'phrase' }
-    } else if (cleanSentence) {
-      const phraseHit = detectPhraseAroundTap(cleanSentence, rawSurface, {
-        storyPhrases: activeStory?.phrases,
-        staticPhrases,
-      })
-      if (phraseHit) {
-        targetWord = phraseHit.phrase
-        targetSurface = phraseHit.surface
-        nextPhraseCtx = {
-          phrase: phraseHit.phrase,
-          phraseSurface: phraseHit.surface,
-          word,
-          wordSurface: rawSurface,
-          mode: 'phrase',
-        }
-      }
-    }
-
-    setSelectedGlossaryEntry(nextPhraseCtx?.mode === 'phrase' && targetWord !== word ? null : (glossaryEntry || null))
-    setSelectedSurface(targetSurface)
+    const rawSurface = glossaryEntry?.isStaticPhrase ? glossaryEntry.surface : surfaceText || word
+    setSelectedGlossaryEntry(glossaryEntry || null)
+    setSelectedSurface(rawSurface)
     setSelectedSentenceOverride(cleanSentence)
-    setSelectedPhraseContext(nextPhraseCtx)
-    setSelected(targetWord)
-    if (activeStory && targetWord) {
+    setSelectedPhraseContext(word.includes(' ') ? { phrase: word, phraseSurface: rawSurface, mode: 'phrase' } : null)
+    setSelected(word)
+    if (activeStory && word) {
       persistTelemetry(prev =>
         recordTelemetrySession(prev, {
           storyId: storyId(activeStory),
           level: readingLevelRef.current,
           totalWords: countStoryWords(activeStory),
-          tappedWord: targetWord,
+          tappedWord: word,
           completed: false,
         })
       )
@@ -3158,7 +3162,7 @@ function App() {
   // page index (often page 0) and could not progress beyond page 2.
   useEffect(() => {
     const onKey = event => handleReaderArrowKey(event, {
-      enabled: tab === 'read' && !selected && !showCredits && !fullArticleOpen && !!story,
+      enabled: tab === 'read' && !selected && !newestDialog.current?.open && !showCredits && !fullArticleOpen && !!story,
       onNextPage: () => changePage(1),
       onPrevPage: () => changePage(-1),
       onNextStory: () => changeStory(1),
@@ -3250,7 +3254,7 @@ function App() {
         return <p key={pIdx} className="article-paragraph">{blockSentences.map((seg, localIdx) => {
           const sIdx = runningSentenceIdx++
           const [, leading, core, trailing] = seg.match(/^(\s*)([\s\S]*?)(\s*)$/) || ['', '', seg, '']
-          const tokens = core ? tokenizeWithGlossary(core, item.glossary, staticPhrases, lemmaMap) : []
+          const tokens = core ? tokenizeWithGlossary(core, item.glossary, staticPhrases, lemmaMap, item.phrases) : []
           const clustered = groupTokenClusters(tokens)
           const isCurrentSentence = highlightActive && activeSentenceIndex === sIdx
           const isDimmedSentence = highlightActive && activeSentenceIndex !== sIdx
@@ -3278,7 +3282,15 @@ function App() {
             <LevelSegmentedControl readingLevel={indicatorLevel} onChange={changeReadingLevel} />
           )}
         </div>
-        <span className="saga-toolbar-story" title={topicLabel}>{topicLabel}</span>
+        <button className="saga-toolbar-story newest-trigger" type="button" disabled={!interactive}
+          aria-haspopup="dialog" aria-label="Newest" onClick={() => {
+            stopSpeech()
+            setNewest(newestEntries(poolsRef.current[0]))
+            setNewestError(false)
+            newestDialog.current.showModal()
+          }}>
+          <span className="saga-toolbar-story" title={topicLabel}>{topicLabel}</span>Newest ▾
+        </button>
         <div className="saga-topbar-slot saga-topbar-right">
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
@@ -3579,7 +3591,6 @@ function App() {
                             {(item.definition || offlineMeaning(group.word)) && (
                               <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
                             )}
-                            {item.vietnamese && <p className="saved-item-vi">{item.vietnamese}</p>}
                             {item.sentence && (
                               <blockquote className="saved-item-quote">
                                 <HighlightedContext sentence={item.sentence} word={group.word} />
@@ -3617,7 +3628,6 @@ function App() {
                                     </div>
                                   </div>
                                   {defText && <p className="saved-item-def">{defText}</p>}
-                                  {sense.vietnamese && <p className="saved-item-vi">{sense.vietnamese}</p>}
                                   {sense.sentence && (
                                     <blockquote className="saved-item-quote">
                                       <HighlightedContext sentence={sense.sentence} word={group.word} />
@@ -4038,6 +4048,17 @@ function App() {
           </div>
         )}
       </main>
+      <dialog ref={newestDialog} className="newest-list" aria-labelledby="newest-title">
+        <div className="sheet-header"><strong id="newest-title">Newest</strong>
+          <button type="button" aria-label="Close newest" onClick={() => newestDialog.current.close()}>×</button>
+        </div>
+        {newestError && <p role="alert">Could not load this story. Reopen Newest to retry.</p>}
+        {!newest.length && <p>No recent stories available.</p>}
+        {newest.map(entry => <button key={entry.id} type="button" disabled={openingNewest} onClick={() => openNewest(entry)}>
+          <time dateTime={entry.publishedAt}>{new Date(entry.publishedAt).toLocaleDateString('en-GB')}</time>
+          {entry.title}
+        </button>)}
+      </dialog>
       <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => (
         <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}>
           <Icon name={icon} size={23}/><span>{label}</span>
@@ -4166,7 +4187,6 @@ function App() {
               seenDefs.add(normalizeSenseDef(tier1Def))
               displayOptions.push({
                 definition: tier1Def,
-                vi: String(lookup.vi || activeMeaning?.vi || '').trim(),
                 cefr: String(lookup.cefr || activeMeaning?.cefr || '').trim(),
                 contextual: Boolean(lookup.contextual || lookup.tier === 1),
                 phonetic: ipaText,
@@ -4181,7 +4201,6 @@ function App() {
               seenDefs.add(key)
               displayOptions.push({
                 definition: optDef,
-                vi: String(opt.vi || '').trim(),
                 cefr: String(opt.cefr || '').trim(),
                 contextual: Boolean(opt.contextual),
                 phonetic: opt.phonetic || ipaText,
@@ -4202,9 +4221,12 @@ function App() {
                       </span>
                     )}
                     {ipaText && <span className="dict-ipa">{ipaText}</span>}
-                    <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
-                      <Icon name="volume" size={16}/>
-                    </button>
+                    <span className="dict-accents">{['GB','US'].map(region => (
+                      <button key={region} type="button" className="dict-speak-btn" onClick={() => speak(headingWord, 'en-' + region)}
+                        aria-label={'Listen to ' + headingWord + (region === 'GB' ? ' in British English' : ' in American English')}>
+                        {region === 'GB' ? 'UK' : 'US'}
+                      </button>
+                    ))}</span>
                   </div>
                   <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
                     <Icon name="close" size={20}/>
@@ -4233,6 +4255,7 @@ function App() {
                 )}
               </div>
               <div ref={sheetScrollRef} className="lookup-details">
+                {selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase() && <p className="dict-status-note">In the text: {selectedSurface}</p>}
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
                 {lookup.status === 'success' && <>
                   {displayOptions.length > 0 ? (
@@ -4252,6 +4275,7 @@ function App() {
                                 )}
                                 <span className="dict-sense-def">{opt.definition}</span>
                               </div>
+                              {(opt.example || (idx === 0 && selectedSentence)) && <p className="dict-sense-example">{opt.example || selectedSentence}</p>}
                             </div>
                             <button
                               type="button"
@@ -4285,6 +4309,7 @@ function App() {
                     </div>
                   )}
                 </>}
+                <a className="dict-phrase-toggle" href={buildCambridgeUrl(headingWord)} target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>
             </>

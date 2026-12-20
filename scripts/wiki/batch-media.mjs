@@ -993,7 +993,7 @@ export const VISION_FILTER_SCHEMA={
 }
 
 /** Bump when the vision prompt, scoring rule or model family changes. */
-export const VISION_POLICY_VERSION='vision-3'
+export const VISION_POLICY_VERSION='vision-4'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
@@ -1007,6 +1007,7 @@ export async function filterPhotosWithVision(photos,{
  source={},
  topic='',
  callVision,
+ contactSheets=null,
  fetchImpl=fetch,
  maxImages=LORE_CARDS_MAX_PHOTOS,
  timeoutMs=8000,
@@ -1089,6 +1090,7 @@ export async function filterPhotosWithVision(photos,{
  if(fetchedPhotos.length){
   const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
   const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
+  const sheets=contactSheets&&extraParts.length>=3?await contactSheets(extraParts).catch(()=>null):null
   const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
 
   const prompt=[
@@ -1096,7 +1098,7 @@ export async function filterPhotosWithVision(photos,{
    `Era / period context: ${eraHint}`,
    leadSnippet?`Article summary: ${leadSnippet}`:'',
    '',
-   'Attached images in exact order:',
+   sheets?'Each numbered tile is ONE separate candidate, not a collage. Match Image # to the manifest. Ignore white borders, labels and empty slots. Reject any uncertain or unclear image.':'Attached images in exact order:',
    manifest,
    '',
    'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph (score >= 4, rejectType="none").',
@@ -1112,7 +1114,7 @@ export async function filterPhotosWithVision(photos,{
 
   let result
   try{
-   result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
+   result=await callVision(prompt,VISION_FILTER_SCHEMA,sheets||extraParts)
   }catch(err){
    console.warn(`[batch]   -> Image check failed (${err?.message||err}); candidate deferred.`)
    throw err

@@ -3,6 +3,10 @@ import {fetchManifest,newsChunkOrder,scanFeed,fetchWithTimeout,validStories,read
 import {pickGlobalCandidates} from './recommendationEngine.js'
 export const PUBLISHED_POOLS=['wiki-reader']
 const WIKI_POOL='wiki-reader'
+export function newestEntries(pool) {
+ return (pool?.index || []).filter(row => row.contentType === 'wiki' && Number.isFinite(Date.parse(row.publishedAt)))
+  .sort((a,b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0,20)
+}
 export const REFRESH_INTERVAL_MS=3*60_000
 const getBuildCatalog=()=>typeof __SAGA_BUILD_CATALOG__!=='undefined'?__SAGA_BUILD_CATALOG__:null
 export function isStaleManifestForBuild(manifest,buildCatalog=getBuildCatalog()){
