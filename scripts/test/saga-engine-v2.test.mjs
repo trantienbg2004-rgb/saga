@@ -1217,3 +1217,13 @@ test('Photo briefs prefer distinct suggested evidence in the same section and do
   const pics = [{sectionIndex:1,caption:'Wheel'},{sectionIndex:1,caption:'Wheel and river'},{caption:'Bird'}]
   assert.deepEqual(pairedPhotoBriefs(pics, rows).map(p => p.suggested[0]), ['P1','P2',undefined])
 })
+
+test('Interrupted staging retains unknown requests and only numeric usage fields', async () => {
+  const snapshots=[]
+  const counted=createCountingFetch(async()=>Response.json({usage:{total_tokens:54,prompt_tokens:'private'}}),s=>snapshots.push(s))
+  await counted('https://api.groq.com/openai/v1/chat/completions?key=private',{},'review_patch')
+  assert.equal(snapshots[0].byCategory.groq,1)
+  assert.equal(snapshots[0].aiResponses.length,0)
+  assert.equal(snapshots[1].aiResponses[0].tokens,54)
+  assert.ok(!JSON.stringify(snapshots).includes('private'))
+})

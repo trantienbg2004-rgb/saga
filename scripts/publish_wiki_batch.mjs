@@ -4090,6 +4090,8 @@ async function repairAndHydrateLoreCardsDraft({
  }
 
 
+ const firstDraftClean=quality.ok
+ const firstPassByLevel=Object.fromEntries(LEVELS.map(level=>[level,collectLevelTextErrors(quality,level).length===0]))
  const snapshot=()=>({variants:structuredClone(variants),glossary:structuredClone(glossaryState),normalizedDraft,quality,hydration})
  const restore=prev=>{
   for(const level of LEVELS)variants[level]=prev.variants[level]
@@ -4275,6 +4277,7 @@ async function repairAndHydrateLoreCardsDraft({
   quality,
   geminiCalls,
   modelsUsed:[...modelsUsed],
+  ...(paired?{firstDraftClean,firstPassByLevel}:{}),
   hydratedFromCache:hydration.hydratedFromCache||0,
   hydratedFromDict:hydration.hydratedFromDict||0
  }
@@ -5414,13 +5417,14 @@ export async function runPublishWikiBatch({
   const prevQueueStatus=item.status
   const myReserved=[]
   const tracker=createArticleCallTracker(item)
+  let firstDraftClean=null
   let outcomeRecorded=false
   const recordOutcome=(outcome,stopStage,reasons=[],finalModel=null)=>{
    if(outcomeRecorded)return
    outcomeRecorded=true
    const entry=tracker.finish({outcome,stopStage,reasons,finalModel})
    if(isIsolatedPilot&&(outcome==='skipped_quality'||stopStage==='final_review'))entry.reasons=[...new Set(reasons)]
-   if(isIsolatedPilot){entry.writers=[...generationModelsUsed];entry.reviewer=finalReviewer;entry.bands=reviewedBands}
+   if(isIsolatedPilot){entry.firstDraftClean=firstDraftClean;entry.writers=[...generationModelsUsed];entry.reviewer=finalReviewer;entry.bands=reviewedBands}
    articleTelemetry.push(entry)
   }
   let finalReviewer=null,reviewedBands=null
@@ -5744,6 +5748,7 @@ export async function runPublishWikiBatch({
      articleGeminiCalls+=threeStep.geminiCalls||0
      stepOutcome={...threeStep,geminiCalls:articleGeminiCalls}
     }
+    firstDraftClean=stepOutcome?.firstDraftClean??null
     if(stepOutcome?.firstPassByLevel){
      for(const lvl of LEVELS){
       if(stepOutcome.firstPassByLevel[lvl]!==undefined){
