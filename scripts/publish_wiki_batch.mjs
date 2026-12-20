@@ -4604,12 +4604,19 @@ export async function generateLoreCardsV2ThreeStep({
  // Step 2: 3 independent calls (A1-A2, B1-B2, C1-C2) with unwrap + 2x incomplete-variant retry
  let variants={}
  const perLevelGlossaries={}
- for(const level of LEVELS){
+ let checkpointWriteTail=Promise.resolve()
+ const saveLevelCheckpoint=async(level,variant,glossary)=>{
+  variants[level]=variant
+  perLevelGlossaries[level]=glossary
+  checkpointWriteTail=checkpointWriteTail.then(()=>saveCkpt({blueprint,lockedOutline,variants,perLevelGlossaries}))
+  await checkpointWriteTail
+ }
+ try{
+  await Promise.all(LEVELS.map(async level=>{
   const cachedLvl=ckptVariants[level]
   if(cachedLvl&&Array.isArray(cachedLvl.pages)&&cachedLvl.pages.length>=lockedOutline.length){
-   variants[level]=cachedLvl
-   perLevelGlossaries[level]=Array.isArray(ckptGlossaries[level])?ckptGlossaries[level]:[]
-   continue
+   await saveLevelCheckpoint(level,cachedLvl,Array.isArray(ckptGlossaries[level])?ckptGlossaries[level]:[])
+   return
   }
   const baseLvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
   let rawLvl={}
@@ -4628,12 +4635,14 @@ export async function generateLoreCardsV2ThreeStep({
    }))
    if(pages.length>=lockedOutline.length&&pages.length>=LORE_CARDS_PAGE_BOUNDS.min)break
   }
-  variants[level]={
+  const variant={
    headline:rawLvl.headline||'',
    pages
   }
-  perLevelGlossaries[level]=Array.isArray(rawLvl.glossary)?rawLvl.glossary:[]
-  await saveCkpt({blueprint,lockedOutline,variants,perLevelGlossaries})
+  await saveLevelCheckpoint(level,variant,Array.isArray(rawLvl.glossary)?rawLvl.glossary:[])
+  }))
+ }finally{
+  await checkpointWriteTail
  }
 
  // Zero-AI local optimizer picks the optimal text/altText combination across A/B/C before repair calls
