@@ -204,13 +204,13 @@ for (const orientation of ['landscape', 'portrait']) test(`Test-only V3 boundary
         text: 'Electroencephalography recordings revealed clear rhythmic patterns while operators adjusted sensitive frequency filters. Every instrument maintained consistent accuracy across cold desert nights, alpine valleys, and humid maritime mornings.',
         image: landscapeImg,
         caption: 'Frequency Filter Oscilloscope Trace',
-        imageProvenance: { credit: 'Test Lab 3', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test3.svg', originType: 'wikimedia-commons' },
+        imageProvenance: { credit: 'Test Lab 3', creditUrl: 'https://fixtures.invalid/credit', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test3.svg', originType: 'wikimedia-commons' },
       },
       {
         text: 'Microelectronics packaging protected fragile circuits from intense vibration during high-altitude atmospheric flights. Final laboratory reports confirmed that long-term durability far exceeded all initial engineering design expectations.',
         image: portraitImg,
         caption: 'Circuit Housing After Flight Testing',
-        imageProvenance: { credit: 'Test Lab 4', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test4.svg', originType: 'wikimedia-commons' },
+        imageProvenance: { credit: 'Test Lab 4', creditUrl: 'javascript:alert(1)', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test4.svg', originType: 'wikimedia-commons' },
       },
     ],
   })
@@ -297,6 +297,13 @@ for (const orientation of ['landscape', 'portrait']) test(`Test-only V3 boundary
         expect(m.imgLoaded).toBe(true)
         expect(m.aspectDelta, `fixture ${vp.name} ${lv.key} aspectDelta`).toBeLessThanOrEqual(0.08)
       }
+      for (let i = 0; i < 4; i++) await page.locator('[data-story-slot="0"] .page-arrow-next').click()
+      await page.getByRole('button', { name: 'Credits', exact: true }).click()
+      const credits = page.getByRole('dialog', { name: 'Sources and licenses' })
+      await expect(credits.getByRole('link', { name: 'Test Lab 3' })).toHaveAttribute('href', 'https://fixtures.invalid/credit')
+      await expect(credits.getByRole('link', { name: 'Test Lab 4' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Close sources' }).click()
+      await expect(credits).toBeHidden()
     } finally {
       await context.close()
     }
