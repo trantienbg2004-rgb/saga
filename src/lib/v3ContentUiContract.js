@@ -1,5 +1,5 @@
 /**
- * SAGA V3 Content-UI Contract — Single Source of Truth (v3.2.0)
+ * SAGA V3 Content-UI Contract â€” Single Source of Truth (v3.2.0)
  *
  * Immutable design law (Section E1 / E1.3):
  * - Typography (font-size, line-height) and media-stage budget scale ONLY with
@@ -62,17 +62,11 @@ export const V3_NEW_BATCH_PARITY = Object.freeze({
   maxLevelDiffChars: V3_NEW_BATCH_MAX_LEVEL_DIFF_CHARS,
 })
 
-/**
- * Enforces the unified new-article length & A/B/C parity contract across all
- * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
- * - Same page count (4..8) and matching photo sequence across A1-A2, B1-B2, C1-C2
- * - Every page (including the last page) within 200..265 visible graphemes
- * - Max spread across A/B/C on the same page <= 35 visible graphemes
- */
 export function validatePageEvidence(variants, evidence) {
   const errors = []
-  const known = evidence && new Set(evidence.map(row => row.id))
+  const known = evidence === undefined ? null : new Set(Array.isArray(evidence) ? evidence.map(row => row?.id) : [])
   const lists = V3_LEVELS.map(level => variants?.[level]?.pages || [])
+  if (lists.some(list => !Array.isArray(list) || !list.length)) return ['Missing pages for evidence check']
   for (let i = 0; i < Math.max(...lists.map(list => list.length)); i++) {
     const citations = lists.map(list => list[i]?.evidenceIds)
     if (citations.some(ids => !Array.isArray(ids) || !ids.length ||
@@ -85,6 +79,13 @@ export function validatePageEvidence(variants, evidence) {
   return errors
 }
 
+/**
+ * Enforces the unified new-article length & A/B/C parity contract across all
+ * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
+ * - Same page count (4..8) and matching photo sequence across A1-A2, B1-B2, C1-C2
+ * - Every page (including the last page) within 200..265 visible graphemes
+ * - Max spread across A/B/C on the same page <= 35 visible graphemes
+ */
 export function validateNewBatchLengthParity(story, {
   minChars = V3_NEW_BATCH_PARITY.minChars,
   maxChars = V3_NEW_BATCH_PARITY.maxChars,
@@ -327,7 +328,7 @@ export function computeAdaptiveReaderChrome({ width, appHeight, mode = 'portrait
 
 /**
  * Unified continuous adaptive layout calculator driven strictly by viewport/stage
- * dimensions and mode — never by CEFR level, page index, or story text.
+ * dimensions and mode â€” never by CEFR level, page index, or story text.
  */
 export function computeAdaptiveReaderLayout({
   width,

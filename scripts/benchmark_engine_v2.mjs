@@ -416,8 +416,10 @@ async function runRealStagingBenchmark({
     const httpSourceRequests = finalHttp.totalHttpRequests - httpAiRequests
 
     return {
-      ok: true,
+      ok: published > 0,
       reportType: 'full-staging-benchmark',
+      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory }) =>
+        ({ title, outcome, stopStage, errorCategory })),
       productionConfigParity: {
         loreCardsV2: true,
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,

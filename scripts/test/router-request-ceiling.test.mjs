@@ -87,3 +87,18 @@ test('direct vision requests and routed generation share the same HTTP ceiling',
   assert.equal(sent, 1)
   assert.equal(router.getStats().http.byRole.vision, 1)
 })
+
+test('a shared minute window can reopen without increasing the HTTP ceiling', async () => {
+  let now = 100000
+  const sent = []
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'one', SAGA_GEMINI_RPM: '1' },
+    geminiModels: ['gemini-3.5-flash-lite'], maxHttpRequests: 2,
+    nowFn: () => now, waitImpl: async ms => { now += ms },
+    callGeminiImpl: viaFetch, fetchImpl: async () => { sent.push(now); return new Response('{}') },
+  })
+  await router.invoke('first')
+  await router.invoke('second')
+  await assert.rejects(router.invoke('third'), e => e.isBudget)
+  assert.deepEqual(sent, [100000, 160000])
+})

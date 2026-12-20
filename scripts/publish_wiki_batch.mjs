@@ -6134,7 +6134,7 @@ export async function runPublishWikiBatch({
   if(activeCache)activeCache.flush()
   if(preparedPool&&consumedPoolKeys.size&&resolvedPoolFile){
    preparedPool.items=(preparedPool.items||[]).filter(pkt=>!consumedPoolKeys.has(pkt?.key))
-   await savePreparedPool(resolvedPoolFile,preparedPool).catch(()=>{})
+   await savePreparedPool(resolvedPoolFile,preparedPool).catch(err=>console.warn('[batch] Failed to checkpoint prepared pool:',err.message))
   }
  }
 

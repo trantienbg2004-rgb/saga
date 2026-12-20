@@ -571,6 +571,12 @@ export function createLLMRouter({
   // One router per run. Unless independent projects are proven, all keys share
   // their provider's allowance. These are local ceilings, not account entitlements.
   const reservations = { gemini: [], groq: [] }
+  const providerLimit = (provider, unit) => {
+    const configured = env?.[`SAGA_${provider.toUpperCase()}_${unit}`]
+    return configured == null || configured === ''
+      ? (unit === 'RPM' ? 60_000 / PROVIDER_PACING_MS[provider] : Infinity)
+      : Number(configured)
+  }
   const countedFetch = (provider, role, model, attempt) => (url, init) => {
     if (maxHttpRequests > 0 && http.total >= maxHttpRequests) {
       const err = new Error(`AI request ceiling reached (${http.total}/${maxHttpRequests} HTTP requests this run)`)
@@ -588,10 +594,7 @@ export function createLLMRouter({
     const sums = rows => rows.reduce((n, e) => n + e.tokens, 0)
     const usage = { RPM: minute.length + 1, TPM: sums(minute) + tokens, RPD: day.length + 1, TPD: sums(day) + tokens }
     for (const [unit, projected] of Object.entries(usage)) {
-      const configured = env?.[`SAGA_${provider.toUpperCase()}_${unit}`]
-      const limit = configured == null || configured === ''
-        ? (unit === 'RPM' ? 60_000 / PROVIDER_PACING_MS[provider] : Infinity)
-        : Number(configured)
+      const limit = providerLimit(provider, unit)
       if (!(limit > 0 && projected <= limit)) {
         throw Object.assign(new Error(`${provider} shared ${unit} budget exhausted`), { kind: 'budget_exhausted', isBudget: true })
       }
@@ -933,6 +936,14 @@ export function createLLMRouter({
           await waitImpl(boundedWait)
         }
 
+        // Wait before starting the HTTP timeout. The transport still reserves atomically.
+        const now = nowFn()
+        const minute = reservations[route.provider].filter(entry => now - entry.ts < 60_000)
+        if (minute.length && minute.length >= providerLimit(route.provider, 'RPM') &&
+            !(maxHttpRequests > 0 && http.total >= maxHttpRequests)) {
+          const delay = minute[0].ts + 60_000 - now
+          if (now + delay + 10_000 <= deadlineMs) await waitImpl(delay)
+        }
         const clampedTimeout = Number.isFinite(deadlineMs)
           ? Math.max(5_000, Math.min(timeoutMs, Math.floor((deadlineMs - nowFn()) - 2_000)))
           : timeoutMs

@@ -379,10 +379,10 @@ export async function runPreparePool({
     }
   } finally {
     if (pixelDecoder) await pixelDecoder.close().catch(() => {})
-    await savePreparedPool(poolFile, pool).catch(() => {})
     activeCache.flush()
+    await savePreparedPool(poolFile, pool)
     if (queueDirty) {
-      await writeJsonAtomic(queueFile, queue).catch(() => {})
+      await writeJsonAtomic(queueFile, queue)
     }
   }
   return { ready: pool.items.length, added, skippedNoImage, skippedPrecheck, scanned, timedOut, poolFile }

@@ -778,6 +778,8 @@ test('11. Staging benchmark countingFetch preserves isLiveFetch and verifyFreeTi
   const freeCheck = verifyFreeTierRoutes({ GEMINI_API_KEY: 'dummy', GEMINI_MODEL: 'gemini-3.5-flash-lite', SAGA_FREE_TIER_CONFIRMED: '1' })
   assert.equal(freeCheck.freeTierRoutesOnly, true)
   assert.equal(freeCheck.ownerFreeTierConfirmed, true)
+  const pooled = verifyFreeTierRoutes({ GEMINI_API_KEY: 'first', GEMINI_API_KEYS: 'first,second;third' })
+  assert.equal(pooled.geminiKeyCount, 3)
 })
 
 test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid models, and llmRouter separates measured vs estimated tokens', async () => {
