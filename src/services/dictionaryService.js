@@ -272,6 +272,32 @@ const PLURAL_WITHOUT_S = new Set(['people', 'men', 'women', 'children', 'police'
 const PLURAL_MODIFIERS = new Set(['sports', 'news', 'arms', 'sales', 'savings', 'goods', 'politics', 'physics', 'mathematics', 'economics', 'series', 'species', 'always', 'perhaps', 'sometimes', 'across', 'besides', 'towards', 'afterwards', 'overseas', 'united', 'states', 'nations'])
 const isVerbFormWord = word => Boolean(word) && (IRREGULAR_VERB_FORMS.has(word) || (/ed$/u.test(word) && word.length >= 5))
 
+// Only display attested modern forms. The raw lemma index also contains obsolete spellings.
+export function dictionaryForms(headword, pos, lemmaMap) {
+  const [word, ...tail] = normalizeLookupTerm(headword).split(' ')
+  if (!word || !lemmaMap) return []
+  const verb = /^(?:phrasal verb|verb|v\.?)$/i.test(pos) || ['make a decision','pay attention to','break the ice'].includes(headword)
+  const noun = !tail.length && /^noun$/i.test(pos)
+  const adj = !tail.length && /^adj(?:ective)?$/i.test(pos)
+  if (!verb && !noun && !adj) return []
+  const irregular = Object.keys(IRREGULAR_LEMMAS).filter(form =>
+    IRREGULAR_LEMMAS[form] === word && IRREGULAR_VERB_FORMS.has(form) === verb)
+  const stem = word.replace(/([^aeiou])y$/, '$1i')
+  const suffix = stem !== word || /(?:s|x|z|ch|sh)$/.test(word) ? 'es' : 's'
+  const base = word.replace(/([^e])e$/, '$1')
+  const stems = [base, word + word.slice(-1)]
+  const forms = [...irregular]
+  if (verb || (noun && !irregular.length)) forms.push(stem + suffix)
+  if (verb) {
+    if (!irregular.length) forms.push(stem + (stem.endsWith('e') ? 'd' : 'ed'), stems[1] + 'ed')
+    forms.push(...stems.map(s => s + 'ing'), word.replace(/ie$/, 'y') + 'ing')
+  }
+  if (adj && !irregular.length) {
+    for (const s of [stem === word ? base : stem, stems[1]]) forms.push(s + 'er', s + 'est')
+  }
+  return [...new Set(forms)].filter(s => s !== word && lemmaMap[s] === word).map(s => [s, ...tail].join(' '))
+}
+
 export function suffixLemmaCandidates(word) {
   const w = normalizeLookupTerm(word)
   if (!w || w.includes(' ') || FUNCTION_WORD_GUARD.has(w)) return []

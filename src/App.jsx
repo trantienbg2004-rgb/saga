@@ -32,7 +32,7 @@ import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel}
 import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
 import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
-import { buildCambridgeUrl, loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
+import { buildCambridgeUrl, dictionaryForms, loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
 import {
   createDictionaryCache,
   formatDefinition,
@@ -4160,6 +4160,7 @@ function App() {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
             const posBadge = lookup.pos || activeMeaning?.partOfSpeech || ''
+            const forms = dictionaryForms(headingWord, posBadge, lemmaMap)
             const ipaText = sanitizeIpaForHeadword(lookup.ipa || activeMeaning?.phonetic || '', headingWord)
             const POS_ABBR = {
               noun: 'n.',
@@ -4309,6 +4310,7 @@ function App() {
                     </div>
                   )}
                 </>}
+                {forms.length > 0 && <p className="dict-sense-example" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
                 <a className="dict-phrase-toggle" href={buildCambridgeUrl(headingWord)} target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>

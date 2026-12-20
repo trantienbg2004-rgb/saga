@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test'
 
+test.afterEach(async ({page}) => {
+  // WebKit may still be prefetching the next shard when the assertions finish.
+  await page.unrouteAll({behavior:'wait'})
+})
+
 test('Newest can open the latest indexed story; phrase lookup and saving stay local', async ({page}) => {
   await page.setViewportSize({width: 375, height: 667})
   const ai = []
@@ -34,6 +39,7 @@ test('Newest can open the latest indexed story; phrase lookup and saving stay lo
   await expect.poll(async () => titles.includes((await layer.locator('h1').first().textContent()).trim())).toBe(true)
   await layer.getByRole('button',{name:'carried out',exact:true}).first().click()
   await expect(page.locator('.dict-head-title-wrap')).toContainText(/carry out/i)
+  await expect(page.getByLabel('Word forms')).toContainText('carried out')
   await expect(page.getByRole('link',{name:/Cambridge Dictionary/})).toBeVisible()
   await page.getByRole('button',{name:'Save meaning',exact:true}).first().click()
   await expect(page.getByRole('button',{name:'Remove saved meaning'}).first()).toBeVisible()
