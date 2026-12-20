@@ -28,6 +28,8 @@ jobs:
       - name: Validate unedited candidates in temporary catalogs
         timeout-minutes: 20
         env:
+          GEMINI_MODEL: gemini-3.6-flash
+          GEMINI_FALLBACK_MODELS: gemini-3.5-flash-lite
           SAGA_ROUTER_TRANSIENT_RETRY: '0'
           SAGA_RESUME_STAGING: '1'
           SAGA_SAVE_FAILED_DRAFTS: '1'

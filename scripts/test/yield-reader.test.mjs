@@ -82,3 +82,24 @@ test('rank common noun senses without replacing a verb or a story-specific gloss
     glossary:[{surface:'field',lemma:'field',en_def:'A specific area.'}]})
   assert.equal(gloss.en_def,'A specific area.')
 })
+
+test('A noun gloss does not displace a finite verb; noun and plural uses stay intact', async () => {
+  const { mergeDictionarySenses, resolveTier1Contextual } = await import('../../src/lib/dictionary.js')
+  const fetchImpl = async url => new Response(await readFile('public/' + url))
+  const story={glossary:{mandate:{pos:'noun',lemma:'mandate',en:'An order.'}}}
+  const gloss=resolveTier1Contextual('mandate',story)
+  assert.equal(gloss.pos,'noun')
+  for (const [word,sentence,pos] of [
+    ['mandate','The rules strictly mandate helmets.','verb'],
+    ['mandate','They had a mandate.','noun'],
+    ['remains','The road remains closed.','verb'],
+    ['remains','The remains of the boat were found.','noun'],
+    ['carries','The work carries a risk.','verb'],
+    ['oldest','This is the oldest surviving ship.','adj'],
+  ]) {
+    const hit=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    const merged=mergeDictionarySenses(word==='mandate'?gloss:null,hit)
+    assert.equal(merged.pos,pos,sentence)
+    if (word==='mandate') assert.equal(merged.en_def==='An order.',pos==='noun')
+  }
+})
