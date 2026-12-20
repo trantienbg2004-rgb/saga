@@ -1,3 +1,4 @@
+import { tokenizeWithGlossary, storyPhraseEntries } from '../utils/dictionaryTokenizer.js'
 import { safeLocalStorage } from './safeStorage.js'
 
 // SAGA 2-Tier Static Dictionary Engine (Tier 1: 0ms build-time contextual glossary,
@@ -344,82 +345,17 @@ export function resolveTier1Phrase(rawPhrase, story) {
  * Longest-match-first (4 -> 3 -> 2 words) phrase detector around a tapped word in a sentence.
  * Checks story.phrases (Tier 1) then staticPhrases (Tier 2).
  */
-export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases = null, staticPhrases = null } = {}) {
-  const cleanSent = String(sentence || '').trim()
+export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases, staticPhrases, lemmaMap, offset } = {}) {
+  const entries = storyPhraseEntries(storyPhrases)
   const tapped = normalizeToken(tappedWord)
-  if (!cleanSent || !tapped || tapped.includes(' ')) return null
-
-  const wordMatches = [...cleanSent.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/gu)].map(m => ({
-    raw: m[0],
-    norm: normalizeToken(m[0]),
-    start: m.index,
-    end: m.index + m[0].length,
-  }))
-  if (wordMatches.length < 2) return null
-
-  // Build lookup index for story.phrases
-  const storyPhraseMap = new Map()
-  if (Array.isArray(storyPhrases)) {
-    for (const item of storyPhrases) {
-      if (!item || typeof item !== 'object') continue
-      const base = normalizeToken(item.phrase || item.lemma)
-      if (!base || !base.includes(' ')) continue
-      storyPhraseMap.set(base, item)
-      if (Array.isArray(item.variants)) {
-        for (const v of item.variants) {
-          const nv = normalizeToken(v)
-          if (nv && nv.includes(' ')) storyPhraseMap.set(nv, item)
-        }
-      }
+  let start = 0
+  for (const token of tokenizeWithGlossary(sentence, entries, staticPhrases, lemmaMap)) {
+    const end = start + token.text.length
+    const atTap = offset == null || (offset >= start && offset < end)
+    if (atTap && token.lookupKey.includes(' ') && normalizeToken(token.text).split(/\s+/).includes(tapped)) {
+      return { phrase: token.lookupKey, surface: token.entry.surface, tier: token.kind === 'glossary' ? 1 : 2, entry: token.entry }
     }
-  }
-
-  const tappedIndices = []
-  for (let i = 0; i < wordMatches.length; i++) {
-    if (wordMatches[i].norm === tapped) tappedIndices.push(i)
-  }
-  if (!tappedIndices.length) return null
-
-  for (let len = 4; len >= 2; len--) {
-    for (const idx of tappedIndices) {
-      const minStart = Math.max(0, idx - len + 1)
-      const maxStart = Math.min(idx, wordMatches.length - len)
-      for (let s = minStart; s <= maxStart; s++) {
-        const slice = wordMatches.slice(s, s + len)
-        const candNorm = slice.map(w => w.norm).join(' ')
-        const rawSpan = cleanSent.slice(slice[0].start, slice[slice.length - 1].end)
-
-        if (storyPhraseMap.has(candNorm)) {
-          const entry = storyPhraseMap.get(candNorm)
-          return {
-            phrase: normalizeToken(entry.phrase || candNorm),
-            surface: rawSpan,
-            tier: 1,
-            entry,
-          }
-        }
-        if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, candNorm)) {
-          return {
-            phrase: candNorm,
-            surface: rawSpan,
-            tier: 2,
-            entry: staticPhrases[candNorm],
-          }
-        }
-        // Inflected first-word phrasal verb fallback (e.g. "relied on" -> "rely on")
-        const rest = slice.slice(1).map(w => w.norm).join(' ')
-        for (const stem of lemmatizeCandidates(slice[0].norm)) {
-          const infCand = `${stem} ${rest}`
-          if (storyPhraseMap.has(infCand)) {
-            const entry = storyPhraseMap.get(infCand)
-            return { phrase: normalizeToken(entry.phrase || infCand), surface: rawSpan, tier: 1, entry }
-          }
-          if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, infCand)) {
-            return { phrase: infCand, surface: rawSpan, tier: 2, entry: staticPhrases[infCand] }
-          }
-        }
-      }
-    }
+    start = end
   }
   return null
 }
