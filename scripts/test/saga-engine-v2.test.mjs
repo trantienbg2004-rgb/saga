@@ -1100,6 +1100,16 @@ test('patch search keeps budget for the last advanced card', () => {
   assert.ok(result.evaluations<=72)
 })
 
+test('Writer packs complete source sentences and prioritizes photographed sections',async()=>{
+  const {pairedPassages}=await import('../publish_wiki_batch.mjs')
+  const intro='The city has a river. '
+  const evidence=[{id:'P1',text:intro+'Word '.repeat(140)+'ends here.'},{id:'P2',text:'A bridge spans it.',sectionIndex:3}]
+  const selected=pairedPassages([...evidence,evidence[0]],[{sectionIndex:3}])
+  assert.deepEqual(selected.map(p=>p.id),['P2','P1'])
+  assert.equal(selected[1].text,intro.trim())
+  assert.notEqual(selected[1].text,evidence[0].text)
+})
+
 test('Paired generation checks the pool before spending, rejects unsupported evidence and reused photos', async () => {
   const { generatePairedCards } = await import('../publish_wiki_batch.mjs')
   const source = { sourceTitle: 'Rain' }

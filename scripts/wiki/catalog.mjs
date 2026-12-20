@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {WIKI_TOPICS} from './discovery.mjs'
-import {minimumReaderPages} from '../../src/lib/v3ContentUiContract.js'
+import {minimumReaderPages,V3_PAGE_COUNT_BOUNDS} from '../../src/lib/v3ContentUiContract.js'
 import {isApprovedPhotoOrigin} from '../lib/storyContract.mjs'
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -159,7 +159,7 @@ export function validateWikiStory(story){
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
   const minAllowed=story?.photoCoShrunk?3:minimumReaderPages(isV4?story:null)
-  const maxAllowed=isV4?8:(story.readerLayoutVersion===3?8:7)
+  const maxAllowed=isV4?V3_PAGE_COUNT_BOUNDS.max:(story.readerLayoutVersion===3?8:7)
   if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minAllowed||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){
    if(!nonempty(page?.text)||!Array.isArray(page.evidenceIds)||!page.evidenceIds.length||

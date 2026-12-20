@@ -65,7 +65,7 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
 
 test('PR 2 (2.2 & 2.3): unified 200-265 char bounds (<=35 A/B/C diff), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
-  assert.equal(CONTRACT_MAX_PAGES, 8)
+  assert.equal(CONTRACT_MAX_PAGES, 10)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
     min: 200,

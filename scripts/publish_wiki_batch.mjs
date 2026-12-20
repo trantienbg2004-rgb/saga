@@ -83,7 +83,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-14'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-15'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -703,7 +703,7 @@ export const CEFR_REVIEW_REPAIR_SCHEMA={
 }
 
 export function buildCEFRReviewRepairSchema(draft){
- const pageCount=Math.max(1,Math.min(8,Math.max(...LEVELS.map(level=>draft?.variants?.[level]?.pages?.length||0))))
+ const pageCount=Math.max(1,Math.min(CONTRACT_MAX_PAGES,Math.max(...LEVELS.map(level=>draft?.variants?.[level]?.pages?.length||0))))
  const schema=structuredClone(CEFR_REVIEW_REPAIR_SCHEMA)
  const pageSchema=schema.properties.repairs.items.properties.pages
  pageSchema.minItems=1
@@ -2311,6 +2311,7 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
 // Patch several failing levels in one structured call, with evidence sent only once.
 // Targets are enforced by the patch application, not merely by the model prompt.
 export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,variants,targetsByLevel,errorsByLevel,blueprint={}){
+ const locked=lockedOutline.some(row=>row.lockedEvidence)
  const blocks=[]
  const citedIds=new Set()
  for(const level of LEVELS){
@@ -2334,6 +2335,10 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
    lines.push(JSON.stringify(row))
   }
   const sentTip=level==='A1-A2'&&needSentInfo?'\nSENTENCE SPLIT TIP: Rewrite each failing A1-A2 card into 4 short 8–12 word sentences (avg <= 12w) keeping 218–232 chars.':''
+  if(locked){
+   blocks.push(level+' errors: '+JSON.stringify(errorsByLevel[level])+(target.fixHeadline?'\nHeadline (5-8 words, 8-44 chars): '+variant.headline:'')+'\n'+lines.join('\n'))
+   continue
+  }
   blocks.push(level+'\n'+levelProfileGuidance(level)+sentTip+'\nERRORS: '+JSON.stringify(errorsByLevel[level])+'\nREQUIRED SOURCE FACTS: '+JSON.stringify(facts)+'\n'+(target.fixHeadline?'HEADLINE TO REPAIR: '+variant.headline+'\n':'')+'ALLOWED PAGE PATCHES:\n'+lines.join('\n'))
  }
  const relEvidence=(evidence||[]).filter(row=>citedIds.has(row.id))
@@ -2343,7 +2348,7 @@ export function buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline
   PAIRED_STYLE,
   readerWordBudgetGuidance(),
   'Use concrete verbs and short function words, not stacks of abstract nouns. Do not infer claims from images. If short, explain a detail from the cited passage. Count space-separated words and check the signed deltaChars for each card.',
-  choiceGuidance,
+  locked?'One correction per requested field. Keep the exact claims shared with the other readings; never pad a short page with a new claim. Replace difficult words in place; keep every unaffected sentence unchanged.':choiceGuidance,
   ...blocks,
   'SOURCE PASSAGES (shared once):',
   formatCompactSourcePassages(relEvidence.length?relEvidence:(evidence||[]).slice(0,3),2200)
@@ -3096,6 +3101,9 @@ export async function callGeminiFlashLite(prompt,{
 
  for(let attemptIdx=0;attemptIdx<attempts.length;attemptIdx++){
   const generationConfig=attempts[attemptIdx]
+  if(extraParts?.some(p=>p.inlineData?.mimeType?.startsWith('image/'))&&/^gemini-3/.test(model)){
+   generationConfig.mediaResolution='MEDIA_RESOLUTION_MEDIUM'
+  }
   try{
    response=await fetchImpl(url,{
     method:'POST',
@@ -3907,7 +3915,7 @@ function synthesizeBlueprintFromSinglePass(raw,lockedOutline,evidence){
   const matchedIds=coreFacts
    .filter(f=>f.evidenceIds.some(id=>cited.has(id)))
    .map(f=>f.id)
-   .slice(0,8)
+   .slice(0,CONTRACT_MAX_PAGES)
   const selectedFactIds=matchedIds.length>=2?matchedIds:coreFacts.slice(0,Math.min(4,coreFacts.length)).map(f=>f.id)
   levelFactSets.push(new Set(selectedFactIds))
   levelPlans[level]={
@@ -4050,7 +4058,7 @@ async function repairAndHydrateLoreCardsDraft({
     .sort((a,b)=>a.pct-b.pct)
     .slice(0,2)
    for(const row of lowPages){
-    errors.push(`C1-C2 page ${row.page}: upgrade 3-4 everyday A1-B1 words to precise B2/C1 words (e.g. substantial, demonstrate, transform, establish, distinct, maintain, significant, mechanism, framework) while keeping 218-230 chars and <= 1 C2/OOV word.`)
+    errors.push(`C1-C2 page ${row.page}: use precise natural B2/C1 verbs or modifiers for the original action or contrast; avoid inflated nouns while keeping 218-230 chars and <= 1 C2/OOV word.`)
    }
   }
   if(metrics&&level==='C1-C2'&&errors.some(e=>/maxC2OrUnlistedPerPage|C2\/OOV/i.test(e))){
@@ -4112,6 +4120,10 @@ async function repairAndHydrateLoreCardsDraft({
   const narrow=nearLexicalPatchTargets(level,variant,errors,quality.absGate,source.sourceTitle)
   if(narrow)return narrow
   errors=errors.map(e=>e.replace(/^Cross-level (evidence mismatch|factual drift|date mismatch) on page /i,'$1 on page '))
+  if(paired&&errors.some(e=>/maxC1PerPage|c1PlusTypesPct|a1ToB2TypesPct|a1a2TypesPct|b2PlusTypesPct/i.test(e))){
+   const local=identifySingleLevelPatchTargets(level,variant,errors,quality.absGate)
+   if(local.failingPageIndexes.length)return {...local,usePatch:true}
+  }
   const global=errors.some(e=>!/\bpage\s+\d+\b|headline|H1/i.test(e))
   return preferPagePatch&&!global?identifySingleLevelPatchTargets(level,variant,errors,quality.absGate):{usePatch:false}
  }
@@ -4140,8 +4152,8 @@ async function repairAndHydrateLoreCardsDraft({
     targetsByLevel[level]={fixHeadline:target.fixHeadline||!target.usePatch,failingPageIndexes:!target.usePatch?variant.pages.map((_,i)=>i):target.failingPageIndexes}
     errorsByLevel[level]=errors
    }
-   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
-   const guidance=phase3On?buildRepairGuidanceAppendix({errors:textErrors(quality),variants:normalizedDraft.variants,absGate:quality.absGate,passages:formatCompactSourcePassages(evidence,2200),missingGlossary:hydration.remainingMissing}):''
+   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,paired?PAGE_PATCH_SCHEMA:PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+   const guidance=phase3On&&!paired?buildRepairGuidanceAppendix({errors:textErrors(quality),variants:normalizedDraft.variants,absGate:quality.absGate,passages:formatCompactSourcePassages(evidence,2200),missingGlossary:hydration.remainingMissing}):''
    const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)+(guidance?'\n'+guidance:'')
    textCalls++;geminiCalls++
    let result
@@ -4200,9 +4212,9 @@ async function repairAndHydrateLoreCardsDraft({
   if(plan){
    const prev=snapshot()
    const {targetsByLevel,errorsByLevel}=plan
-   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+   const schema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,paired?PAGE_PATCH_SCHEMA:PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
    const prompt=buildCombinedPagePatchRepairPrompt(source,evidence,lockedOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,blueprint)+
-    '\nFINAL MICRO-REPAIR: the draft is nearly finished. Keep its facts, sentence meanings and appropriate CEFR. Correct only the listed issues. For every requested body provide the primary and TWO different small natural rewrites under alternatives. Keep all complete sentences. For parity, use the actual otherLevelChars in each row; aim for 220-230 characters while meeting the word budget. For caption-only errors leave text and citations unchanged; return a short accurate complete phrase of 5-8 words. Never add filler or facts. The local editor chooses the best subset; no full-level rewrites.'
+    '\nFINAL MICRO-REPAIR: the draft is nearly finished. Keep its facts, sentence meanings and appropriate CEFR. Correct only the listed issues. Provide one targeted correction per requested body. Keep all complete sentences. For parity, use the actual otherLevelChars in each row; aim for 220-230 characters while meeting the word budget. For caption-only errors leave text and citations unchanged; return a short accurate complete phrase of 5-8 words. Never add filler or facts. The local editor chooses the best subset; no full-level rewrites.'
    console.log('[editorial] Final bounded residual repair: '+textErrors(quality).join(' | '))
    geminiCalls++
    try{
@@ -4260,10 +4272,40 @@ async function repairAndHydrateLoreCardsDraft({
 
 // Write one fact in three registers before moving to the next photo. Never infer
 // missing citations or silently substitute an image from a different section.
+// Keep complete sentences: a clipped ending can hide a date, negation or exception.
+export function pairedPassages(evidence,photos){
+ const sections=new Set(photos.map(p=>p.sectionIndex).filter(Number.isInteger))
+ const seen=new Set()
+ const rows=[]
+ const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
+ for(const row of evidence){
+  const text=row.text?.replace(/\s+/g,' ').trim()
+  if(!row.id||!text||seen.has(text))continue
+  seen.add(text)
+  const parts=[...segmenter.segment(text)]
+  let end=0
+  for(const {index,segment} of parts){
+   if(end&&index+segment.length>580)break
+   end=index+segment.length
+  }
+  if(end>1200)continue
+  rows.push({...row,text:text.slice(0,end).trim()})
+ }
+ const chosen=[]
+ const used=new Set()
+ for(const row of rows){
+  if(sections.has(row.sectionIndex)&&!used.has(row.sectionIndex)){
+   chosen.push(row)
+   used.add(row.sectionIndex)
+  }
+ }
+ return [...chosen,...rows.filter(r=>!chosen.includes(r))].slice(0,Math.max(12,photos.length*2))
+}
+
 const pairedCardFields={
  imageId:{type:'string'},caption:{type:'string'},evidenceIds:{type:'array',items:{type:'string'}},
  fact:{type:'string'},hasUncertainty:{type:'boolean'},
- ...Object.fromEntries(LEVELS.flatMap(l=>[[l,{type:'string'}],['alt'+l,{type:'string'}]]))
+ ...Object.fromEntries(LEVELS.map(l=>[l,{type:'string'}]))
 }
 const pairedSchema=simplifyEditorialSchema({
  type:'object',required:['headlines','cards','glossary'],properties:{
@@ -4275,9 +4317,9 @@ const pairedSchema=simplifyEditorialSchema({
 
 const PAIRED_STYLE='Write for curious readers, not a word-count exercise. Preserve the same concrete details, dates, numbers in digits, explanations and limits across all versions. Begin with the observation and explain HOW it works, or contrast two specific examples from the source. Never pad with empty modifiers, a general conclusion, jargon or restatements. C is sophisticated journalism: vary clauses and use contrast or qualification, not inflated nouns. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". A needs real names and details too. Keep normal punctuation, especially commas in lists.'
 
-export async function generatePairedCards({source,evidence,verifiedPhotos,usedImages=new Set(),invokeGemini,minRetryBudgetMs,preflightDraftRoot,cache,editorialCacheKey=''}){
+export async function generatePairedCards({source,evidence,verifiedPhotos,usedImages=new Set(),headlineStarts=[],invokeGemini,minRetryBudgetMs,preflightDraftRoot,cache,editorialCacheKey=''}){
  const photos=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:LORE_CARDS_V3_MIN_PHOTOS,maxCards:LORE_CARDS_PAGE_BOUNDS.max})
- const passages=evidence.filter(e=>e.id&&e.text?.trim())
+ const passages=pairedPassages(evidence,photos||[])
  const reject=(reason,modelsUsed=[])=>({ok:false,quality:{ok:false,errors:[reason]},geminiCalls:modelsUsed.length,modelsUsed})
  if(!photos||new Set(photos.map(p=>p.provenance?.imagePageUrl).filter(Boolean)).size<LORE_CARDS_V3_MIN_PHOTOS)return reject('Insufficient unique licensed photo pages')
  if(new Set(passages.map(e=>e.text.trim())).size<LORE_CARDS_V3_MIN_PHOTOS)return reject('Insufficient distinct source passages')
@@ -4289,10 +4331,12 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   readerWordBudgetGuidance(),
   PAIRED_STYLE,
   'Before drafting, assign a different main passage to each card. No two cards may teach the same mechanism or share the same main fact. Choose passages with enough substance for two linked facts and a concrete detail; never invent habits, benefits, timing or motives.',
-  'For each alt field give another complete natural wording at the same level, identical facts and caveats. Make one 215-225 and one 230-240 characters.',
+  'Use the fact field as the page plan: list the exact subject, action, cause or example and limiting conditions from ONE main passage. Then paraphrase that plan only. Preserve numbers as digits in all levels. Do not add one detail to just one reading. Choose the strongest photo first; each following photo must show the specific subject or process of its own page. Prefer 6-8 pages if justified.',
+  'A: at least 75% everyday A1/A2 vocabulary, at most two unusual terms per page. B: at most three C1 or unusual terms per page. Explain essential terms in plain language. C: use precise natural B2+ verbs and modifiers (at least 31% distinct B2+ content words), no grandiose synonyms. Apply level to headlines too.',
+  'Vary title openings; avoid How/The templates and these frequent openings: '+JSON.stringify(headlineStarts),
   'Glossary: define specialist, C1 and uncommon words as used here in simple A1-B1 English, with precise Vietnamese, /IPA/ and actual part of speech. Include terms and irregular forms, never circular definitions.',
   JSON.stringify(photos.map(p=>({imageId:p.imageId,file:p.fileTitle,caption:p.wikiCaption||p.caption,section:p.sectionHeading}))),
-  formatCompactSourcePassages(passages,9000)
+  JSON.stringify(passages.map(({id,heading,text})=>[id,heading,text]))
  ].join('\n')
  const schema=structuredClone(pairedSchema)
  const fields=schema.properties.cards.items.properties
@@ -4314,7 +4358,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   lockedOutline.push({pageIndex:i,imageId:c.imageId,focus:c.fact,imageReason:c.caption,lockedEvidence:c.evidenceIds,wikiCaption:photo.wikiCaption||photo.caption,fileTitle:photo.fileTitle})
  }
  const variants=Object.fromEntries(LEVELS.map(l=>[l,{headline:draft.headlines[l],pages:cards.map(c=>({
-  text:c[l],altText:c['alt'+l],caption:c.caption,evidenceIds:[...c.evidenceIds],imageId:c.imageId
+  text:c[l],caption:c.caption,evidenceIds:[...c.evidenceIds],imageId:c.imageId
  }))}]))
  const coreFacts=cards.map(({fact,evidenceIds,hasUncertainty},i)=>({id:'F'+(i+1),fact,evidenceIds,hasUncertainty}))
  const blueprint=synthesizeBlueprintFromSinglePass({factSheet:{mainSubject:source.sourceTitle,coreFacts},variants},lockedOutline,passages)
@@ -4344,7 +4388,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   return response
  }
  const result=await repairAndHydrateLoreCardsDraft({source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline,
-  variants:optimizeThreeStepAltTexts({variants,source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline}),
+  variants,
   baseGlossary:base.glossary,baseInflections:base.inflections,basePhrases:base.phrases,invokeGemini:resumeEdit,minRetryBudgetMs,
   preferCombinedPatch:true,preflightDraftRoot,cache,modelsUsed:new Set([model])})
  if(editorialCacheKey&&cache&&!result.quality?.ok)cache.set('editorial',editorialCacheKey,{})
@@ -5024,8 +5068,9 @@ export async function runPublishWikiBatch({
  const targetUsedPageIds=new Set(targetCatalog.stories.map(s=>s.sourcePageId).filter(Number.isSafeInteger))
  const usedPageIds=new Set([...sourceUsedPageIds,...targetUsedPageIds])
  const usedSourceKeys=new Set([...sourceCatalog.stories,...targetCatalog.stories].map(canonicalStoryKey).filter(Boolean))
+ const catalogStories=[...sourceCatalog.stories,...(isIsolatedPilot?targetCatalog.stories:[])]
  const usedImages=new Set(
-  (isIsolatedPilot?targetCatalog.stories:sourceCatalog.stories).flatMap(s=>s.pages.flatMap(p=>[p.image,p.imageProvenance?.imagePageUrl]).filter(Boolean))
+  catalogStories.flatMap(s=>s.pages.flatMap(p=>[p.image,p.imageProvenance?.imagePageUrl]).filter(Boolean))
  )
  const byTopic=sourceCatalog.manifest?.byTopic||Object.fromEntries(WIKI_TOPICS.map(t=>[t,0]))
  const activeCache=engineCache!==undefined
@@ -5474,10 +5519,10 @@ export async function runPublishWikiBatch({
     if(verifiedPhotos.length>0&&verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
      const triedUrls=new Set([
       ...candidateUsedImages,
-      ...(mediaCheck.photos||[]).slice(0,8).map(p=>p?.url).filter(Boolean),
-      ...(mediaCheck.photos||[]).slice(0,8).map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
+      ...(mediaCheck.photos||[]).slice(0,CONTRACT_MAX_PAGES).map(p=>p?.url).filter(Boolean),
+      ...(mediaCheck.photos||[]).slice(0,CONTRACT_MAX_PAGES).map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
      ])
-     const surplus=(mediaCheck.photos||[]).slice(8).filter(p=>p?.url&&!triedUrls.has(p.url))
+     const surplus=(mediaCheck.photos||[]).slice(CONTRACT_MAX_PAGES).filter(p=>p?.url&&!triedUrls.has(p.url))
      let extraCandidates=[...surplus]
      if(verifiedPhotos.length+extraCandidates.length<effectiveMinPhotos){
       const refill=await resolvedCollectPhotosImpl(source,{
@@ -5581,7 +5626,17 @@ export async function runPublishWikiBatch({
    const photoSig=sha256(verifiedPhotos.map(p=>p.url).join('|')).slice(0,12)
    const articleCheckpointKey=Number.isSafeInteger(source?.pageId)?String(source.pageId):null
    const qualityGateVersion=`v3-layout4-cefr2-final2-${V3_CONTENT_UI_CONTRACT_VERSION}`
-   const editorialCacheKey=itemCanonicalKey?sha256(JSON.stringify([itemCanonicalKey,sourceVersionToken,photoSig,trimmed.evidence.map(e=>e.hash),EDITORIAL_PROMPT_VERSION,editorialMode,modelChain,reviewerModelChain,qualityGateVersion,effectiveMinPhotos])):''
+   const starts=new Map()
+   if(editorialMode==='paired'){
+    for(const story of [...catalogStories,...generatedStories]){
+     for(const {headline} of Object.values(story.levelVariants||{})){
+      const prefix=headline?.toLowerCase().split(/\s+/).slice(0,2).join(' ')
+      if(prefix)starts.set(prefix,(starts.get(prefix)||0)+1)
+     }
+    }
+   }
+   const headlineStarts=[...starts].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([prefix])=>prefix)
+   const editorialCacheKey=itemCanonicalKey?sha256(JSON.stringify([itemCanonicalKey,sourceVersionToken,photoSig,trimmed.evidence.map(e=>e.hash),EDITORIAL_PROMPT_VERSION,editorialMode,headlineStarts,modelChain,reviewerModelChain,qualityGateVersion,effectiveMinPhotos])):''
    const cachedEditorial=(!dryRun&&!item._regenerate&&activeCache&&editorialCacheKey)?activeCache.get('editorial',editorialCacheKey):null
    let usedEditorialCache=false
    if(cachedEditorial?.normalizedDraft&&cachedEditorial.modelsUsed?.length){
@@ -5631,6 +5686,7 @@ export async function runPublishWikiBatch({
       minRetryBudgetMs,
       maxRepairsPerLevel:3,
       minCards:effectiveMinPhotos,
+      headlineStarts,
       editorialCacheKey:item._regenerate?'':editorialCacheKey,
       preflightDraftRoot:(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?writeRoot:null,
       cache:activeCache
@@ -5878,7 +5934,7 @@ export async function runPublishWikiBatch({
     return
    }
 
-   // Photo assignment: lore-cards-v2 requires 100% unique relevant photos on all 5-8 cards
+   // Photo assignment: lore-cards-v2 requires 100% unique relevant photos on all 5-10 cards
    const assignPhotos=effectiveLoreCardsV2?assignFixedCardPhotos:(effectiveEditorialRhythm&&!dryRun?assignIndependentBatchPhotos:assignBatchPhotos)
    let assigned=assignPhotos(normalizedDraft.variants,{
     source,
@@ -6063,7 +6119,7 @@ export async function runPublishWikiBatch({
       ...(renderGateFn?{renderGateFn}:{}),
      })
      const tryTargetedEdit=async(targetsByLevel,errorsByLevel,role)=>{
-       const patchSchema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
+       const patchSchema=simplifyEditorialSchema({type:'object',properties:{variants:{type:'object',properties:Object.fromEntries(Object.keys(targetsByLevel).map(l=>[l,editorialMode==='paired'?PAGE_PATCH_SCHEMA:PAGE_PATCH_CHOICE_SCHEMA])),required:Object.keys(targetsByLevel)}},required:['variants']})
        const patchOutline=(normalizedDraft.outline||[]).map((op,idx)=>({...op,pageIndex:idx,lockedEvidence:editorialMode==='paired'?normalizedDraft.variants['B1-B2'].pages[idx].evidenceIds:null}))
        const patchPrompt=buildCombinedPagePatchRepairPrompt(source,trimmed.evidence,patchOutline,normalizedDraft.variants,targetsByLevel,errorsByLevel,normalizedDraft)
        articleGeminiCalls++;totalGeminiCalls++

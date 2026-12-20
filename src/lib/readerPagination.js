@@ -1,3 +1,5 @@
+import { minimumReaderPages, V3_PAGE_COUNT_BOUNDS } from './v3ContentUiContract.js'
+
 /** D11: conservative, lossless, sentence-first screen pagination.
  * A media cover can be image-only, but NEVER strand a word or half a sentence
  * just to fill the narrow remaining space below a photograph.
@@ -1396,7 +1398,7 @@ export function planEditorialWikiPages(item, fits, {fitPage = null} = {}) {
   const variants = levels.map(l => item?.levelVariants?.[l]?.pages)
   const originals = item?._sourcePages || item?.pages || []
   const n = originals.length
-  if (n < 4 || n > 8 || variants.some(p => !Array.isArray(p) || p.length < 4 || p.length > 8)) return null
+  if ([originals, ...variants].some(p => !Array.isArray(p) || p.length < minimumReaderPages(item) || p.length > V3_PAGE_COUNT_BOUNDS.max)) return null
   if (originals.some(p => !trim(p?.text))) return null
   if (variants.some(p => (p[0]?.image || '') !== (variants[0][0]?.image || ''))) return null
   return originals.map((page,i) => {

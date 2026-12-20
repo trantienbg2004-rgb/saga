@@ -203,7 +203,7 @@ test('pixelDiagramDetector rejects white/dark diagrams and multi-panel collages,
  assert.equal(analyzeRgbaPixels(photo,w,h).ok,true)
 })
 
-test('validateStoryContract enforces 5-8 pages, 1:1 photo per page, and 60-120w density across A/B/C',()=>{
+test('validateStoryContract enforces 5-10 pages, 1:1 photo per page, and 60-120w density across A/B/C',()=>{
  const valid=makeTestStory(401,5,5)
  assert.equal(validateStoryContract(valid,{requirePhotoPerPage:true}).ok,true)
  const tooFewPages=structuredClone(valid)

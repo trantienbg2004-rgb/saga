@@ -48,7 +48,7 @@ test('lore-cards-v2: verifyRealPhoto enforces 0.65..2.0 portrait+landscape aspec
  assert.equal(tooTall.ok,false)
 })
 
-test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique photos, and 35-65w / 185-440 char bounds',()=>{
+test('lore-cards-v2: validateArticleQuality enforces 5-10 cards, 100% unique photos, and 35-65w / 185-440 char bounds',()=>{
  const makeCard=(prefix,idx)=>{
   const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose across busy coastal port towns. Engineers tested this strong arch design in 1884 to carry daily river traffic safely through storms, floods, and high winter tides.`
   assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
@@ -68,14 +68,14 @@ test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique phot
  assert.ok(res.errors.some(e=>e.includes(`A1-A2 page 3: body is 10 characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max}`)))
 })
 
-test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 5-card photo stories',()=>{
+for(const count of [5,9,10,11])test('Photo assignment, catalog and Reader: '+count+' cards',()=>{
  const source={
   pageId:999001,sourceRevisionId:1234567,sourceTitle:'Sample Topic',
   sourceUrl:'https://en.wikipedia.org/wiki/Sample_Topic',
   sourceRevisionUrl:'https://en.wikipedia.org/w/index.php?oldid=1234567',
   sourceRetrievedAt:new Date().toISOString()
  }
- const photos=[0,1,2,3,4].map(i=>({
+ const photos=Array.from({length:count},(_,i)=>({
   imageId:`IMG_${i}`,
   url:`https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Photo_${i}.jpg`,
   fileTitle:`File:Photo_${i}.jpg`,
@@ -90,12 +90,13 @@ test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 
   }
  }))
  const cardText='In the early 1970s, researchers studied how coastal currents shaped harbor sandbars over time. Their field maps showed steady winter erosion and spring recovery along the outer channel. Those findings guided safer port planning.'
- const makePages=()=>[0,1,2,3,4].map(i=>({text:cardText,imageId:`IMG_${i}`,caption:`View of harbor section ${i+1}`,evidenceIds:['P1']}))
+ const makePages=()=>photos.map((_,i)=>({text:cardText,imageId:`IMG_${i}`,caption:`View of harbor section ${i+1}`,evidenceIds:['P1']}))
  const assigned=assignFixedCardPhotos({
   'A1-A2':{headline:'How Ocean Currents Shape Busy Harbors',pages:makePages()},
   'B1-B2':{headline:'Coastal Currents and Shifting Harbor Sandbars',pages:makePages()},
   'C1-C2':{headline:'Hydrodynamic Forces Along Modern Harbor Channels',pages:makePages()}
  },{source,articlePhotos:photos})
+ if(count===11)return assert.equal(assigned.ok,false)
  assert.equal(assigned.ok,true)
  const story=makeWikiStory({
   source,topic:'Science & Technology',
@@ -105,6 +106,7 @@ test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 
  })
  assert.equal(validateWikiStory(story).accepted,true)
  assert.equal(readableStory(story),true)
+ assert.equal(planAnchoredWikiPages(story,()=>true).length,count)
 })
 
 test('dictionaryTokenizer preserves intact alphanumeric tokens like 1300s, 1970s, 20th',()=>{

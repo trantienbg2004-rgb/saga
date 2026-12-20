@@ -17,7 +17,7 @@ export const V3_LEVELS = Object.freeze(['A1-A2', 'B1-B2', 'C1-C2'])
 
 export const V3_PAGE_COUNT_BOUNDS = Object.freeze({
   min: 4,
-  max: 8,
+  max: 10,
 })
 
 // cardFloorVersion 2 is written by both the live publisher and external import.
@@ -87,7 +87,7 @@ export function validatePageEvidence(variants, evidence) {
 /**
  * Enforces the unified new-article length & A/B/C parity contract across all
  * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
- * - Same page count (4..8) and matching photo sequence across A1-A2, B1-B2, C1-C2
+ * - Same page count (4..10) and matching photo sequence across A1-A2, B1-B2, C1-C2
  * - Every page (including the last page) within 200..265 visible graphemes
  * - Max spread across A/B/C on the same page <= 35 visible graphemes
  */
