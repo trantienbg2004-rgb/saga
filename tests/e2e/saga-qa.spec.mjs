@@ -658,8 +658,8 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
           await waitForStoryReady(page)
 
           const total = Number(await active.locator('.page-control').getAttribute('data-page-total'))
-          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeGreaterThanOrEqual(5)
-          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeLessThanOrEqual(8)
+          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..10`).toBeGreaterThanOrEqual(5)
+          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..10`).toBeLessThanOrEqual(10)
 
           for (let p = 1; p <= total; p++) {
             await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(p))

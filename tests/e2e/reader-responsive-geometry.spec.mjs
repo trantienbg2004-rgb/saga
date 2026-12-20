@@ -280,8 +280,8 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
           seenIds.add(id)
           for (const lv of LEVELS) {
             await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
-            await page.waitForTimeout(80)
-            for (let b = 0; b < 8; b++) {
+            await page.locator('[data-story-slot="0"] [data-reading-level="' + lv.key + '"] [data-level-phase="idle"]').waitFor()
+            for (let b = 0; b < story.levelVariants[lv.key].pages.length; b++) {
               const pNum = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num') || '1')
               if (pNum <= 1) break
               await page.locator('.story-layer:not(.outgoing) .page-arrow-prev').click()
