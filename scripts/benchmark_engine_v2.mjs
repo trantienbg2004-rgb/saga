@@ -57,6 +57,13 @@ function parseCliArgs(argv = process.argv.slice(2)) {
   return opts
 }
 
+export function measuredYield(http, measured, tokens, published) {
+  return {
+    unmeasuredRequests: Math.max(0, http - measured),
+    tokensPerPublished: published && http > 0 && measured === http ? Math.round(tokens / published) : null,
+  }
+}
+
 export function createCountingFetch(baseFetch = fetch) {
   const stats = {
     totalHttpRequests: 0,
@@ -491,7 +498,7 @@ async function runRealStagingBenchmark({
       measuredTokens: Number(res.tokenStats?.measuredTokens || 0),
       estimatedCalls: Number(res.tokenStats?.estimatedCalls || 0),
       estimatedTokens: Number(res.tokenStats?.estimatedTokens || 0),
-      tokensPerPublished: published ? Math.round(totalTokens / published) : null,
+      ...measuredYield(httpAiRequests, Number(res.tokenStats?.measuredCalls || 0), Number(res.tokenStats?.measuredTokens || 0), published),
       byRole: res.tokenStats?.byRole || {},
       httpRequests: finalHttp,
       httpRequestsPerPublished: published ? Number((finalHttp.totalHttpRequests / published).toFixed(2)) : null,
@@ -540,9 +547,9 @@ async function main() {
       console.log(`First-Pass By Level (pre-repair): ${fpSummary}`)
     }
     console.log(`Single-Pass: ${result.singlePassSuccess}/${result.singlePassAttempts} (${Math.round(result.singlePassSuccessRate * 100)}%) | Fallbacks: ${result.threeStepFallback} (${Math.round(result.fallbackRate * 100)}%)`)
-    console.log(`Total AI Requests (incl. Vision/retry/repair/failed): ${result.totalAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
+    console.log(`AI HTTP requests (incl. vision/retry/repair/failed): ${result.httpAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
     console.log(`Real HTTP Requests: ${result.httpRequests.totalHttpRequests} (avg/pub=${result.httpRequestsPerPublished ?? 'n/a'}, errors=${result.httpRequests.httpErrors})`)
-    console.log(`Tokens: total=${result.totalTokens} (in=${result.inputTokens}, out=${result.outputTokens}, avg/pub=${result.tokensPerPublished ?? 'n/a'})`)
+    console.log(`Tokens: measured=${result.measuredTokens}, unknown requests=${result.unmeasuredRequests}, estimated=${result.estimatedTokens} (in=${result.inputTokens}, out=${result.outputTokens}, avg/pub=${result.tokensPerPublished ?? 'n/a'})`)
     console.log(`Elapsed: ${result.elapsedSeconds}s | StopReason: ${result.stopReason}`)
     console.log(`Billing Guard: ${result.billingGuard.billingNote}`)
   }

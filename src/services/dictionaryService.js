@@ -1166,6 +1166,12 @@ function isPastRead(sentence, ctx) {
   return /\b(?:yesterday|ago|last (?:year|week|month|night)|in 1\d{3})\b/i.test(String(sentence || ''))
 }
 
+// Case matters: mg is a unit, Mg is an element, MG can be a car.
+const metricUnits = new Map([
+  ['mg', 'milligram'], ['kg', 'kilogram'], ['km', 'kilometre'],
+  ['cm', 'centimetre'], ['mm', 'millimetre'],
+])
+
 export async function lookupDictionaryTerm(
   term,
   {
@@ -1194,7 +1200,10 @@ export async function lookupDictionaryTerm(
   }
 
   const normalizedKeepApostrophe = normalizeLookupTerm(rawSurface, { stripPossessive: false })
-  const normalized = normalizeLookupTerm(rawSurface, { stripPossessive: true })
+  const unit = metricUnits.get(rawSurface)
+  const normalized = rawSurface === 'Mg' ? 'magnesium'
+    : unit && new RegExp(`\\d\\s*${rawSurface}\\b`).test(sentence) ? unit
+      : normalizeLookupTerm(rawSurface, { stripPossessive: true })
 
   if (!normalized || !/[a-z]/u.test(normalized)) {
     return {

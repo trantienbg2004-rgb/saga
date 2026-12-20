@@ -1143,9 +1143,30 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     }
     assert.equal(roles.filter(r=>r==='single_pass').length,1)
     assert.equal(roles.length,3)
+    const resume=async(prompt,opts)=>{
+      if(opts.role==='multi_level_patch')return {model:'copy-editor',draft:{variants:{}}}
+      throw Error('unexpected additional request')
+    }
+    const options={cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs'}
+    const first=await run({...options,invokeGemini:resume})
+    assert.ok(first.modelsUsed.includes('copy-editor'))
+    // Reload the flushed checkpoint before the terminal cache cleanup is persisted.
+    const checkpoint=createEngineCache({cacheDir}).get('editorial','same-inputs')
+    assert.ok(Object.keys(checkpoint.pendingPaired.edits).length)
+    const replay=await run({...options,cache:createEngineCache({cacheDir}),invokeGemini:async()=>assert.fail('repeated an identical edit')})
+    assert.equal(replay.geminiCalls,0)
+    assert.deepEqual(replay.quality.errors,first.quality.errors)
+    assert.deepEqual(replay.modelsUsed,first.modelsUsed)
   } finally {
     await fs.rm(cacheDir,{recursive:true,force:true})
   }
+})
+
+test('Yield is undefined without accepted articles or complete HTTP token coverage', async () => {
+  const {measuredYield}=await import('../benchmark_engine_v2.mjs')
+  assert.deepEqual(measuredYield(8,6,27000,2),{unmeasuredRequests:2,tokensPerPublished:null})
+  assert.equal(measuredYield(8,8,27000,0).tokensPerPublished,null)
+  assert.equal(measuredYield(8,8,27000,2).tokensPerPublished,13500)
 })
 
 test('AI transport telemetry keeps numeric rate headers only and leaves unavailable limits unknown', async () => {

@@ -79,3 +79,18 @@ test('meanings cut before their examples are closed cleanly',()=>{
  assert.equal(trimCutExample('Someone or something that farms, as.'),'Someone or something that farms.')
  assert.equal(trimCutExample('To provide an excuse for.'),'To provide an excuse for.')
 })
+
+test('Reader and preflight distinguish metric units from names and chemical symbols',async()=>{
+ const {validateStoryDictionaryPreflight}=await import('../lib/dictionaryPreflightGate.mjs')
+ for(const [symbol,lemma] of [['mg','milligram'],['kg','kilogram'],['cm','centimetre'],['mm','millimetre'],['km','kilometre']]){
+  const sentence='The scale reads 50 '+symbol+'.'
+  const word=await lookupDictionaryTerm(symbol,{sentence,fetchImpl})
+  assert.equal(word.lemma,lemma)
+  assert.equal(word.surface,symbol)
+  assert.match(word.ipa,/^\/.+\/$/)
+  const gate=await validateStoryDictionaryPreflight({text:'50 '+symbol},{fetchImpl})
+  assert.equal(gate.ok,true,gate.errors.join(', '))
+ }
+ assert.equal((await lookupDictionaryTerm('Mg',{sentence:'The chemical symbol is Mg.',fetchImpl})).lemma,'magnesium')
+ assert.match((await lookupDictionaryTerm('MG',{sentence:'He drives an MG.',fetchImpl})).en_def,/sports car/i)
+})

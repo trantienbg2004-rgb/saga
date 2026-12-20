@@ -4320,16 +4320,35 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  const blueprint=synthesizeBlueprintFromSinglePass({factSheet:{mainSubject:source.sourceTitle,coreFacts},variants},lockedOutline,passages)
  const base=normalizeStoryGlossary({entries:draft.glossary})
  // Keep the writer identity through quota interruptions; a resumed draft still faces every gate.
- if(!pending&&editorialCacheKey&&cache){
-  cache.set('editorial',editorialCacheKey,{pendingPaired:{draft,model}})
+ const edits=pending?.edits||{}
+ const checkpoint=()=>{
+  if(!editorialCacheKey||!cache)return
+  cache.set('editorial',editorialCacheKey,{pendingPaired:{draft,model,edits}})
   cache.flush('editorial')
+ }
+ if(!pending)checkpoint()
+ let replayed=0
+ const resumeEdit=async(prompt,opts)=>{
+  // Replay only the exact operation; changed wording, schema or validation targets invalidate it.
+  const key=sha256(JSON.stringify([opts.role,opts.schema,prompt]))
+  const saved=edits[key]
+  if(saved?.model&&saved.draft){
+   replayed++
+   return structuredClone(saved)
+  }
+  const response=await invokeGemini(prompt,opts)
+  if(response?.model&&response.draft){
+   edits[key]={model:response.model,draft:structuredClone(response.draft)}
+   checkpoint()
+  }
+  return response
  }
  const result=await repairAndHydrateLoreCardsDraft({source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline,
   variants:optimizeThreeStepAltTexts({variants,source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline}),
-  baseGlossary:base.glossary,baseInflections:base.inflections,basePhrases:base.phrases,invokeGemini,minRetryBudgetMs,
+  baseGlossary:base.glossary,baseInflections:base.inflections,basePhrases:base.phrases,invokeGemini:resumeEdit,minRetryBudgetMs,
   preferCombinedPatch:true,preflightDraftRoot,cache,modelsUsed:new Set([model])})
  if(editorialCacheKey&&cache&&!result.quality?.ok)cache.set('editorial',editorialCacheKey,{})
- return {...result,geminiCalls:(pending?0:1)+result.geminiCalls}
+ return {...result,geminiCalls:(pending?0:1)+result.geminiCalls-replayed}
 }
 
 export async function generateLoreCardsV2SinglePass({
