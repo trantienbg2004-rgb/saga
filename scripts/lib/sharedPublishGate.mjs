@@ -6,6 +6,8 @@ import { evaluateAbsoluteCEFRGate } from '../wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './dictionaryPreflightGate.mjs'
 import { verifyStagedCandidateLayout } from './stagedLayoutGate.mjs'
 
+const brokenEncoding = /\uFFFD|\p{L}\?\p{L}/u
+
 function normUrl(u) {
   return String(u || '').trim().toLowerCase().replace(/\/+$/, '')
 }
@@ -129,7 +131,9 @@ export async function runSharedPublishGate(rootDir, candidates, {
     const lvMap = story?.levelVariants || {}
     for (const [lv, data] of Object.entries(lvMap)) {
       const pages = Array.isArray(data?.pages) ? data.pages : []
+      if (brokenEncoding.test(data?.headline)) issues.push(`${lv}:headline_encoding`)
       pages.forEach((p, idx) => {
+        if (brokenEncoding.test(p?.text) || brokenEncoding.test(p?.caption)) issues.push(`${lv}:page-${idx + 1}:broken_encoding`)
         if (!p?.image) return
         const cap = String(p?.caption || '').trim()
         if (!cap) issues.push(`${lv}:page-${idx + 1}:missing_caption`)

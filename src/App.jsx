@@ -3281,7 +3281,11 @@ function App() {
       {closing ? <section className="story-end" aria-label="Article completed">
         <div className="story-end-center"><Icon name="book" size={56}/><h2>That's the short version.</h2>
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
-        </div><div className="story-end-next">Swipe up for the next story ? <button type="button" className="story-credits" onClick={() => setShowCredits(true)}>Credits</button></div>
+        </div>
+        <div className="story-end-actions">
+          <div className="story-end-next">Swipe up for the next story</div>
+          <button type="button" className="story-credits" onClick={() => setShowCredits(true)}>Credits</button>
+        </div>
       </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
         <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{displayHeadline(item)}</h1>

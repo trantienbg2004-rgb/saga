@@ -155,3 +155,13 @@ test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections bl
 
   fs.rmSync(root, { recursive: true, force: true })
 })
+
+test('Shared gate catches damaged apostrophes and replacement characters, not genuine questions', async () => {
+  const story = makeValidStory()
+  const pages = story.levelVariants['C1-C2'].pages
+  pages[0].text = "Where is Australia's bridge? It crosses a river."
+  pages[1].text = 'Australia?s bridge crosses a river.'
+  pages[2].caption = 'Stone bridge over r\uFFFDver'
+  const result = await runSharedPublishGate(makeTempRoot([]), [story], { cefrGateFn: passCefr, dictGateFn: passDict, renderGateFn: passRender })
+  assert.deepEqual(result.rejected[0].issues.filter(i => i.endsWith(':broken_encoding')), ['C1-C2:page-2:broken_encoding', 'C1-C2:page-3:broken_encoding'])
+})
