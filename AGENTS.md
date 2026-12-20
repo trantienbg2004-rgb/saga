@@ -7,13 +7,13 @@
 - Trước mỗi giai đoạn, kiểm tra remote, nhánh, `git status`, phần diff chưa commit và `origin/main` mới nhất. Giữ nguyên thay đổi của người dùng và của phiên trước; không reset, ghi đè hoặc xóa dữ liệu để giải quyết xung đột. Báo người dùng khi gặp xung đột chưa rõ cách xử lý.
 - Làm việc trên nhánh riêng. Không push trực tiếp lên `main`, merge, chạy workflow xuất bản trên production hoặc triển khai Cloudflare nếu người dùng chưa phê duyệt. Chỉ workflow xuất bản tự động (`.github/workflows/saga-auto-publish.yml`) hoặc người dùng phê duyệt mới được phép push commit catalog lên `main`.
 - Không đưa tài liệu ngữ cảnh (`AGENTS.md`, `docs/SAGA_CONTEXT.md`, `README.md`) vào commit khi chưa được người dùng đồng ý. Không đưa staging report, khóa API hay nội dung báo gốc đã scrape vào Git.
-- Sau một giai đoạn quan trọng, cập nhật `docs/SAGA_CONTEXT.md` bằng kết quả đã kiểm chứng, giới hạn và việc tiếp theo; phân biệt mã đang sửa cục bộ với mã đã có trên `main` và website.
+- Khi tiếp tục, đọc mục Bàn giao trong [bối cảnh](docs/SAGA_CONTEXT.md) trước, đối chiếu nhánh và diff từ mốc đã xác minh. Sau mỗi giai đoạn quan trọng, tự thay mục này bằng trạng thái ngắn: commit đã kiểm tra, bằng chứng, việc còn chặn và bước tiếp theo. Tách nhánh thử nghiệm khỏi production.
 
 ## Phạm vi và chi phí làm việc
 
 - Trước mỗi nhiệm vụ, xác định phạm vi từ yêu cầu và bối cảnh dự án hiện có; chỉ đọc những file liên quan. Chỉ mở rộng khảo sát repository khi bối cảnh không đủ hoặc có bằng chứng cần truy nguyên thêm.
 - Không tự mở rộng nhiệm vụ hay thêm tính năng chưa được yêu cầu. Sửa lỗi đơn giản ở phần liên quan và chạy kiểm thử phù hợp; thay đổi ảnh hưởng nhiều chức năng phải chạy đầy đủ các kiểm thử cần thiết.
-- Tái sử dụng kết quả kiểm tra còn hiệu lực; chỉ chạy lại khi mã, dữ liệu hoặc môi trường thay đổi có thể ảnh hưởng đến kết quả. Không bỏ kiểm thử, xác minh nguồn tin, bảo mật hoặc cổng kiểm soát quan trọng chỉ để tiết kiệm token.
+- Tự lưu và dùng lại checkpoint pipeline còn khớp đầu vào. Chỉ đọc log liên quan; với CI dài, chờ kết quả thay vì liên tục truy vấn. Tái sử dụng kết quả kiểm tra còn hiệu lực; chỉ chạy lại khi mã, dữ liệu hoặc môi trường thay đổi có thể ảnh hưởng đến kết quả. Không bỏ kiểm thử, xác minh nguồn tin, bảo mật hoặc cổng kiểm soát quan trọng chỉ để tiết kiệm token.
 - Mặc định tối đa hai vòng tự sửa sau khi phát hiện lỗi; nếu vẫn chưa đạt, báo nguyên nhân, phần đã kiểm chứng và đề xuất bước tiếp theo. Báo cáo cuối ngắn gọn: đã làm gì, kết quả kiểm thử, vấn đề còn lại và quyết định cần người dùng đưa ra nếu có.
 
 ## Hợp đồng sản phẩm

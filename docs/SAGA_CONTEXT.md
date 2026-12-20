@@ -1,5 +1,13 @@
 # SAGA — trạng thái V1 ngày 20/12/2026
 
+## Bàn giao — PARTIAL · 20/12/2026
+
+- Tiếp tục trên `feat/saga-v1-verified-20261220`, không dùng nhánh chẩn đoán cũ. [CI b6fe67e](https://github.com/trantienbg2004-rgb/saga/actions/runs/50628963268): 18/18 job, 652 unit, 77 E2E, 14.208 ô layout, 9/9 nhóm zero-scroll. Kiểm tra phần thay đổi so với mốc này trước khi chạy lại.
+- Production: main c203170b, 117 bài, Auto Publish tắt. Chưa PR, merge, deploy hay cutover. Ba bài biên tập tay chỉ là mẫu. Giữ backup và checkpoint; không tái sử dụng ID cho nội dung khác.
+- Thử nghiệm paired: 27 ứng viên, 2 qua máy nhưng bị loại khi rà nội dung (Windmill, Impala), 0 tự động được nghiệm thu, 0 xuất bản. 137 HTTP AI; 994.637 token đo trên 113 request, 24 chưa có số đo. Không có chi phí/bài đạt.
+- [Staging tự nối](https://github.com/trantienbg2004-rgb/saga/actions/runs/50628875796) trên `stage/v1-verified-20261220`: chỉ nối Fireworks, không chạy lại Horse. Đây là workflow khi push trên nhánh thử, không phải lịch production. Bằng chứng cục bộ: `saga-v1-delivery-20.zip` (engine.json, qa.json, release.json).
+- Tiếp theo: dùng lỗi đã lưu để sửa cách giữ cùng dữ kiện và diễn đạt tự nhiên ở ba level; Fireworks đạt 30,6% từ B2+ ở C, dưới 31%. Thử sửa ngoại tuyến trước khi gọi API trên ứng viên mới. Không hạ gate. Cần nhiều lượt đạt độc lập, kho đa dạng, xác minh sync thật và rollback trước phát hành.
+
 ## Mốc kiểm chứng
 
 - [Website](https://saga.id.vn/) và [main c203170b](https://github.com/trantienbg2004-rgb/saga/commit/c203170b7e5cb6d2322b5d1cf16cb4d587f982ed) có cùng manifest contentHash `37a0709b3b95c35118c53b4923629226f2252b9126109ebdd94a4fe7f48cd6fa`. Kho có 117 bài wiki, 105 shard, 592 ảnh khác nhau và 1.776 trang tính cả ba level. Không xác nhận phiên bản JS chỉ từ manifest.
@@ -45,7 +53,7 @@
 
 - [QA 58b3005](https://github.com/trantienbg2004-rgb/saga/actions/runs/50627195734) đạt 18/18 job, 14.208 ô layout đủ 117 bài, không bỏ ô. Đối chiếu website với bản build c203170b dùng sáu tham số Firebase công khai của website: trùng SHA-256 JS chính và cùng manifest. Sáu kiểm tra khách Chromium/WebKit bao gồm trapping focus và trả focus từ Credits, lưu, tải lại và ôn tập.
 - Đối chiếu bài tự động bằng action=parse với oldid gốc (HTML qua REST có thể khác thứ tự đoạn): khớp 28/28 hash và 11/11 nhãn giấy phép Commons nhưng không sửa được lỗi nội dung nêu trên. [Lượt dừng](https://github.com/trantienbg2004-rgb/saga/actions/runs/50627077308) và [nối ba bài](https://github.com/trantienbg2004-rgb/saga/actions/runs/50627410188): 23 hit vision, 0 lần tạo lại bản nháp, 0 bài đạt. Các bản sửa nay cũng được lưu theo đúng prompt, schema và vai trò, không cấp lại ngân sách sửa khi chỉ replay. Khi thiếu số liệu token cho bất kỳ request nào, không suy ra token/bài.
-- Đến [Salt](https://github.com/trantienbg2004-rgb/saga/actions/runs/50628251147), 25 ứng viên paired riêng biệt qua các phiên bản, 127 HTTP AI, 906.599 token đo được trên 104 request, 23 không có số đo. Hai bài qua máy rồi bị loại khi rà lại; không có mẫu số để tính chi phí trên bài nghiệm thu. Salt trang 6 lộ lỗi mg bị hiểu là xe hơi. Dictionary và preflight dùng chung ánh xạ đơn vị sau số, phân biệt Mg và MG; không bỏ lỗi CEFR của Salt.
+- [Salt](https://github.com/trantienbg2004-rgb/saga/actions/runs/50628251147) trang 6 lộ lỗi mg bị hiểu là xe hơi. Dictionary và preflight dùng chung ánh xạ đơn vị sau số, phân biệt Mg và MG; không bỏ lỗi CEFR của Salt.
 
 ## Chặn phát hành
 
