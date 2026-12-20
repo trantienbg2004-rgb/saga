@@ -612,7 +612,7 @@ export function createLLMRouter({
     http.total++
     http.byProvider[provider]++
     http.byRole[role] = (http.byRole[role] || 0) + 1
-    return fetchImpl(url, init)
+    return fetchImpl(url, init, role)
   }
   const keysByProvider = resolveProviderKeys(env, { geminiApiKey, geminiApiKeys })
   const allKeyObjects = [
@@ -841,6 +841,8 @@ export function createLLMRouter({
         apiKey: keyObj.key,
         model,
         fetchImpl: countedFetch('gemini', role, model, attempt),
+        ...(/^gemini-3.*flash-lite/.test(model) && ['single_pass','multi_level_patch','review_patch'].includes(role)
+          ? { thinkingConfigOverride: { thinkingLevel: 'MINIMAL' } } : {}),
         timeoutMs,
         schema,
         maxOutputTokens,

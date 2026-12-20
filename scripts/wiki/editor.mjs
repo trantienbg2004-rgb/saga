@@ -1,4 +1,4 @@
-import { CONTRACT_PAGE_CHAR_BOUNDS as bounds } from '../lib/storyContract.mjs'
+import { CONTRACT_MAX_PAGES, CONTRACT_PAGE_CHAR_BOUNDS as bounds } from '../lib/storyContract.mjs'
 /** Source-grounded, bounded CEFR editing. Valid prose is never regenerated on a
  * network error; a failed candidate remains in the branch checkpoint. */
 import {validatePageEvidence} from '../../src/lib/v3ContentUiContract.js'
@@ -28,7 +28,7 @@ const GLOSSARY_ITEM_SCHEMA={type:'object',properties:{
  ipa:{type:'string'},vi_context:{type:'string'},en_def:{type:'string'},
  cefr:{type:'string',enum:['A1','A2','B1','B2','C1','C2']},
 },required:['surface','lemma','type','pos','ipa','vi_context','en_def','cefr']}
-const LEVEL_SCHEMA={type:'object',properties:{headline:{type:'string'},pages:{type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:7},
+const LEVEL_SCHEMA={type:'object',properties:{headline:{type:'string'},pages:{type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:CONTRACT_MAX_PAGES},
  glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA,minItems:15,maxItems:30}},
  required:['headline','pages']}
 const STORY_SCHEMA={anyOf:[
@@ -37,7 +37,7 @@ const STORY_SCHEMA={anyOf:[
   required:LEVELS}},required:['variants']}
 ]}
 const AUDIT_SCHEMA={type:'object',properties:{accepted:{type:'boolean'},issues:{type:'array',items:{type:'object',
- properties:{level:{type:'string',enum:LEVELS},page:{type:'integer',minimum:1,maximum:7},reason:{type:'string'}},
+ properties:{level:{type:'string',enum:LEVELS},page:{type:'integer',minimum:1,maximum:CONTRACT_MAX_PAGES},reason:{type:'string'}},
  required:['level','page','reason']}}},required:['accepted','issues']}
 const count=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
 const digest=text=>createHash('sha256').update(text).digest('hex')
@@ -169,7 +169,7 @@ export function validateWikiDraft(result,{source,topic,evidence}={}){
   const variant=variants[level]
   if(!variant||typeof variant.headline!=='string'||variant.headline.length<10||variant.headline.length>60)errors.push(`${level}:headline`)
   const pages=variant?.pages
-  if(!Array.isArray(pages)||pages.length<5||pages.length>7){errors.push(`${level}:page-count`);continue}
+  if(!Array.isArray(pages)||pages.length<5||pages.length>CONTRACT_MAX_PAGES){errors.push(`${level}:page-count`);continue}
   for(const [index,page] of pages.entries()){
    const label=`${level}:page-${index+1}`
    const words=count(page?.text)
@@ -208,8 +208,8 @@ STORY:\n${JSON.stringify(result.variants)}`
 }
 
 export function validateWikiAudit(result){
- if(typeof result?.accepted!=='boolean'||!Array.isArray(result.issues)||result.issues.length>30||
-  result.issues.some(issue=>!LEVELS.includes(issue?.level)||!Number.isSafeInteger(issue.page)||issue.page<1||issue.page>7||
+ if(typeof result?.accepted!=='boolean'||!Array.isArray(result.issues)||result.issues.length>3*CONTRACT_MAX_PAGES||
+  result.issues.some(issue=>!LEVELS.includes(issue?.level)||!Number.isSafeInteger(issue.page)||issue.page<1||issue.page>CONTRACT_MAX_PAGES||
    typeof issue.reason!=='string'||issue.reason.length<8||issue.reason.length>250))
   throw new GeminiWikiPause('Gemini returned invalid editorial audit; preserve candidate')
  return {accepted:result.accepted&&result.issues.length===0,
@@ -232,7 +232,7 @@ export function wikiRepairSchema(errors){
  for(const [level,items] of Object.entries(targets)){
   const properties={}
   if(items.includes('headline'))properties.headline={type:'string'}
-  if(items.includes('page-count'))properties.pages={type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:7}
+  if(items.includes('page-count'))properties.pages={type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:CONTRACT_MAX_PAGES}
   else{
    const pages=items.filter(Number.isInteger)
    if(pages.length)properties.pages={type:'object',properties:Object.fromEntries(pages.map(page=>[page,PAGE_SCHEMA])),
@@ -300,7 +300,7 @@ export function wikiRepairPrompt(source,evidence,draft,errors){
   }
   return [level,content]
  }))
- return `Repair ONLY the named English-learning pages or headlines. Return one JSON object with variants containing exactly the named levels and page keys in Targets. For a single-page error, return that page as a 1-based key, not the whole level. For a page-count error, return a complete 5-7 page array for that one level. Rewrite the named page as needed for clear, sourced prose. Do not change any other level or page. Remove unsupported facts; never add a fact absent from the cited passages. Keep the opening page at 40-58 words and later pages at 48-88 words; count words before returning. If a factual claim cannot be supported, rewrite that sentence using only direct evidence.
+ return `Repair ONLY the named English-learning pages or headlines. Return one JSON object with variants containing exactly the named levels and page keys in Targets. For a single-page error, return that page as a 1-based key, not the whole level. For a page-count error, return a complete 5-${CONTRACT_MAX_PAGES} page array for that one level. Rewrite the named page as needed for clear, sourced prose. Do not change any other level or page. Remove unsupported facts; never add a fact absent from the cited passages. Keep the opening page at 40-58 words and later pages at 48-88 words; count words before returning. If a factual claim cannot be supported, rewrite that sentence using only direct evidence.
 Title: ${source.sourceTitle}; revision: ${source.sourceRevisionId}
 Errors: ${JSON.stringify(errors)}
 Targets: ${JSON.stringify(targets)}

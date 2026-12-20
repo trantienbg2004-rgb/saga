@@ -97,7 +97,7 @@ export function createCountingFetch(baseFetch = fetch) {
     }
     return 'other'
   }
-  const wrapped = async (input, init) => {
+  const wrapped = async (input, init, role) => {
     const url = typeof input === 'string' ? input : (input?.url || '')
     const cat = classify(url)
     stats.totalHttpRequests++
@@ -110,7 +110,20 @@ export function createCountingFetch(baseFetch = fetch) {
           const raw = res.headers?.get?.('x-ratelimit-' + name)
           if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) limits[name] = Number(raw)
         }
-        stats.aiResponses.push({ provider: cat, status: res.status, limits })
+        // Count billable output even when the editor later rejects malformed or truncated JSON.
+        const row = { provider: cat, status: res.status, limits }
+        if (typeof role === 'string' && /^[a-z_]+$/.test(role)) row.role = role
+        if (res.clone) {
+          const data = await res.clone().json().catch(() => null)
+          const usage = data?.usageMetadata || data?.usage
+          const total = usage?.totalTokenCount ?? usage?.total_tokens
+          if (Number.isSafeInteger(total) && total > 0) {
+            row.tokens = total
+            row.input = usage.promptTokenCount ?? usage.prompt_tokens
+            row.thinking = usage.thoughtsTokenCount ?? usage.completion_tokens_details?.reasoning_tokens
+          }
+        }
+        stats.aiResponses.push(row)
       }
       if (!res?.ok) stats.httpErrors++
       return res
@@ -437,13 +450,15 @@ async function runRealStagingBenchmark({
     const finalHttp = countingFetch.getStats()
     const httpAiRequests = Number(finalHttp.byCategory.gemini || 0) + Number(finalHttp.byCategory.groq || 0)
     const httpSourceRequests = finalHttp.totalHttpRequests - httpAiRequests
+    const measured = finalHttp.aiResponses.filter(row => row.tokens)
+    const measuredTokens = measured.reduce((n, row) => n + row.tokens, 0)
 
     return {
       ok: published > 0,
       reportType: 'full-staging-benchmark',
       outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider, writers, reviewer, bands, failureCode }) =>
         ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider, writers, reviewer, bands, failureCode,
-          ...(['skipped_quality', 'skipped_no_lead_image', 'skipped_precheck'].includes(outcome) || stopStage === 'catalog' ? { reasons } : {}) })),
+          ...(['skipped_quality', 'skipped_no_lead_image', 'skipped_precheck'].includes(outcome) || stopStage === 'catalog' || stopStage === 'final_review' ? { reasons } : {}) })),
       productionConfigParity: {
         loreCardsV2: true,
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,
@@ -494,11 +509,11 @@ async function runRealStagingBenchmark({
       inputTokens,
       outputTokens,
       totalTokens,
-      measuredCalls: Number(res.tokenStats?.measuredCalls || 0),
-      measuredTokens: Number(res.tokenStats?.measuredTokens || 0),
+      measuredCalls: measured.length,
+      measuredTokens,
       estimatedCalls: Number(res.tokenStats?.estimatedCalls || 0),
       estimatedTokens: Number(res.tokenStats?.estimatedTokens || 0),
-      ...measuredYield(httpAiRequests, Number(res.tokenStats?.measuredCalls || 0), Number(res.tokenStats?.measuredTokens || 0), published),
+      ...measuredYield(httpAiRequests, measured.length, measuredTokens, published),
       byRole: res.tokenStats?.byRole || {},
       httpRequests: finalHttp,
       httpRequestsPerPublished: published ? Number((finalHttp.totalHttpRequests / published).toFixed(2)) : null,
