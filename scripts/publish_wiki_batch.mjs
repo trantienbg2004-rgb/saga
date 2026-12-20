@@ -907,7 +907,10 @@ export async function reviewFinalCards(story,evidence,writers,reviewers,invoke){
 ${JSON.stringify({passages,cells})}`
  const {model,draft}=await invoke(prompt,{schema,role:'final_review',modelChainOverride:chain,maxOutputTokens:2048})
  if(!model||!buildIndependentCEFRReviewerChain([model],[...writers]).length)throw Error('Final reviewer not independent')
- if(!Array.isArray(draft?.issues)||draft.issues.length||!Array.isArray(draft.approved)||draft.approved.length!==cells.length||cells.some(c=>!draft.approved.includes(c.id)))throw Error('Independent final review incomplete or rejected')
+ if(!Array.isArray(draft?.issues)||!Array.isArray(draft.approved)||draft.issues.some(issue=>typeof issue!=='string'||!issue.trim()))throw Error('Independent final review incomplete')
+ const missing=cells.filter(c=>!draft.approved.includes(c.id)).map(c=>c.id)
+ if(draft.issues.length)throw Object.assign(Error('Independent final review rejected: '+(missing.join(', ')||'article')), {reviewRejected:true})
+ if(draft.approved.length!==cells.length||missing.length)throw Error('Independent final review incomplete')
 }
 
 export function buildIndependentCEFRReviewerChain(modelChain,generationModels){
@@ -1193,7 +1196,7 @@ function pageImageToken(page){
 const FACT_STOPWORDS=new Set('about after again also among another because before being between could every first from great have into just later long made make many more most much must never often only other over people same should since some still such than that their them then there these they this those through time today under very well were what when where which while with would years'.split(' '))
 const UNCERTAINTY_SOURCE_RE=/\b(?:disputed|debated|uncertain|unclear|estimated|approximately|roughly|allegedly|possibly|probably|may cause|can cause|could cause|side effects?|risk of|adverse effects?|safety concerns?|overdose|toxic|fatal|warning|caution|contraindicated|not proven|unproven|scholars disagree|historians disagree|experts disagree|controversial|some (?:scholars|historians|scientists|researchers|critics|experts)|except (?:for|when)|under certain conditions)\b/i
 const ABSOLUTE_OVERCLAIM_RE=/\b(?:always safe|100%\s*safe|completely safe|entirely harmless|without any risk|zero risk|guaranteed to|definitely proved|proven beyond doubt|all scientists agree|all historians agree|never fails|always works|certainly true for everyone)\b/i
-const HEDGE_OR_CAUTION_RE=/\b(?:about|around|roughly|nearly|estimated|some|many|most|often|usually|sometimes|may|might|can|could|possible|possibly|likely|risk|risky|danger|dangerous|harm|harmful|careful|caution|warning|safe|safety|side effect|debate|debated|dispute|disputed|uncertain|unclear|not sure|not certain|believe|believed|suggest|suggested|appear|appears|except|however|although|though|according to|historical sources|historical accounts|reported|reports|indicate|indicates|still|limit|limits|doctor|medical|strict|unless|depending)\b/i
+const HEDGE_OR_CAUTION_RE=/\b(?:about|around|approximately|roughly|nearly|estimated|some|many|most|often|usually|sometimes|may|might|can|could|possible|possibly|likely|risk|risky|danger|dangerous|harm|harmful|careful|caution|warning|safe|safety|side effect|debate|debated|dispute|disputed|uncertain|unclear|not sure|not certain|believe|believed|suggest|suggested|appear|appears|except|however|although|though|according to|historical sources|historical accounts|reported|reports|indicate|indicates|still|limit|limits|doctor|medical|strict|unless|depending)\b/i
 const UNSUPPORTED_EXCLUSIVITY_RE=/\b(?:no other\s+[a-z-]+|other\s+[a-z-]+\s+(?:were|was|are|is|did|do|have|had)\s+not|nobody else|no one else|the only\s+[a-z-]+|sole\s+[a-z-]+|first ever|first\s+(?:person|inventor|scientist|company|team|country)\s+to)\b/gi
 
 function extractSpecificYears(text){
@@ -5958,6 +5961,17 @@ export async function runPublishWikiBatch({
        }
       }
      }
+     if(!sharedGate.rejected.length&&effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
+      if(articleGeminiCalls>=MAX_AI_CALLS_PER_ARTICLE)throw new PublishingBudgetExceeded('No budget left for final review')
+      articleGeminiCalls++;totalGeminiCalls++
+      generationModelsUsed.add(usedModel)
+      try{
+       await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem)
+      }catch(err){
+       if(!err.reviewRejected)throw err
+       sharedGate.rejected.push({reason:err.message,stage:'final_review'})
+      }
+     }
      if(sharedGate.rejected.length>0){
       const rejection=sharedGate.rejected[0]
       if(String(rejection.reason||'').startsWith('rendered_layout_gate_error:'))throw Error(`Story failed shared publish gate: ${rejection.reason}`)
@@ -5979,14 +5993,8 @@ export async function runPublishWikiBatch({
       skippedQuality.push(item.title)
       zeroSuccessStreak++
       if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
-      recordOutcome('skipped_quality','shared_publish_gate',errors)
+      recordOutcome('skipped_quality',rejection.stage||'shared_publish_gate',errors)
       return
-     }
-     if(effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
-      if(articleGeminiCalls>=MAX_AI_CALLS_PER_ARTICLE)throw new PublishingBudgetExceeded('No budget left for final review')
-      articleGeminiCalls++;totalGeminiCalls++
-      generationModelsUsed.add(usedModel)
-      await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem)
      }
      verifyCandidateBindingBeforeWrite([story],sharedGate.layoutGate)
      if(readCatalogSnapshot(writeRoot).contentHash!==sharedGate.snapshotHash)throw Error('Catalog revision changed during staged verification')

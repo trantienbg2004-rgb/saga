@@ -239,4 +239,6 @@ test('final reviewer must be independent and cover all cited cells of the actual
  await assert.rejects(check('writer',ok),/not independent/)
  await assert.rejects(check('reviewer',{...ok,approved:ok.approved.slice(1)}),/incomplete/)
  await assert.rejects(check('reviewer',{...ok,issues:['unsupported date']}),/rejected/)
+ await assert.rejects(check('reviewer',{approved:ok.approved.slice(1),issues:['unsupported date']}),e=>e.reviewRejected&&e.message.includes('A1-A2:1'))
+ await assert.rejects(check('reviewer',{approved:[],issues:[null]}),e=>!e.reviewRejected&&e.message.includes('incomplete'))
 })

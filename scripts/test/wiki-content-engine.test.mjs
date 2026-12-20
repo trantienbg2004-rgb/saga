@@ -304,6 +304,11 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  const naturalHedgeCheck=validateFactualConsistency(naturalHedgeDraft,{source,evidence:trimmed.evidence})
  assert.equal(naturalHedgeCheck.errors.some(e=>/omits source uncertainty\/safety qualification|omits nuance\/caveat language/.test(e)),false,naturalHedgeCheck.errors.join(' | '))
 
+ const approximate=structuredClone(naturalHedgeDraft)
+ for(const v of Object.values(approximate.variants)){
+  for(const p of v.pages)p.text='The structure dates to approximately 1884.'
+ }
+ assert.ok(!validateFactualConsistency(approximate,{source,evidence:trimmed.evidence}).errors.some(e=>e.includes('omits source uncertainty')))
  // 1. Fabricated year & quantity not in source evidence
  const fabDraft=structuredClone(goodDraft)
  fabDraft.variants['B1-B2'].pages[0].text=fabDraft.variants['B1-B2'].pages[0].text.replace('1884','1749')+' Builders moved 950 tons of ore.'
