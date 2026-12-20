@@ -218,6 +218,8 @@ test('buildSingleLevelPrompt includes explicit fact citation mapping and A1-A2 c
   const promptOn = buildSingleLevelPrompt(source, 'History', evidence, bp, bp.outline, 'A1-A2')
   assert.match(promptOn, /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
   assert.match(promptOn, /never under 205 chars/)
+  const live = { ...bp, factSheet: { coreFacts: bp.factSheet } }
+  assert.match(buildSingleLevelPrompt(source, 'History', evidence, live, bp.outline, 'A1-A2'), /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
 
   process.env.SAGA_PROMPT_YIELD_FIXES = '0'
   try {

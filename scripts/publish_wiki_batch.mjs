@@ -1844,7 +1844,7 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
   '- Each slot has pageIndex (0..N-1), focus (ONE small concrete idea or moment), factIds (1–2 facts from factSheet), imageId (UNIQUE verified imageId from AVAILABLE EMBEDDED IMAGES matching both that slice AND historical era; NEVER null, NEVER duplicate, NEVER diagrams/charts/graphic medical injury), and imageReason.',
   '',
   'STEP 3 — THREE LEVEL PLANS (sharedCoreFactIds + levelPlans)',
-  '- Choose 2–4 sharedCoreFactIds from factSheet, then create readerObjective, selectedFactIds (including all sharedCoreFactIds), and depthNotes for A1-A2, B1-B2, and C1-C2.',
+  '- Choose a core fact for each slot. Include the union of all slot factIds in selectedFactIds for EACH level. Name 2–4 central ones in sharedCoreFactIds. Vary readerObjective and depthNotes only by language difficulty.',
   '',
   'AVAILABLE EMBEDDED IMAGES (verified)',
   imageCatalog,
@@ -1875,7 +1875,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
  const plan=blueprint?.levelPlans?.[level]||{}
  const vocabGuide=buildSourceCefrLexicalGuidance(level,passages,source.sourceTitle)
  const promptYieldFixes=process.env.SAGA_PROMPT_YIELD_FIXES!=='0'
- const factSheetList=Array.isArray(blueprint?.factSheet)?blueprint.factSheet:[]
+ const factSheetList=Array.isArray(blueprint?.factSheet)?blueprint.factSheet:(blueprint?.factSheet?.coreFacts||[])
  const requiredFactCitations=promptYieldFixes
   ?(Array.isArray(plan?.selectedFactIds)?plan.selectedFactIds:[])
    .map(fid=>{
@@ -1892,6 +1892,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   vocabGuide,
   '',
   'LOCKED SHARED OUTLINE & PHOTOS (DO NOT CHANGE CARD COUNT OR imageId)',
+  'For each slot, explain the first listed fact and cite its first supporting passage at that exact index. Include qualifications. Do not cite unsupported text or move the fact elsewhere.',
   slotGuide,
   '',
   `LEVEL PLAN (${level})`,

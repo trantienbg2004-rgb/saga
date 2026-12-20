@@ -1867,14 +1867,14 @@
 
 .lore-editorial-v5 .reader-gesture .article-text .word-token.glossary-token:hover,
 .lore-editorial-v5 .reader-gesture .article-text .word-token.phrase-token:hover {
-  color: #7C1D24;
+  color: var(--accent-hover);
   background: transparent;
 }
 
 .lore-editorial-v5 .reader-gesture .article-text .word-token.known,
 .lore-editorial-v5 .reader-gesture .article-text .word-token.glossary-token.known,
 .lore-editorial-v5 .reader-gesture .article-text .word-token.phrase-token.known {
-  color: #7C1D24;
+  color: var(--accent-brand);
   text-decoration: none;
   border: 0;
 }
@@ -4803,7 +4803,7 @@
 .app-shell .word-token:hover,
 .app-shell .word-token:active {
   color: var(--accent-brand);
-  opacity: 0.7;
+  opacity: 1;
   transition: opacity 90ms ease-out;
 }
 
