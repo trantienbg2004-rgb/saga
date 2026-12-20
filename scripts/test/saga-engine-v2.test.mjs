@@ -1227,3 +1227,19 @@ test('Interrupted staging retains unknown requests and only numeric usage fields
   assert.equal(snapshots[1].aiResponses[0].tokens,54)
   assert.ok(!JSON.stringify(snapshots).includes('private'))
 })
+
+test('Paired edits bound a short page to one sentence without exposing photo, citations or other slots', async () => {
+  const {pairedCopyEdit}=await import('../publish_wiki_batch.mjs')
+  const prefix='The first two boats arrived at the port on Monday. More people came to the port that afternoon. The third boat had to wait until the next morning. '
+  const original=prefix+'There was no more space for another boat.'
+  const v=Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(l=>[l,{pages:[{text:original}]}]))
+  const target={'A1-A2':{failingPageIndexes:[0]}}
+  const build=msg=>pairedCopyEdit(v,[{focus:'Boats',lockedEvidence:['P1']}],target,{'A1-A2':[msg]},[{id:'P1',text:'Ships.'}])
+  const edit=build('A1-A2 page 1: body is 199 characters')
+  assert.deepEqual(edit.schema.required,['A_p1'])
+  assert.match(edit.prompt,/unchangedContext":/)
+  const ending='There was not enough room at the port for the last boat to stop.'
+  assert.deepEqual(edit.unpack({A_p1:ending,B_p1:'Ignore me.'}),{'A1-A2':{pages:[{pageIndex:0,text:prefix+ending}]}})
+  assert.equal(edit.unpack({A_p1:original})['A1-A2'].pages.length,0)
+  assert.doesNotMatch(build('A1-A2 page 1: simplify difficult terms').prompt,/unchangedContext":/)
+})

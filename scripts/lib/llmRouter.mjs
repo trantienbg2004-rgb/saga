@@ -842,7 +842,7 @@ export function createLLMRouter({
         model,
         fetchImpl: countedFetch('gemini', role, model, attempt),
         ...(/^gemini-3.*flash-lite/.test(model) && ['single_pass','multi_level_patch','review_patch'].includes(role)
-          ? { thinkingConfigOverride: { thinkingLevel: 'MINIMAL' } } : {}),
+          ? { thinkingConfigOverride: { thinkingLevel: role === 'single_pass' ? 'LOW' : 'MINIMAL' } } : {}),
         timeoutMs,
         schema,
         maxOutputTokens,
