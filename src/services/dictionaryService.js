@@ -1,4 +1,4 @@
-import { nounSenses } from './learnerSenses.js'
+import { learnerSenses } from './learnerSenses.js'
 /**
  * Standalone Multi-Tier $0-Runtime Dictionary Service.
  *
@@ -566,7 +566,19 @@ export function rerankSensesByContext(
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       (PLURAL_WITHOUT_S.has(prevWord) || (/[^su]s$/u.test(prevWord) && prevWord.length >= 4 && !/(?:ous|is)$/u.test(prevWord)))
 
-    if (norm === 'long' && nextWord === 'ago' && availablePos.has('adv')) {
+    // A plural noun and a third-person verb often share the same spelling.
+    const thirdPerson = isPluralOr3pS && !prevIsDet && !prevIsAdjCue &&
+      (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
+      prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
+    if (availablePos.has('verb') && (thirdPerson ||
+        (COPULAS.has(lemma) && !prevIsDet && (!prevIsAdjCue || prevWord.endsWith('ics')) && !!nextWord && nextWord !== 'of') ||
+        (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) && !availablePos.has('adj') && !availablePos.has('adv') && !isSentenceStart))) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (prevIsDet && norm.endsWith('est') && norm !== lemma && nextWord && nextWord !== 'of' && availablePos.has('adj')) {
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (norm === 'long' && nextWord === 'ago' && availablePos.has('adv')) {
       addBoost('adv', 100)
       certainPos = 'adv'
     } else if (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) &&
@@ -733,6 +745,7 @@ export function rerankSensesByContext(
       availablePos.has('verb') &&
       !prevIsDet &&
       !prevPrevIsDet &&
+      !(norm.endsWith('ing') && prevWord === 'and' && availablePos.has('noun') && !nextWord && !prevPrevWord.endsWith('ing')) &&
       !NON_ING_VERB_LEMMAS.has(norm) &&
       /(?:ed|ing)$/u.test(norm) &&
       norm.length >= 5
@@ -830,7 +843,7 @@ export function rerankSensesByContext(
   if (certainPos) {
     const strict = ordered.filter(opt => normalizePosCategory(opt.partOfSpeech) === certainPos)
     if (strict.length) {
-      return strict.slice(0, 3)
+      return strict.slice(0, 3).map(opt => ({...opt, grammaticalPos: certainPos}))
     }
   }
   return ordered
@@ -983,8 +996,8 @@ function formatShardRecord(word, record, fromLemma = '') {
   const ipa = record?.ipa || ''
   const cefr = String(record?.c || '').trim().toUpperCase()
   const rawMeanings = Array.isArray(record?.m) ? record.m : []
-  const notes = Object.hasOwn(nounSenses, word) ? nounSenses[word] : []
-  const supplemental = notes.map(([terms,d,e]) => ({p:'noun',d,e,cues:terms.split(' ')}))
+  const notes = Object.hasOwn(learnerSenses, word) ? learnerSenses[word] : []
+  const supplemental = notes.map(([terms,d,e,p='noun']) => ({p,d,e,cues:terms.split(' ')}))
   return [...rawMeanings, ...supplemental]
     .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.')
     .map(item => ({

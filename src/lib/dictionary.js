@@ -4,7 +4,7 @@ import { safeLocalStorage } from './safeStorage.js'
 // SAGA 2-Tier Static Dictionary Engine (Tier 1: 0ms build-time contextual glossary,
 // Tier 2: lemmatized fallback with 500-entry localStorage LRU cache).
 
-const DEFAULT_CACHE_KEY = 'sagaDictCacheV1'
+const DEFAULT_CACHE_KEY = 'sagaDictCacheV2'
 const DEFAULT_MAX_ENTRIES = 500
 
 export function normalizeToken(raw) {
@@ -365,6 +365,10 @@ export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases, stat
  * Caps at top 4 sharpest distinct meanings and demotes archaic/rare/grammar-meta senses.
  */
 export function mergeDictionarySenses(tier1Entry, tier2Result, { maxSenses = 4 } = {}) {
+  // Story glosses are lemma-wide; a noun gloss cannot explain a finite verb in this sentence.
+  const primary = tier2Result?.options?.[0]
+  if (tier1Entry?.pos === 'noun' && !tier1Entry.isPhrase && primary?.grammaticalPos === 'verb' &&
+      normalizeToken(tier1Entry.lemma) === normalizeToken(tier2Result.lemma)) tier1Entry = null
   const headword = tier1Entry?.lemma || tier2Result?.lemma || tier1Entry?.surface || tier2Result?.surface || ''
   const cleanIpa = sanitizeIpaForHeadword(tier1Entry?.ipa || tier2Result?.ipa || '', headword)
   const options = []

@@ -2280,7 +2280,7 @@ function App() {
       setLookup({ status: 'success', ...(cachedTier2 ? mergeDictionarySenses(tier1, cachedTier2) : tier1) })
       if (cachedTier2) return
       let active = true
-      lookupDictionaryTerm(tier1.lemma || rawTerm, {
+      lookupDictionaryTerm(tier1.isPhrase ? tier1.lemma : rawTerm, {
         sentence: selectedSentence,
         glossary: null,
         glossaryEntry: null,

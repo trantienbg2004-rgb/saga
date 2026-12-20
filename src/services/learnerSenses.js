@@ -1,6 +1,35 @@
 // Original SAGA usage notes. Cues distinguish senses within a part of speech;
 // they must not override an article gloss or turn a verb into a noun.
-export const nounSenses = {
+export const learnerSenses = {
+  remain: [
+    ['same unchanged stable open difficult divided popular closed active true still', 'To continue to be in the same state or situation.', 'The road remained closed for a week.', 'verb'],
+  ],
+  group: [
+    ['people civilians members small large together children animals students team soldiers several', 'A number of people or things that are together or have something in common.', 'A small group of visitors waited outside.'],
+    ['song songs music concert album band singer', 'A set of people who play music together.', 'The group recorded its first album in June.'],
+  ],
+  number: [
+    ['large small huge count total amount few many increase fall rise million', 'A quantity that tells you how many people or things there are.', 'The number of students doubled.'],
+    ['phone call mobile telephone dial', 'The figures you use to call a phone.', 'I wrote down her phone number.'],
+  ],
+  church: [
+    ['state monarchy pope government power political religion religious authority', 'An organized body of Christians, sometimes with its own leaders and rules.', 'The church elected a new leader.'],
+  ],
+  carry: [
+    ['risk risks danger penalty penalties stigma weight responsibility meaning message', 'To have a particular effect, meaning or risk as part of something.', 'The job carries some risk.', 'verb'],
+  ],
+  help: [
+    ['people others companies families children students farmers us them you him her', 'To make it easier for someone to do something.', 'The map helps visitors find their way.', 'verb'],
+  ],
+  high: [
+    ['sky into above air flew fly climbed trees mountain clouds', 'Far above the ground or another point.', 'The ball flew high into the air.', 'adv'],
+  ],
+  show: [
+    ['that whether evidence studies facts figures research data results', 'To give information that makes something clear or proves it is true.', 'The figures show that sales fell.', 'verb'],
+  ],
+  regular: [
+    ['visitor visitors user users customer customers reader readers guest guests', 'Doing the same thing often or at similar times.', 'She is a regular visitor to the park.', 'adj'],
+  ],
   bank: [
     ['cash loan loans fees money account deposit savings credit mortgage lend lends borrow', 'A business that keeps money safe and lends it to people.', 'The bank agreed to lend me some money.'],
     ['river stream canal water lake shore flood fishing boat', 'The land along the side of a river or stream.', 'We pulled the boat onto the bank.'],
