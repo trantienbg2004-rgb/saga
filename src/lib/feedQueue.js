@@ -16,7 +16,7 @@ export const readableStory = item => {
         item.pages.every(p => Boolean(p?.image)) && ['A1-A2','B1-B2','C1-C2'].every(level =>
           Array.isArray(item.levelVariants?.[level]?.pages) &&
           item.levelVariants[level].pages.length === item.pages.length &&
-          item.levelVariants[level].pages.every(p => Boolean(p?.image)))
+          item.levelVariants[level].pages.every((p, i) => p?.image === item.pages[i].image && Boolean(p.caption?.trim())))
     }
     return item.editorialVersion === 2 && item.readingKind === 'full' &&
       item.pages.length >= 4 && item.pages.length <= 7 && words >= 120 &&

@@ -17,8 +17,6 @@ export const V3_LEVELS = Object.freeze(['A1-A2', 'B1-B2', 'C1-C2'])
 
 export const V3_PAGE_COUNT_BOUNDS = Object.freeze({
   min: 4,
-  recommendedMin: 5,
-  recommendedMax: 6,
   max: 8,
 })
 
@@ -71,6 +69,22 @@ export const V3_NEW_BATCH_PARITY = Object.freeze({
  * - Every page (including the last page) within 200..265 visible graphemes
  * - Max spread across A/B/C on the same page <= 35 visible graphemes
  */
+export function validatePageEvidence(variants, evidence) {
+  const errors = []
+  const known = evidence && new Set(evidence.map(row => row.id))
+  const lists = V3_LEVELS.map(level => variants?.[level]?.pages || [])
+  for (let i = 0; i < Math.max(...lists.map(list => list.length)); i++) {
+    const citations = lists.map(list => list[i]?.evidenceIds)
+    if (citations.some(ids => !Array.isArray(ids) || !ids.length ||
+        ids.some(id => typeof id !== 'string' || !id.trim() || (known && !known.has(id))))) {
+      errors.push('Invalid evidence on page ' + (i + 1))
+    } else if (!citations[0].some(id => citations.every(ids => ids.includes(id)))) {
+      errors.push('Cross-level evidence mismatch on page ' + (i + 1))
+    }
+  }
+  return errors
+}
+
 export function validateNewBatchLengthParity(story, {
   minChars = V3_NEW_BATCH_PARITY.minChars,
   maxChars = V3_NEW_BATCH_PARITY.maxChars,

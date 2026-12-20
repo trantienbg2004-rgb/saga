@@ -39,3 +39,10 @@ test('verdicts are cached under the policy version, failed downloads are not cac
  assert.equal(ok.calls.length,3)
  assert.ok([...cache.m.keys()].every(k=>k.includes(PIXEL_POLICY_VERSION)))
 })
+
+test('JPEG without decoder fails closed; rate limits stop downloads immediately',async()=>{
+ assert.deepEqual(await filterPhotosByPixels(photos,{fetchImpl:makeFetch()}),[])
+ const limited=makeFetch(429)
+ await assert.rejects(filterPhotosByPixels(photos,{fetchImpl:limited}),{name:'WikiApiPause'})
+ assert.equal(limited.calls.length,1)
+})

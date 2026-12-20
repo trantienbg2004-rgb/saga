@@ -9,7 +9,7 @@
  */
 import {createHash} from 'node:crypto'
 import {load} from 'cheerio'
-import {wikiJson} from './source.mjs'
+import {wikiJson,WikiApiPause,checkWikiResponse} from './source.mjs'
 import {eraCompatible} from './media.mjs'
 import {CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
 const sha256=text=>createHash('sha256').update(String(text||'')).digest('hex')
@@ -904,7 +904,8 @@ export async function searchCommonsRelevantPhotos(source,{
   let data=null
   try{
    data=await wikiJson(u.href,{fetchImpl,spacingMs})
-  }catch{
+  }catch(err){
+   if(err instanceof WikiApiPause)throw err
    continue
   }
   for(const row of data?.query?.search||[]){
@@ -1051,11 +1052,8 @@ export async function filterPhotosWithVision(photos,{
   }
   try{
    const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
-   let res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   if(res?.status===429){
-    await new Promise(r=>setTimeout(r,1500))
-    res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   }
+   const res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429)checkWikiResponse(res)
    if(!res?.ok){
     rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:`vision:download-http-${res?.status||0}`})
     continue
@@ -1076,7 +1074,8 @@ export async function filterPhotosWithVision(photos,{
    if(bufferCache instanceof Map)bufferCache.set(photo.url,{buf,mime:mimeType})
    extraParts.push({inlineData:{mimeType,data:buf.toString('base64')}})
    fetchedPhotos.push(photo)
-  }catch{
+  }catch(err){
+   if(err instanceof WikiApiPause)throw err
    rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-failed'})
   }
  }

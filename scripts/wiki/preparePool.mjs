@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { canonicalStoryKey, readWikiCatalog } from './catalog.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
-import { fetchWikipediaParsePage, WikiApiPause } from './source.mjs'
+import { fetchWikipediaParsePage, WikiApiPause, deferWikimedia } from './source.mjs'
 import { collectTwoTierArticlePhotos } from './batch-media.mjs'
 import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources.mjs'
 import { createEngineCache } from './engineCache.mjs'
@@ -306,13 +306,22 @@ export async function runPreparePool({
   let timedOut = false
   const bufferCache = new Map()
 
-  if (process.env.SAGA_PRECHECK_ENABLED !== '0' && candidates.length) {
-    await probePendingCandidatesBatch(candidates, { fetchImpl, maxItems: maxScan })
+  let paused = activeCache.get('media', 'wikiRetryAt') > Date.now()
+  if (!paused && process.env.SAGA_PRECHECK_ENABLED !== '0' && candidates.length) {
+    try {
+      const result = await probePendingCandidatesBatch(candidates, { fetchImpl, maxItems: maxScan })
+      queueDirty = result.probed > 0
+    } catch (err) {
+      if (!(err instanceof WikiApiPause)) throw err
+      deferWikimedia(activeCache, err)
+      paused = true
+    }
   }
 
   try {
     for (const item of candidates) {
       if (pool.items.length >= targetReady || scanned >= maxScan) break
+      if (paused && (!item.sourceOrigin || item.sourceOrigin === 'wikipedia')) continue
       if (Date.now() >= deadlineMs) {
         timedOut = true
         break
@@ -360,7 +369,12 @@ export async function runPreparePool({
         pool.items.push(res.packet)
         added++
       } catch (err) {
-        if (err instanceof WikiApiPause) break
+        if (err instanceof WikiApiPause) {
+          item.retryAfter = deferWikimedia(activeCache, err)
+          paused = queueDirty = true
+        } else {
+          console.warn('[pool] Candidate deferred:', item.title, err.message)
+        }
       }
     }
   } finally {

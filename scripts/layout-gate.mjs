@@ -124,10 +124,10 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8,
 
 export async function waitForSettledReaderState(page, { expectedPage = 1, expectedLevelAria = null, timeoutMs = 8000 } = {}) {
   const deadline = Date.now() + timeoutMs
-  await page.locator('.story-layer:not(.outgoing) .word-token').first().waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
+  await page.locator('[data-story-slot="0"] .word-token').first().waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
   await page.evaluate(() => document.fonts?.ready)
   await page.waitForFunction(({ p, aria }) => {
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const layer = document.querySelector('[data-story-slot="0"]')
     if (!layer) return false
     const pager = layer.querySelector('.page-control')
     if (Number(pager?.getAttribute('data-page-num') || 1) !== p) return false
@@ -141,13 +141,13 @@ export async function waitForSettledReaderState(page, { expectedPage = 1, expect
     const card = layer.querySelector('.reading-card')
     if (card && Number(getComputedStyle(card).opacity) < 0.99) return false
     const img = layer.querySelector('img.hero-photo')
-    if (img && !(img.complete && img.naturalWidth > 0)) return false
+    if (layer.querySelector('.hero-media-loading') || (img && !(img.complete && img.naturalWidth > 0))) return false
     return true
   }, { p: expectedPage, aria: expectedLevelAria }, { timeout: Math.max(1000, deadline - Date.now()) })
 
   const settled = await page.evaluate(async (maxWait) => {
     const snap = () => {
-      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const layer = document.querySelector('[data-story-slot="0"]')
       const frame = layer?.querySelector('.page-surface')
       const textEl = layer?.querySelector('.article-text, .saga-frame__body')
       const pager = layer?.querySelector('.page-control')
@@ -195,7 +195,7 @@ export async function waitForSettledReaderState(page, { expectedPage = 1, expect
 
 async function measureCurrentPage(page) {
   return page.evaluate(() => {
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const layer = document.querySelector('[data-story-slot="0"]')
     const frame = layer?.querySelector('.page-surface, .saga-frame')
     const h1 = layer?.querySelector('.post-head h1')
     const img = layer?.querySelector('img.hero-photo')
@@ -387,7 +387,7 @@ export async function runLayoutGate({
             }
             for (let p = 1; p <= cur.pageTotal; p++) {
               if (p > 1) {
-                await page.locator('.story-layer:not(.outgoing) .page-control button').last().click()
+                await page.locator('[data-story-slot="0"] .page-control button').last().click()
                 await waitForSettledReaderState(page, { expectedPage: p, expectedLevelAria: lv.ariaLabel, timeoutMs })
               }
               const m = p === 1 ? cur : await measureCurrentPage(page)
@@ -438,7 +438,7 @@ export async function runLayoutGate({
             const id = document.querySelector('[data-story-slot="0"]')?.dataset.storyId
             return id && id !== prev
           }, readerId, { timeout: timeoutMs })
-          await page.locator('.story-layer:not(.outgoing) .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
+          await page.locator('[data-story-slot="0"] .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
         }
       }
       for (const id of wantedIds) {
@@ -463,7 +463,7 @@ export async function runLayoutGate({
         await waitForSettledReaderState(page, { expectedPage: 1, timeoutMs })
         const wideText = 'Widespread manufacturing transformations fundamentally restructured global communication infrastructure throughout twentieth-century industrial economies, compelling municipal authorities to modernize transportation corridors and regulatory frameworks across densely populated metropolitan regions.'
         const m = await page.evaluate(({ hText, bodyText }) => {
-          const layer = document.querySelector('.story-layer:not(.outgoing)')
+          const layer = document.querySelector('[data-story-slot="0"]')
           const h1 = layer.querySelector('.post-head h1')
           const body = layer.querySelector('.article-text, .saga-frame__body')
           const pager = layer.querySelector('.page-control')

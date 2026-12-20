@@ -11,6 +11,8 @@
  * - Keeps preliminary 0-AI source probe reports strictly separate from full editorial staging.
  */
 import fsSync from 'node:fs'
+import { createBrowserPixelDecoder } from './lib/pixelDiagramDetector.mjs'
+import { WikiApiPause } from './wiki/source.mjs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -20,7 +22,7 @@ import { buildRoundRobinOrder, runPublishWikiBatch } from './publish_wiki_batch.
 import { prepareArticleCandidate, runPreparePool } from './wiki/preparePool.mjs'
 import { createEngineCache } from './wiki/engineCache.mjs'
 import { fetchOpenSourceCandidates } from './wiki/openSources.mjs'
-import { DEFAULT_GROQ_MODELS, FREE_TIER_ALLOWED_MODEL_RE, assertFreeTierGuard } from './lib/llmRouter.mjs'
+import { resolveProviderKeys, DEFAULT_GROQ_MODELS, FREE_TIER_ALLOWED_MODEL_RE, assertFreeTierGuard } from './lib/llmRouter.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_QUEUE = path.join(ROOT, 'data', 'wiki_queue.json')
@@ -106,10 +108,7 @@ export function createCountingFetch(baseFetch = fetch) {
 }
 
 export function verifyFreeTierRoutes(env = process.env) {
-  const geminiNames = ['GEMINI_API_KEY', 'GEMINI_API_KEYS', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'SAGA_IMAGE_TEST_API_KEY']
-  const groqNames = ['GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3']
-  const geminiPresent = geminiNames.filter(k => String(env[k] || '').trim().length > 0)
-  const groqPresent = groqNames.filter(k => String(env[k] || '').trim().length > 0)
+  const { gemini: geminiPresent, groq: groqPresent } = resolveProviderKeys(env)
 
   const configuredModels = [
     env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
@@ -174,6 +173,7 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
   const usedImages = new Set()
   const bufferCache = new Map()
   const details = []
+  const pixelDecoder = await createBrowserPixelDecoder()
   let ready = 0
   let skippedPhotos = 0
   let errors = 0
@@ -189,6 +189,7 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
           bufferCache,
           minPhotos: 5,
           targetPhotos: 7,
+          pixelDecoder,
           skipPixel: false,
         })
         if (res.ok) {
@@ -228,18 +229,20 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
           reason: err.message,
           ms: Date.now() - t0,
         })
+        if (err instanceof WikiApiPause) break
       }
     }
   } finally {
+    await pixelDecoder.close()
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
   }
 
   return {
     reportType: 'preliminary-source-probe-0-ai',
     aiCalls: 0,
-    candidatesTested: candidates.length,
+    candidatesTested: details.length,
     readyCount: ready,
-    readyRate: candidates.length ? Number((ready / candidates.length).toFixed(3)) : 0,
+    readyRate: details.length ? Number((ready / details.length).toFixed(3)) : 0,
     skippedPhotos,
     errors,
     httpRequests: countingFetch.getStats(),
@@ -432,7 +435,8 @@ async function runRealStagingBenchmark({
         keyCounts: { gemini: routeCheck.geminiKeyCount, groq: routeCheck.groqKeyCount },
       },
       editorialMode: mode,
-      candidatesAttempted: candidates.length,
+      candidateTitles: candidates.map(item => item.title),
+      candidatesAttempted: res.scannedCount,
       preparedPoolStage: {
         readyCount: prepRes.ready,
         eligibleRate: candidates.length ? Number((prepRes.ready / candidates.length).toFixed(3)) : 0,
@@ -457,7 +461,7 @@ async function runRealStagingBenchmark({
       routerCalls: routerTotalCalls,
       directAndVisionCalls: directCalls,
       directFailedCalls: Number(res.tokenStats?.directFailedCalls || 0),
-      aiRequestsPerPublished: published ? Number((totalAiRequests / published).toFixed(2)) : null,
+      aiRequestsPerPublished: published ? Number((httpAiRequests / published).toFixed(2)) : null,
       sourceHttpRequests: httpSourceRequests,
       sourceHttpRequestsPerPublished: published ? Number((httpSourceRequests / published).toFixed(2)) : null,
       inputTokens,

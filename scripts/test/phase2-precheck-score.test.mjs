@@ -93,3 +93,12 @@ test('Phase 2: scoreAndOrderTopicBucket uses Laplace smoothing + 15% exploration
   assert.equal(ordered[0].title, 'HighRate')
   assert.equal(ordered[6].title, 'LowRate') // 7th slot (~15%) reserved for exploration
 })
+
+test('throttled imageinfo is not cached as zero usable photos', async () => {
+  const item = { title: 'Example', status: 'pending' }
+  const fetchImpl = async url => url.includes('prop=imageinfo')
+    ? { status: 429, headers: { get: () => '120' } }
+    : { ok: true, json: async () => ({ query: { pages: [{ title: item.title, length: 9000, images: [{ title: 'File:Beach.jpg' }] }] } }) }
+  await assert.rejects(probePendingCandidatesBatch([item], { fetchImpl }), { retryAfterMs: 120000 })
+  assert.equal(item.usableImgCount, undefined)
+})

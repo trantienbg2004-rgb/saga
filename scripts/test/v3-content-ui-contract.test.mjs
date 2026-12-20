@@ -318,3 +318,14 @@ test('runSharedPublishGate enforces exact 200/265 and diff 35/36 boundaries acro
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }
 })
+
+test('new pages must share a real passage across all levels, not just adjacent pairs', async () => {
+  const { validatePageEvidence } = await import('../../src/lib/v3ContentUiContract.js')
+  const variants = Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(level => [level, { pages: [{ evidenceIds: ['P1'] }] }]))
+  const evidence = [{id:'P1'}, {id:'P2'}]
+  assert.deepEqual(validatePageEvidence(variants, evidence), [])
+  variants['B1-B2'].pages[0].evidenceIds.push('P2')
+  variants['C1-C2'].pages[0].evidenceIds = ['P2']
+  assert.match(validatePageEvidence(variants, evidence)[0], /mismatch/)
+  assert.match(validatePageEvidence(variants, [evidence[0]])[0], /Invalid/)
+})

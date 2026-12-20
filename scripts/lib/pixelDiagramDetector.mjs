@@ -1,3 +1,4 @@
+import {WikiApiPause,checkWikiResponse} from '../wiki/source.mjs'
 /**
  * Mathematical Pixel-Level Diagram, Dark-Chart, & Multi-Panel Collage Detector.
  *
@@ -291,11 +292,8 @@ export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=
    mime=cached.mime||mime
   }else{
    const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
-   let res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   if(res?.status===429){
-    await new Promise(r=>setTimeout(r,1200))
-    res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   }
+   const res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429)checkWikiResponse(res)
    if(!res?.ok)return {ok:false,reason:`pixel:http-${res?.status||0}`}
    mime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()||'image/jpeg'
    if(mime.includes('svg'))return {ok:false,reason:'pixel:svg-disallowed'}
@@ -309,8 +307,9 @@ export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=
    const decoded=await browserDecoder.decode(buf,mime)
    return analyzeRgbaPixels(decoded.rgba,decoded.width,decoded.height)
   }
-  return {ok:true,reason:'pixel:skipped-no-decoder'}
+  return {ok:false,reason:'pixel:skipped-no-decoder'}
  }catch(err){
+  if(err instanceof WikiApiPause)throw err
   return {ok:false,reason:`pixel:error:${err?.message||'unknown'}`}
  }
 }

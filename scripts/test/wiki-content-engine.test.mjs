@@ -272,7 +272,7 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  assert.match(prompt,/factSheet/)
  assert.match(prompt,/outline/)
  assert.match(prompt,/205–235 characters/)
- assert.match(prompt,/5–7 thin-slice mobile pages/)
+ assert.match(prompt,/4–8 thin-slice mobile pages/)
  assert.match(prompt,new RegExp(`${HEADLINE_WORD_BOUNDS.min} to ${HEADLINE_WORD_BOUNDS.max} words`))
  assert.match(prompt,new RegExp(`${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} PAGE OUTLINE`))
  assert.match(prompt,new RegExp(`${CAPTION_LIMITS.maxChars} chars`))

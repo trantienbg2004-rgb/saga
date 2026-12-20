@@ -903,7 +903,7 @@ function Icon({ name, size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-const dictLookupCache = createDictionaryCache()
+const dictLookupCache = createDictionaryCache({ storage: null })
 
 function maskEmail(email) {
   const raw = String(email || '').trim()
@@ -2264,7 +2264,7 @@ function App() {
     // Tier 1 (0ms synchronous): build-time contextual glossary + inflections + morphological lemmatizer
     const tier1 = resolveTier1Contextual(rawTerm, activeStoryObj)
       || resolveTier1Glossary(rawTerm, activeGlossary, selectedGlossaryEntry)
-    const cacheKey = tier1?.lemma || rawTerm
+    const cacheKey = [activeStoryObj?.id, rawTerm, tier1?.lemma, selectedSentence].join('|')
     const cachedTier2 = dictLookupCache.get(cacheKey)
 
     if (tier1) {
@@ -2318,7 +2318,7 @@ function App() {
     })
       .then(result => {
         const cleaned = mergeDictionarySenses(null, result)
-        if (cleaned?.options?.length) dictLookupCache.set(cleaned.lemma || rawTerm, cleaned)
+        if (cleaned?.options?.length) dictLookupCache.set(cacheKey, cleaned)
         if (active) setLookup({ status: 'success', ...cleaned })
       })
       .catch(() => { if (active) setLookup({ status: 'error', options: [] }) })
@@ -4178,14 +4178,14 @@ function App() {
               })
             }
             const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
-            const cefrBadge = String(lookup.cefr || activeMeaning?.cefr || displayOptions[0]?.cefr || '').trim().toUpperCase()
+            const cefrBadge = String(activeMeaning?.cefr || lookup.cefr || displayOptions[0]?.cefr || '').trim().toUpperCase()
             return <>
               <div className="dict-sheet-header">
                 <div className="dict-head-row">
                   <div className="dict-head-title-wrap">
                     <h2>{displayWord}</h2>
                     {cefrBadge && (
-                      <span className="dict-cefr-badge" aria-label={`CEFR level ${cefrBadge}`}>
+                      <span className="dict-cefr-badge saved-item-cefr" aria-label={`CEFR level ${cefrBadge}`}>
                         {cefrBadge}
                       </span>
                     )}

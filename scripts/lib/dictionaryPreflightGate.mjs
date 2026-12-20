@@ -52,7 +52,7 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
         const norm = normalizeLookupTerm(tok)
         if (!norm || !/[a-z]/.test(norm)) continue
         if (!targetMap.has(norm)) {
-          targetMap.set(norm, { raw: tok, sentence: trimmedSent.slice(0, 200) })
+          targetMap.set(norm, { raw: tok, sentence: trimmedSent })
         }
       }
     }
@@ -66,7 +66,11 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
  */
 export async function resolveReaderTerm(raw, { story = null, sentence = '', fetchImpl } = {}) {
   const tier1 = resolveTier1Contextual(raw, story)
-  if (!tier1) return lookupDictionaryTerm(raw, { sentence, fetchImpl })
+  if (!tier1) {
+    const result = await lookupDictionaryTerm(raw, { sentence, fetchImpl })
+    const merged = mergeDictionarySenses(null, result)
+    return { ...merged, found: Boolean(result.found && merged.options.length) }
+  }
   const tier2 = await lookupDictionaryTerm(tier1.lemma || raw, { sentence, fetchImpl })
   const merged = mergeDictionarySenses(tier1, tier2?.found ? tier2 : null)
   return { ...merged, found: merged.options.length > 0 }
