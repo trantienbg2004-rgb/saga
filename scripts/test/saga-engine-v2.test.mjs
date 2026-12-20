@@ -1179,6 +1179,13 @@ test('Yield is undefined without accepted articles or complete HTTP token covera
   assert.equal(measuredYield(8,8,27000,2).tokensPerPublished,13500)
 })
 
+test('HTTP usage includes failed JSON generation without persisting generated text', async () => {
+  const counted=createCountingFetch(async()=>Response.json({usageMetadata:{totalTokenCount:123,promptTokenCount:61,thoughtsTokenCount:12},candidates:[{text:'private'}]}))
+  const response=await counted('https://generativelanguage.googleapis.com/v1beta/models/test:generateContent',{},'single_pass')
+  assert.equal((await response.json()).candidates[0].text,'private')
+  assert.deepEqual(counted.getStats().aiResponses,[{provider:'gemini',role:'single_pass',status:200,limits:{},tokens:123,input:61,thinking:12}])
+})
+
 test('AI transport telemetry keeps numeric rate headers only and leaves unavailable limits unknown', async () => {
   const counted = createCountingFetch(async () => ({ ok:false, status:429, headers:new Headers({
     'x-ratelimit-remaining-requests':'0', 'x-ratelimit-limit-tokens':'6000',
