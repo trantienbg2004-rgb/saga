@@ -8858,7 +8858,7 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
   }
 }
 
-.app-shell .newest-trigger { background: transparent; border: 0; padding: 0; min-height: 40px; cursor: pointer; }
+.app-shell .newest-trigger { background: transparent; border: 0; padding: 0; min-height: 0; align-self: stretch; cursor: pointer; }
 .newest-trigger span { display: block; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; }
 .newest-list { margin: auto; width: min(92vw, 420px); max-height: 80dvh; border: 0; border-radius: 18px; padding: 18px; color: var(--ink-primary); background: var(--bg-paper); }
 .dictionary-sheet .dict-surface { color: var(--ink-secondary); }

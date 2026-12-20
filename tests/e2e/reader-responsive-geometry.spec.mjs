@@ -400,6 +400,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       { text: maxBody, image: 'https://upload.wikimedia.org/wikipedia/commons/saga-adapt-landscape.jpg', caption: 'Wide landscape coastal survey view', imageWidth: 1200, imageHeight: 675, imageProvenance: prov },
       { text: maxBody, image: 'https://upload.wikimedia.org/wikipedia/commons/saga-adapt-square.jpg', caption: 'Square harbor map detail', imageWidth: 900, imageHeight: 900, imageProvenance: prov },
       { text: maxBody, image: 'https://upload.wikimedia.org/wikipedia/commons/saga-adapt-square.jpg', caption: 'Fourth archival harbor stone view', imageWidth: 900, imageHeight: 900, imageProvenance: prov },
+      { text: maxBody, image: 'https://upload.wikimedia.org/wikipedia/commons/saga-adapt-detail.jpg', caption: 'Detail of the harbor wall', imageWidth: 900, imageHeight: 900, imageProvenance: prov },
     ]
     const story = {
       id: 'saga-wiki:999888',
@@ -444,7 +445,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
         total: 1,
         chunks: 1,
         withVerifiedPhoto: 1,
-        verifiedImageCount: 4,
+        verifiedImageCount: 5,
         byTopic: { 'History & Geography': 1 },
         archives: [],
         contentHash: 'adapt0000002',

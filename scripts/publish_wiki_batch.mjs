@@ -5404,11 +5404,9 @@ export async function runPublishWikiBatch({
 
  const layoutSession=createLayoutSession()
  renderGateFn??=layoutSession.render
- let pixelDecoder=null
- const getPixelDecoder=async()=>{
-  if(!pixelDecoder)pixelDecoder=await createBrowserPixelDecoder().catch(()=>null)
-  return pixelDecoder
- }
+ // Share the launch itself: parallel prepared candidates must not leak extra Chromium processes.
+ let pixelDecoderPromise
+ const getPixelDecoder=()=>pixelDecoderPromise??=createBrowserPixelDecoder().catch(()=>null)
  try{
   let nextIdx=0
   let stopDispatch=false
@@ -6419,6 +6417,7 @@ export async function runPublishWikiBatch({
   await Promise.all(Array.from({length:workerCount},()=>workerLoop()))
  }finally{
   await layoutSession.close()
+  const pixelDecoder=await pixelDecoderPromise
   if(pixelDecoder)await pixelDecoder.close().catch(()=>{})
   await stateWrite
   if(activeCache)activeCache.flush()
