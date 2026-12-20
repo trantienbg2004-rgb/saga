@@ -35,7 +35,8 @@ const CASES=[
  // inflected and irregular forms
  ['did','She did the work.','verb',/./,/dɪd/],['went','They went home.','verb',/move/],
  ['written','The letter was written in Latin.','verb',/letters, words/],['grew','This animal grew to be very long.','verb',/bigger/],
- ['mice','The mice ate the grain.','noun',/animal/],['children','The children play outside.','noun',/son or daughter/],
+ ['mice','The mice ate the grain.','noun',/animal/],['children','The children play outside.','noun',/young person/],
+ ['child',"I am my mother's child.",'noun',/son or daughter/],
  ['better','This method is better.','adj',/greater|good/i],['bolstered','The victory bolstered his support.','verb',/support/],
  ['citing','She left, citing poor health.','verb',/cite/],['use','Some people use the river for trade.','verb',/make use of/i,/juz/],
  // phrases, contractions, compounds, spelling variants

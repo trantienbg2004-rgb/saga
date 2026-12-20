@@ -55,3 +55,30 @@ test('Newest orders only dated current wiki entries, without changing the feed',
   assert.deepEqual(newestEntries({index}).map(e => e.id), Array.from({length:20},(_,i)=>23-i))
   assert.equal(index[0].id, 0)
 })
+
+test('rank common noun senses without replacing a verb or a story-specific gloss', async () => {
+  const fetchImpl = async url => {
+    assert.match(url, /^\/?dict\//)
+    return new Response(await readFile('public/' + url))
+  }
+  for (const [word,sentence,meaning] of [
+    ['Bats','Bats live in the cave.','animal'], ['bat','A wooden bat lay beside the ball.','equipment'],
+    ['plant','The workers left the plant.','factory'], ['plant','Water helps a plant grow.','living thing'],
+    ['port','The USB port is broken.','device'], ['port','The ship left port.','coast'],
+    ['spring','The spring feeds the mountain lake.','water'], ['spring','Flowers bloom in spring.','year'],
+    ['court','The judge arrived in court.','legal'], ['court','We played on a tennis court.','sport'],
+    ['field','The farmer owns the field.','land'], ['field','I work in this field.','subject'],
+    ['wave','The wave hit the shore.','water'], ['wave','He gave me a wave.','hand'],
+    ['seal','A seal swam by the boat.','animal'], ['seal','He used a wax seal.','mark'],
+    ['match','The team lost a match.','game'], ['match','She lit a match.','stick'],
+  ]) {
+    const result = await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.ok(result.en_def.includes(meaning), sentence + ': ' + result.en_def)
+    assert.ok(result.options[0].example)
+  }
+  const verb = await lookupDictionaryTerm('plant',{sentence:'They plant trees in the soil.',fetchImpl})
+  assert.equal(verb.pos,'verb')
+  const gloss = await lookupDictionaryTerm('field',{sentence:'A field of wheat.',fetchImpl,
+    glossary:[{surface:'field',lemma:'field',en_def:'A specific area.'}]})
+  assert.equal(gloss.en_def,'A specific area.')
+})

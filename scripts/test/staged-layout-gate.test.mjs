@@ -118,6 +118,8 @@ test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate 
   assert.equal(passRes.ok, true, `Expected valid V3 candidate to pass staged layout gate at 390x844: ${JSON.stringify(passRes.failed)}`)
   assert.equal(passRes.missingCoverage.length, 0)
   assert.ok(passRes.totalChecks > 0)
+  assert.equal(passRes.photoAreas.length, passRes.totalChecks)
+  assert.ok(passRes.photoAreas.every(m => m.photoArea > 0))
   assert.ok(Number.isFinite(passRes.durationMs))
 
   // Now inject severe text overflow on C1-C2 page 1 -> real Chromium MUST reject on BOTH portrait (390x844) and 2-col landscape (844x390)

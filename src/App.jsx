@@ -4255,7 +4255,7 @@ function App() {
                 )}
               </div>
               <div ref={sheetScrollRef} className="lookup-details">
-                {selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase() && <p className="dict-status-note">In the text: {selectedSurface}</p>}
+                {selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase() && <p className="dict-surface">In the text: {selectedSurface}</p>}
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
                 {lookup.status === 'success' && <>
                   {displayOptions.length > 0 ? (

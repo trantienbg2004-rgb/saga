@@ -64,7 +64,7 @@ export function measuredYield(http, measured, tokens, published) {
   }
 }
 
-export function createCountingFetch(baseFetch = fetch) {
+export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
   const stats = {
     totalHttpRequests: 0,
     httpErrors: 0,
@@ -102,9 +102,11 @@ export function createCountingFetch(baseFetch = fetch) {
     const cat = classify(url)
     stats.totalHttpRequests++
     stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1
+    const ai = cat === 'gemini' || cat === 'groq'
+    if (ai) checkpoint?.(structuredClone(stats))
     try {
       const res = await baseFetch(input, init)
-      if (cat === 'gemini' || cat === 'groq') {
+      if (ai) {
         const limits = {}
         for (const name of ['limit-requests', 'remaining-requests', 'limit-tokens', 'remaining-tokens']) {
           const raw = res.headers?.get?.('x-ratelimit-' + name)
@@ -119,8 +121,10 @@ export function createCountingFetch(baseFetch = fetch) {
           const total = usage?.totalTokenCount ?? usage?.total_tokens
           if (Number.isSafeInteger(total) && total > 0) {
             row.tokens = total
-            row.input = usage.promptTokenCount ?? usage.prompt_tokens
-            row.thinking = usage.thoughtsTokenCount ?? usage.completion_tokens_details?.reasoning_tokens
+            const input = usage.promptTokenCount ?? usage.prompt_tokens
+            const thinking = usage.thoughtsTokenCount ?? usage.completion_tokens_details?.reasoning_tokens
+            if (Number.isSafeInteger(input) && input >= 0) row.input = input
+            if (Number.isSafeInteger(thinking) && thinking >= 0) row.thinking = thinking
           }
         }
         stats.aiResponses.push(row)
@@ -130,6 +134,8 @@ export function createCountingFetch(baseFetch = fetch) {
     } catch (err) {
       stats.httpErrors++
       throw err
+    } finally {
+      if (ai) checkpoint?.(structuredClone(stats))
     }
   }
   wrapped.isLiveFetch = true
@@ -323,7 +329,13 @@ async function runRealStagingBenchmark({
   process.env.SAGA_PIXEL_FILTER = '1'
 
   const startedAt = Date.now()
-  const countingFetch = createCountingFetch(fetch)
+  if (artifactDir) await fs.mkdir(artifactDir, { recursive: true })
+  const countingFetch = createCountingFetch(fetch, artifactDir ? stats => {
+    // A process may stop before the final report. Never persist inputs, prompts, bodies or URLs.
+    const file = path.join(artifactDir, 'http-progress.json')
+    fsSync.writeFileSync(file + '.tmp', JSON.stringify(stats))
+    fsSync.renameSync(file + '.tmp', file)
+  } : null)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
   let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
   if (includeOpenSources) {
@@ -376,6 +388,7 @@ async function runRealStagingBenchmark({
       queueFile: stagingQueueFile,
       preparedPoolFile: isolatedPoolFile,
       engineCache: isolatedCache,
+      ...(resume ? { maxRuntimeMs: 10 * 60_000 } : {}),
       checkpointDir: path.join(stateDir, 'checkpoints'),
       providerStateFile: path.join(stateDir, 'provider_state.json'),
       fetchImpl: countingFetch,
@@ -456,8 +469,10 @@ async function runRealStagingBenchmark({
     return {
       ok: published > 0,
       reportType: 'full-staging-benchmark',
-      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider, writers, reviewer, bands, failureCode }) =>
-        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider, writers, reviewer, bands, failureCode,
+      aiCandidates: (res.articleTelemetry || []).filter(o => Object.values(o.callsByRole || {}).some(n => n > 0)).length,
+      firstPassThroughGates: (res.articleTelemetry || []).filter(o => o.outcome === 'published' && o.firstDraftClean && o.callsByRole?.single_pass === 1 && !Object.keys(o.callsByRole).some(k => /patch|repair|rewrite/.test(k))).length,
+      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider, writers, reviewer, bands, firstDraftClean, failureCode }) =>
+        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider, writers, reviewer, bands, firstDraftClean, failureCode,
           ...(['skipped_quality', 'skipped_no_lead_image', 'skipped_precheck'].includes(outcome) || stopStage === 'catalog' || stopStage === 'final_review' ? { reasons } : {}) })),
       productionConfigParity: {
         loreCardsV2: true,

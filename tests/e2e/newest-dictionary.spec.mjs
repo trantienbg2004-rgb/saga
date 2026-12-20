@@ -42,3 +42,38 @@ test('Newest can open the latest indexed story; phrase lookup and saving stay lo
   await expect(page.getByText('carry out',{exact:true}).first()).toBeVisible()
   expect(ai).toEqual([])
 })
+
+for (const total of [9, 10]) test('Reader navigates all ' + total + ' pages in each level', async ({page}) => {
+  test.setTimeout(90000)
+  await page.setViewportSize({width:390,height:844})
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.hostname !== '127.0.0.1') return route.abort()
+    if (!/wiki-reader\/\d{4,}\.json$/.test(url.pathname)) return route.continue()
+    const response = await route.fetch()
+    const data = await response.json()
+    // Pager fixture only. Never write expanded stories into the real catalog.
+    for (const row of data) {
+      for (const variant of Object.values(row.levelVariants)) {
+        const pages = variant.pages
+        variant.pages = Array.from({length: total}, (_,i) => pages[i % pages.length])
+      }
+      row.pages = row.levelVariants['B1-B2'].pages
+    }
+    await route.fulfill({response, json:data})
+  })
+  await page.goto('/')
+  const layer = page.locator('[data-story-slot="0"]')
+  const pager = layer.locator('.page-control')
+  for (const key of ['A1-A2','B1-B2','C1-C2']) {
+    await layer.getByRole('radio',{name: new RegExp(key)}).click()
+    await layer.locator('[data-reading-level="' + key + '"] [data-level-phase="idle"]').waitFor()
+    await expect(pager).toHaveAttribute('data-page-total', String(total))
+    const reverse = key === 'B1-B2'
+    for (let i = 0; i < total; i++) {
+      if (i) await pager.locator(reverse ? '.page-arrow-prev' : '.page-arrow-next').click()
+      await expect(pager).toHaveAttribute('data-page-num', String(reverse ? total-i : i+1))
+      await expect(layer.locator('.article-text .word-token').first()).toBeVisible()
+    }
+  }
+})

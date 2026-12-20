@@ -26,6 +26,7 @@ jobs:
           key: saga-yield-21-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: saga-yield-21-
       - name: Validate unedited candidates in temporary catalogs
+        timeout-minutes: 20
         env:
           SAGA_ROUTER_TRANSIENT_RETRY: '0'
           SAGA_RESUME_STAGING: '1'
@@ -49,7 +50,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=240
+          offset=244
           limit=4
           code=0
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?

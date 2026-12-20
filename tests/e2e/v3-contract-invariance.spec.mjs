@@ -152,6 +152,7 @@ const WORST_CASE_V3_STORY = {
   glossary: {},
 }
 for (const lv of Object.values(WORST_CASE_V3_STORY.levelVariants)) {
+  lv.pages.push({ ...lv.pages[3], image: IMG_SQUARE.replace('square','detail'), caption: 'Detail of the archival print' })
   for (const p of lv.pages) {
     if (p.image) p.imageProvenance = TEST_PROV
   }
@@ -185,7 +186,7 @@ async function mockBoundaryCatalog(page) {
         total: 1,
         chunks: 1,
         withVerifiedPhoto: 1,
-        verifiedImageCount: 3,
+        verifiedImageCount: 4,
         byTopic: { Culture: 1 },
         archives: [],
         contentHash: 'boundary000000',
