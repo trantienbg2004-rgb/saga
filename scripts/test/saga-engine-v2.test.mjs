@@ -1312,3 +1312,18 @@ test('AI transport failures retain only safe routing fields, never count as zero
     { provider: 'gemini', status: null, limits: {}, role: 'single_pass', model: 'gemini-3.6-flash' },
   ])
 })
+
+test('C repair targets linked sentences and suggests only vocabulary from the cited passage',async()=>{
+ const {pairedCopyEdit}=await import('../publish_wiki_batch.mjs')
+ const variants=Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(l=>[l,{pages:[{text:'The town grew. It grew fast.'}]}]))
+ const edit=pairedCopyEdit(variants,[{lockedEvidence:['P1']}],{'C1-C2':{failingPageIndexes:[0]}},
+  {'C1-C2':['C1-C2 Difficulty 4.35 < min 4.57']},[
+   {id:'P1',text:'They study the environment in Rome. The environment is changing.'},
+   {id:'P2',text:'They consider the consequences of the economic crisis.'},
+  ])
+ const [[key,task]]=JSON.parse(edit.prompt.split('\n')[4])
+ assert.equal(key,'C_p1')
+ assert.equal(task.aimWords,34)
+ assert.deepEqual(task.optionalSourceWords,['environment'])
+ assert.doesNotMatch(edit.prompt,/economic crisis/)
+})
