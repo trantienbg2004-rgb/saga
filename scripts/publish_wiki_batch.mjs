@@ -5468,6 +5468,7 @@ export async function runPublishWikiBatch({
    geminiCalls++
    const res=await llmRouter.invoke(prompt,{
     role:isVisionCall?'vision':role,
+    onRequest:onCall,
     extraParts,
     schema,
     deadlineMs,
@@ -5477,7 +5478,6 @@ export async function runPublishWikiBatch({
     ...(maxOutputTokens?{maxOutputTokens}:{}),
     timeoutMs:requestTimeoutMs
    })
-   if(typeof onCall==='function')onCall({role,provider:res.provider||'gemini',model:res.model?`${res.provider||'gemini'}:${res.model}`:''})
    return {
     draft:res.parsed,
     model:`${res.provider}:${res.model}`,
