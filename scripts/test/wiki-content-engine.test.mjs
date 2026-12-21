@@ -721,3 +721,33 @@ test('regeneration, isolated pilot, retry-skipped-quality, and catalog snapshot 
   await fs.rm(pilotDir,{recursive:true,force:true})
  }
 })
+
+test('paired batch sends image parts once per unavailable vision model with retries off',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'saga-vision-backoff-'))
+ t.after(()=>fs.rm(root,{recursive:true,force:true}))
+ const queueFile=path.join(root,'queue.json')
+ const source=makeRichSource('Stone Citadel',9103)
+ await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
+ const photos=Array.from({length:6},(_,i)=>makeVerifiedPhoto(source,{
+  fileTitle:'File:Stone_Citadel_'+i+'.jpg',caption:'Stone Citadel historic exterior '+i,imageId:'IMG_'+i,sectionIndex:i,
+ }))
+ const seen=[]
+ const env={SAGA_ROUTER_TRANSIENT_RETRY:'0',SAGA_VISION_FILTER:'1',SAGA_VISION_MODEL:'gemini-3.1-flash-lite',SAGA_VISION_FALLBACK_MODELS:'gemini-3.5-flash-lite'}
+ for(const [k,v] of Object.entries(env)){
+  const old=process.env[k]
+  t.after(()=>{if(old===undefined)delete process.env[k];else process.env[k]=old})
+  process.env[k]=v
+ }
+ await runPublishWikiBatch({
+  root,queueFile,apiKey:'test-key',eventName:'workflow_dispatch',maxArticles:1,loreCardsV2:true,editorialMode:'paired',
+  githubOutputFile:'',githubStepSummaryFile:'',delayMs:0,waitImpl:async()=>{},
+  fetchPageImpl:async()=>source,collectPhotosImpl:async()=>({photos,leadPhotos:[photos[0]],bodyPhotos:photos.slice(1),hasLeadPhoto:true,rejected:[]}),
+  fetchImpl:async(url,init)=>{
+   if(!String(url).includes('generativelanguage.googleapis.com'))return new Response('thumbnail',{headers:{'Content-Type':'image/jpeg'}})
+   const parts=JSON.parse(init.body).contents[0].parts
+   seen.push([new URL(url).pathname.split('/').at(-1).split(':')[0],parts.filter(p=>p.inlineData).length])
+   return Response.json({error:{message:'Unavailable',code:503,status:'UNAVAILABLE'}},{status:503})
+  },
+ })
+ assert.deepEqual(seen,[['gemini-3.1-flash-lite',6],['gemini-3.5-flash-lite',6]])
+})
