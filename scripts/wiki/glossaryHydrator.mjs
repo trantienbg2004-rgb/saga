@@ -167,6 +167,7 @@ export async function hydrateGlossaryDeterministic({
   variants,
   sourceTitle = '',
   existingGlossary = {},
+  reviewed = false,
   existingInflections = {},
   existingPhrases = [],
   rootDir = ROOT,
@@ -208,7 +209,7 @@ export async function hydrateGlossaryDeterministic({
     const primarySentence = lemmaSentences[0] || ''
     const sentenceTerms = extractContentTerms(lemmaSentences.join(' '), lemma)
 
-    const cached = cache?.get?.('glossary', lemma)
+    const cached = cache?.get?.('glossary', reviewed ? 'reviewed-v1:' + lemma : lemma)
     if (cached && cached.en && isSimpleDefinition(lemma, cached.en, sourceTitle)) {
       const ctxMatch = scoreContextMatch(cached.en, {
         lemma,
@@ -301,7 +302,7 @@ export function buildMicroGlossaryDeltaPrompt({ sourceTitle, variants, missingLe
   ].filter(Boolean).join('\n')
 }
 
-export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '', variants = null, cache = null } = {}) {
+export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '', variants = null, cache = null, reviewed = false } = {}) {
   if (!cache?.set || !glossary || typeof glossary !== 'object') return 0
   const sentences = variants ? collectStorySentences(variants) : []
   let saved = 0
@@ -310,7 +311,7 @@ export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '',
     if (!isSimpleDefinition(lemma, entry.en, sourceTitle)) continue
     const lemmaSentences = sentences.length ? findLemmaSentences(lemma, sentences) : []
     const ctxTerms = [...extractContentTerms(`${sourceTitle} ${lemmaSentences.join(' ')} ${entry.en}`, lemma)].slice(0, 16)
-    cache.set('glossary', lemma, {
+    cache.set('glossary', reviewed ? 'reviewed-v1:' + lemma : lemma, {
       lemma,
       ipa: String(entry.ipa || ''),
       pos: String(entry.pos || ''),

@@ -1243,3 +1243,26 @@ test('Paired edits bound a short page to one sentence without exposing photo, ci
   assert.equal(edit.unpack({A_p1:original})['A1-A2'].pages.length,0)
   assert.doesNotMatch(build('A1-A2 page 1: simplify difficult terms').prompt,/unchangedContext":/)
 })
+
+test('Vision refill excludes rejected originals, duplicate file pages and incomplete attribution',async()=>{
+  const {freshPhotoPool}=await import('../wiki/batch-media.mjs')
+  const [a,b,c,d,e]=makeSamplePhotos()
+  const tried=new Set([a.url,b.provenance.imagePageUrl])
+  const thumb={...b,url:'https://example.org/new-thumbnail'}
+  const sameFile={...d,provenance:{...d.provenance,sourceImageUrl:c.url}}
+  const anonymous={...e,provenance:{...e.provenance,credit:'Wikimedia Commons contributor (Public Domain)'}}
+  const pool=freshPhotoPool([a,thumb,c,sameFile,anonymous],tried)
+  assert.deepEqual(pool.map(p=>[p.url,p.imageId]),[[c.url,'IMG_0']])
+  assert.equal(tried.size,2)
+})
+
+test('Reviewed meanings have a separate cache namespace from draft guesses',()=>{
+  const saved=new Map()
+  const cache={set:(_ns,k,v)=>saved.set(k,v)}
+  const item={lemma:'chamber',en:'A room in a house.',vi:'phòng'}
+  cacheValidatedGlossaryEntries({chamber:item},{cache})
+  assert.equal(saved.has('reviewed-v1:chamber'),false)
+  cacheValidatedGlossaryEntries({chamber:{...item,en:'A group that makes laws.'}},{cache,reviewed:true})
+  assert.equal(saved.get('reviewed-v1:chamber').en,'A group that makes laws.')
+  assert.equal(saved.get('chamber').en,item.en)
+})

@@ -1164,6 +1164,7 @@ export async function filterPhotosWithVision(photos,{
  * open license + landing attribution URL, topical overlap, and era match.
  */
 export async function searchOpenverseRelevantPhotos(source,{
+ query='',
  existingPhotos=[],
  usedImages=new Set(),
  fetchImpl=fetch,
@@ -1183,7 +1184,7 @@ export async function searchOpenverseRelevantPhotos(source,{
   ...existingPhotos.map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
  ])
  const u=new URL('https://api.openverse.org/v1/images/')
- u.searchParams.set('q',rawTitle)
+ u.searchParams.set('q',query||rawTitle)
  u.searchParams.set('category','photograph')
  u.searchParams.set('license_type','commercial,modification')
  u.searchParams.set('mature','false')
@@ -1250,7 +1251,22 @@ export async function searchOpenverseRelevantPhotos(source,{
  return {photos,rejected}
 }
 
+// A thumbnail URL may change while the original photo and its licence page stay the same.
+export function freshPhotoPool(photos,usedImages=new Set()){
+ const seen=new Set(usedImages)
+ return photos.filter(p=>{
+  const meta=p?.provenance
+  if(!p?.url||!meta?.imagePageUrl||!meta.licenseUrl||!meta.license||!meta.credit?.trim()||
+     /^Wikimedia Commons contributor \(Public Domain\)$/i.test(meta.credit.trim()))return false
+  const keys=[p.url,meta.imagePageUrl,meta.sourceImageUrl].filter(Boolean)
+  if(keys.some(key=>seen.has(key)))return false
+  keys.forEach(key=>seen.add(key))
+  return true
+ }).map((p,i)=>({...p,imageId:'IMG_'+i}))
+}
+
 export async function collectTwoTierArticlePhotos(source,{
+ queries=[],
  usedImages=new Set(),
  fetchImpl=fetch,
  spacingMs=250,
@@ -1283,6 +1299,7 @@ export async function collectTwoTierArticlePhotos(source,{
 
  if(combined.length<stopAt){
   const tier2=await searchCommonsRelevantPhotos(source,{
+   queries,
    existingPhotos:combined,
    usedImages,
    fetchImpl,
@@ -1299,6 +1316,7 @@ export async function collectTwoTierArticlePhotos(source,{
 
  if(enableOpenverse&&combined.length<stopAt){
   const tier3=await searchOpenverseRelevantPhotos(source,{
+   query:queries[0],
    existingPhotos:combined,
    usedImages,
    fetchImpl,
