@@ -1186,19 +1186,8 @@ export function createLLMRouter({
   }
 
   function hasHighOutputRoute() {
-    if (!keysByProvider.gemini.length) return false
-    const nowMs = nowFn()
-    for (const model of modelsByProvider.gemini) {
-      if (permanentlyDeadModels.has(modelId('gemini', model))) continue
-      for (const kObj of keysByProvider.gemini) {
-        if (permanentlyDeadKeys.has(keyId('gemini', kObj.label))) continue
-        const rId = routeId('gemini', model, kObj.label)
-        if (unavailableRoutes.has(rId)) continue
-        const cdUntil = routeCooldownUntil.get(rId) || 0
-        if (cdUntil <= nowMs || (cdUntil - nowMs) <= MAX_WAIT_WHEN_ALL_COOLING_MS) return true
-      }
-    }
-    return false
+    return buildCandidateRoutes({ role: 'single_pass' })
+      .some(route => !route.isCooldown || route.waitMs <= MAX_WAIT_WHEN_ALL_COOLING_MS)
   }
 
   function getProviderSummary() {
