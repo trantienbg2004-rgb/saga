@@ -1,6 +1,29 @@
 // Original SAGA usage notes. Cues distinguish senses within a part of speech;
 // they must not override an article gloss or turn a verb into a noun.
 export const learnerSenses = {
+  right: [
+    ['human civil legal cultural equal vote voting citizens law freedom protect workers', 'Something you are allowed to do or have by law or because it is fair.', 'Everyone has the right to a fair trial.'],
+    ['turn left road corner door side street path', 'The side opposite the left.', 'The bank is on your right.'],
+  ],
+  lose: [
+    ['war battle battles match game competition race fight tournament election defeated', 'To fail to win.', 'Our team lost the match by one point.', 'verb'],
+    ['keys wallet phone bag ticket find misplaced', 'To be unable to find something you had.', 'I lost my keys on the bus.', 'verb'],
+  ],
+  branch: [
+    ['science academic subject study field mathematics biology medicine discipline research', 'One part of a larger area of study.', 'Botany is a branch of biology.'],
+    ['leaves tree trunk nest bird forest wood', 'A part of a tree that grows out from the main stem.', 'A small bird landed on a branch.'],
+  ],
+  precious: [
+    ['metal metals gold silver gems stones valuable jewels coins monetary', 'Worth a lot of money.', 'Gold is a precious metal.', 'adj'],
+    ['memories memory friendship family loved dear', 'Very important to someone.', 'Her photos hold precious memories.', 'adj'],
+  ],
+  unit: [
+    ['army troops soldiers military mounted infantry cavalry combat battalion', 'A group of people who serve together in an army or another force.', 'The unit returned to its base.'],
+    ['measure length mass weight distance metre meter kilogram', 'A fixed amount used to measure something.', 'The metre is a unit of length.'],
+  ],
+  engineer: [
+    ['built created designed developed build design construction manufactured invented', 'Someone who applies science to design or build things such as machines and bridges.', 'The engineer designed a safer bridge.'],
+  ],
   open: [
     ['ground space terrain country landscape grassland fields plains sea', 'With few or no buildings, trees or other things in the way.', 'They rode across open ground.', 'adj'],
   ],
@@ -21,7 +44,50 @@ export const learnerSenses = {
     ['damage destruction destroyed fire land homes flood crops wildlife populations disease town region villages war storm', 'To badly damage or destroy a place or a large part of something.', 'The storm devastated several villages.', 'verb'],
     ['death loss news family friends felt deeply grief shocked', 'To make someone feel very sad or shocked.', 'The news devastated her family.', 'verb'],
   ],
+  consist: [
+    ['of', 'To be made up of particular parts or things.', 'The team consists of six people.', 'verb'],
+  ],
+  onto: [
+    ['the a an this that his her their its our', 'Moving to a position on a surface.', 'The cat jumped onto the table.', 'prep'],
+  ],
+  fire: [
+    ['gun gunner pistol rifle shot shots arrow arrows bow bows weapon weapons bullets cannon target', 'To shoot a bullet, arrow or other object from a weapon.', 'The archer fired an arrow.', 'verb'],
+  ],
+  family: [
+    ['species animals plants genus related dinosaurs biology classify scientists', 'A group of related animals or plants.', 'Lions belong to the cat family.'],
+  ],
+  world: [
+    ['planet planets solar orbit sun moons earth space universe', 'A planet, especially one other than Earth.', 'The telescope found a distant world.'],
+  ],
+  down: [
+    ['stream river canal current road path street lane', 'Along a road or path, or in the direction water flows.', 'The boat moved down the river.', 'prep'],
+  ],
+  who: [
+    ['people person someone anyone man woman children workers students those', 'Used to say more about the person or people just mentioned.', 'The woman who called is my aunt.', 'pron'],
+  ],
+  suit: [
+    ['armour armor knights knight plate medieval', 'A set of pieces of armour worn together to protect the body.', 'The museum has a full suit of armour.'],
+  ],
+  dog: [
+    ['wild wolf wolves fox foxes jackals', 'An animal in the same family as wolves and foxes.', 'Wild dogs hunt in groups.'],
+  ],
+  professional: [
+    ['league leagues sport sports players player teams team athletes athlete football baseball basketball', 'Paid to play a sport rather than playing just for fun.', 'She became a professional tennis player.', 'adj'],
+  ],
+  soviet: [
+    ['union bloc moscow russia russian communist ussr stalin', 'Connected with the former Soviet Union.', 'They lived under Soviet rule.', 'adj'],
+  ],
+  confederate: [
+    ['union southern south civil gettysburg', 'On the side of the Southern states in the American Civil War.', 'Confederate troops crossed the river.', 'adj'],
+  ],
+  broad: [
+    ['range meaning interpretation definition view scope sense terms category topics subjects', 'Including many things or ideas rather than just a few.', 'The course covers a broad range of topics.', 'adj'],
+  ],
+  house: [
+    ['coffee opera publishing auction trading', 'A place or business used for a particular activity.', 'The opera house opened in May.'],
+  ],
   strong: [
+    ['wall walls fortress defences defenses bridge structure stone steel', 'Not easy to break or defeat.', 'Strong walls protected the town.', 'adj'],
     ['country countries government army leader state economy market nation nations power influence', 'Having a lot of power or influence.', 'A strong economy can create new jobs.', 'adj'],
   ],
   vital: [

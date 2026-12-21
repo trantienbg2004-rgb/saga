@@ -233,6 +233,7 @@ const RARE_SENSE_RE = /\b(archaic|obsolete|dialect|in grammar|slang|heraldry|dat
 // Some legacy glosses contain a sentence from another story. Match the bad text too,
 // so a valid article-specific sense of the same word still wins.
 const legacyGlossFixes = new Map([
+  ['subatomic', [/^A tiny thing smaller than an atom that has a negative charge/, 'Smaller than an atom, or relating to the parts of an atom.']],
   ['predator', [/^This smart skill/, 'An animal that hunts and eats other animals.']],
   ['routinely', [/^Animals often use/, 'Regularly, as part of what usually happens.']],
   ['mimesis', [/^Animals often use/, 'Looking or acting like something else, for example to avoid being seen.']],
