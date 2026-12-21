@@ -1249,11 +1249,13 @@ test('Vision refill excludes rejected originals, duplicate file pages and incomp
   const [a,b,c,d,e]=makeSamplePhotos()
   const tried=new Set([a.url,b.provenance.imagePageUrl])
   const thumb={...b,url:'https://example.org/new-thumbnail'}
-  const sameFile={...d,provenance:{...d.provenance,sourceImageUrl:c.url}}
+  const sameFile={...d,provenance:{...d.provenance,imagePageUrl:c.provenance.imagePageUrl}}
   const anonymous={...e,provenance:{...e.provenance,credit:'Wikimedia Commons contributor (Public Domain)'}}
   const pool=freshPhotoPool([a,thumb,c,sameFile,anonymous],tried)
   assert.deepEqual(pool.map(p=>[p.url,p.imageId]),[[c.url,'IMG_0']])
   assert.equal(tried.size,2)
+  const packet=[a,b,c,d,e].map(p=>({...p,provenance:{...p.provenance,sourceImageUrl:'https://en.wikipedia.org/wiki/Rain'}}))
+  assert.deepEqual(freshPhotoPool(packet).map(p=>p.url),packet.map(p=>p.url))
 })
 
 test('Reviewed meanings have a separate cache namespace from draft guesses',()=>{
