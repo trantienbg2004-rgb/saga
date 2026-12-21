@@ -331,7 +331,7 @@
       "storyId": "saga-wiki:21496150",
       "level": "B1-B2",
       "expectedLemma": "professional",
-      "expectedPos": "noun",
+      "expectedPos": "adj",
       "source": "catalog-sample"
     },
     {
@@ -349,7 +349,7 @@
       "storyId": "saga-wiki:21496150",
       "level": "C1-C2",
       "expectedLemma": "professional",
-      "expectedPos": "noun",
+      "expectedPos": "adj",
       "source": "catalog-sample"
     },
     {
