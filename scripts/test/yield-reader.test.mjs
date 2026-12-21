@@ -113,3 +113,19 @@ test('Show modern forms of the headword, never obsolete alternatives or inflecte
   assert.deepEqual(dictionaryForms('look forward to','phrasal verb',lemmas),['looks forward to','looked forward to','looking forward to'])
   assert.deepEqual(dictionaryForms('all of a sudden','idiom',lemmas),[])
 })
+
+test('Recover past verbs after adverbs and distinguish legal meanings from everyday senses',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence,lemma,pos,meaning] of [
+    ['spurred','These changes quickly spurred new projects.','spur','verb',/encourage/],
+    ['devastated','Floods have badly devastated several villages.','devastate','verb',/damage/],
+    ['chamber','The upper chamber voted on the law.','chamber','noun',/parliament/],
+    ['enact','They enact laws in parliament.','enact','verb',/law/],
+    ['rocks','These rocks contain a rare mineral.','rock','noun',/ground/],
+  ]){
+    const result=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.equal(result.lemma,lemma,sentence)
+    assert.equal(result.pos,pos,sentence)
+    assert.match(result.en_def,meaning,sentence)
+  }
+})
