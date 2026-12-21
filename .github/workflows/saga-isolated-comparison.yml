@@ -29,7 +29,8 @@ jobs:
         timeout-minutes: 20
         env:
           GEMINI_MODEL: gemini-3.5-flash-lite
-          GEMINI_FALLBACK_MODELS: gemini-3.6-flash
+          GEMINI_FALLBACK_MODELS: gemini-3.1-flash-lite
+          SAGA_VISION_FALLBACK_MODELS: gemini-3.5-flash-lite
           SAGA_ROUTER_TRANSIENT_RETRY: '0'
           SAGA_RESUME_STAGING: '1'
           SAGA_SAVE_FAILED_DRAFTS: '1'
@@ -40,7 +41,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '9'
+          SAGA_MAX_HTTP_AI_REQUESTS: '8'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
@@ -52,7 +53,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=286
+          offset=288
           limit=2
           code=0
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?

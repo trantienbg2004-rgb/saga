@@ -738,7 +738,7 @@ test('paired batch sends image parts once per unavailable vision model with retr
   t.after(()=>{if(old===undefined)delete process.env[k];else process.env[k]=old})
   process.env[k]=v
  }
- await runPublishWikiBatch({
+ const result=await runPublishWikiBatch({
   root,queueFile,apiKey:'test-key',eventName:'workflow_dispatch',maxArticles:1,loreCardsV2:true,editorialMode:'paired',
   githubOutputFile:'',githubStepSummaryFile:'',delayMs:0,waitImpl:async()=>{},
   fetchPageImpl:async()=>source,collectPhotosImpl:async()=>({photos,leadPhotos:[photos[0]],bodyPhotos:photos.slice(1),hasLeadPhoto:true,rejected:[]}),
@@ -749,5 +749,6 @@ test('paired batch sends image parts once per unavailable vision model with retr
    return Response.json({error:{message:'Unavailable',code:503,status:'UNAVAILABLE'}},{status:503})
   },
  })
+ assert.deepEqual(result.articleTelemetry[0].callsByRole,{vision:2})
  assert.deepEqual(seen,[['gemini-3.1-flash-lite',6],['gemini-3.5-flash-lite',6]])
 })

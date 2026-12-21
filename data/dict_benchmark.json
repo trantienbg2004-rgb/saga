@@ -150,7 +150,7 @@
       "sentence": "In the past, busy local markets made the area rich and famous.",
       "storyId": "saga-wiki:37534",
       "level": "A1-A2",
-      "expectedLemma": "pass",
+      "expectedLemma": "past",
       "expectedPos": "noun",
       "source": "catalog-sample"
     },
@@ -430,7 +430,7 @@
       "storyId": "saga-wiki:1284267",
       "level": "B1-B2",
       "expectedLemma": "strong",
-      "expectedPos": "noun",
+      "expectedPos": "adj",
       "source": "catalog-sample"
     },
     {

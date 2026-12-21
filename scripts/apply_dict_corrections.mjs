@@ -127,6 +127,12 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     lemmasDirty = true
     changed.push(`lemma:${form}`)
   }
+  for (const [form, wrong] of Object.entries(corrections.removeLemmaLinks || {})) {
+    if (lemmas[form] !== wrong) continue
+    delete lemmas[form]
+    lemmasDirty = true
+    changed.push('-lemma:' + form)
+  }
   for (const [form, lemma] of Object.entries(corrections.overrideLemmas || {})) {
     if (lemmas[form] === lemma) continue
     lemmas[form] = lemma

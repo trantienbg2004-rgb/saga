@@ -180,10 +180,91 @@ test('Distinguish relative clauses, gerund subjects and stacked modifiers from n
 
 test('Legacy example sentences cannot displace a meaning or overwrite a good story gloss', async()=>{
   const {resolveTier1Contextual}=await import('../../src/lib/dictionary.js')
+  const subatomic={lemma:'subatomic',pos:'adj',en:'A tiny thing smaller than an atom that has a negative charge.'}
+  assert.doesNotMatch(resolveTier1Contextual('subatomic',{glossary:{subatomic}}).en,/negative/)
   const predator={lemma:'predator',en:'This smart skill helps animals hide from hungry ocean hunters.',pos:'noun'}
   const story={glossary:{predator},glossaryInflections:{predators:'predator'}}
   assert.match(resolveTier1Contextual('predators',story).en,/hunts and eats/)
   assert.match(predator.en,/smart skill/)
   predator.en='A person who takes advantage of someone.'
   assert.equal(resolveTier1Contextual('predator',story).en,predator.en)
+})
+
+test('Common headwords do not redirect to unrelated senses or form lemma cycles',async()=>{
+  const lemmas=JSON.parse(await readFile('public/dict/lemmas.json','utf8'))
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence] of [
+    ['ware','Fine white ware is a type of pottery.'],
+    ['sheet','Use a clean sheet of paper.'],['bad','We heard bad news.'],
+    ['see','We see stars at night.'],['quality','They check the quality of the water.'],
+    ['circle','Draw a circle.'],['sheep','The sheep eat grass.'],
+    ['pen','I need a pen.'],['low','The wall is low.'],
+  ]){
+    const result=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.equal(result.lemma,word,sentence)
+  }
+  assert.deepEqual(Object.keys(lemmas).filter(w=>lemmas[lemmas[w]]===w),[])
+  assert.equal(lemmas.saw,'see')
+  assert.equal(lemmas.lost,'lose')
+})
+
+test('Prefer attributive adjectives before nouns, not before the object of a verb',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  const european=await lookupDictionaryTerm('European',{sentence:'Ancient European societies used different tools.',fetchImpl})
+  assert.equal(european.en_def,'Related to Europe.')
+  for(const [word,sentence,pos] of [
+    ['heavy','A soft heavy metal can bend.','adj'],
+    ['precious','These precious ancient objects survived.','adj'],
+    ['different','We study different species.','adj'],
+    ['European','Early European explorers crossed the ocean.','adj'],
+    ['warm','We warm milk in a pan.','verb'],
+    ['warm','They live in warm Mexico.','adj'],
+    ['past','In the past, ships used sails.','noun'],
+  ])assert.equal((await lookupDictionaryTerm(word,{sentence,fetchImpl})).pos,pos,sentence)
+})
+
+test('Sense selection separates familiar meanings of the same headword offline',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence,meaning] of [
+    ['consists','The group consists of five people.',/made up/],
+    ['family','The cat family includes several species.',/animals/],
+    ['fires','The gun fires two bullets.',/shoot/],
+    ['onto','The dog jumped onto the bed.',/surface/],
+    ['world','Astronomers found a new world in space.',/planet/],
+    ['who','The children who won were happy.',/just mentioned/],
+    ['down','They walked down the road.',/along/i],
+    ['broader','We need a broader view of the subject.',/many things/],
+    ['suit','He wore a suit of armour.',/armour/],
+    ['professional','She is a professional tennis player.',/paid/i],
+    ['strong','The bridge was strong enough for the truck.',/break/],
+    ['rights','The law protects voting rights.',/allowed/],
+    ['right','There is a door on the right.',/left/],
+    ['lost','They lost the election.',/win/],
+    ['lost','I lost my wallet.',/find/],
+    ['branch','This is a branch of medicine.',/study/],
+    ['branch','A bird sat on a tree branch.',/tree/],
+    ['precious','The coins contain precious metals.',/money/],
+    ['precious','These are precious family memories.',/important/],
+    ['units','Two infantry units entered the city.',/army/],
+    ['unit','The metre is a unit of length.',/measure/],
+    ['engineers','The engineers designed a new train.',/design/],
+  ]){
+    const result=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.match(result.en_def,meaning,sentence)
+    assert.ok(result.options[0].example)
+  }
+})
+
+test('Relative and question words and overall keep distinct readings',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence,pos] of [
+    ['one','He is one of three brothers.','num'],
+    ['everyone','Everyone agreed.','pron'],
+    ['now','We are now ready.','adv'],
+    ['together','Families work together.','adv'],
+    ['overall','The plan worked well overall.','adv'],
+    ['overall','The overall cost rose.','adj'],
+    ['down','The price went down.','adv'],
+  ]) assert.equal((await lookupDictionaryTerm(word,{sentence,fetchImpl})).pos,pos,sentence)
+  assert.doesNotMatch((await lookupDictionaryTerm('who',{sentence:'Who are these people?',fetchImpl})).en_def,/just mentioned/)
 })

@@ -612,6 +612,7 @@ export function createLLMRouter({
     http.total++
     http.byProvider[provider]++
     http.byRole[role] = (http.byRole[role] || 0) + 1
+    attempt.onRequest?.({ role, provider, model: provider + ':' + model })
     return fetchImpl(url, init, role)
   }
   const keysByProvider = resolveProviderKeys(env, { geminiApiKey, geminiApiKeys })
@@ -889,6 +890,7 @@ export function createLLMRouter({
     excludeProvider = null,
     excludeModel = null,
     modelChainOverride = null,
+    onRequest = null,
     extraParts = [],
   } = {}) {
     if (!activeProviders.length) {
@@ -962,7 +964,7 @@ export function createLLMRouter({
         while (true) {
           try {
             ensureRoleStat(role).calls++
-            const attempt = {}
+            const attempt = { onRequest }
             const out = await invokeSingleRoute(route, prompt, {
               attempt,
               role,
