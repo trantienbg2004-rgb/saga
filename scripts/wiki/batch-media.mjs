@@ -1258,7 +1258,8 @@ export function freshPhotoPool(photos,usedImages=new Set()){
   const meta=p?.provenance
   if(!p?.url||!meta?.imagePageUrl||!meta.licenseUrl||!meta.license||!meta.credit?.trim()||
      /^Wikimedia Commons contributor \(Public Domain\)$/i.test(meta.credit.trim()))return false
-  const keys=[p.url,meta.imagePageUrl,meta.sourceImageUrl].filter(Boolean)
+  // sourceImageUrl is the host article, shared by all its embedded photos.
+  const keys=[p.url,meta.imagePageUrl]
   if(keys.some(key=>seen.has(key)))return false
   keys.forEach(key=>seen.add(key))
   return true

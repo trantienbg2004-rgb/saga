@@ -5647,11 +5647,11 @@ export async function runPublishWikiBatch({
     if(verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
      // Prepared packets bypass mediaCheck. Exclude every image actually sent, including rejects.
      const tested=initialPool.slice(0,CONTRACT_MAX_PAGES)
-     const triedUrls=new Set([...candidateUsedImages,...tested.flatMap(p=>[p.url,p.provenance?.imagePageUrl,p.provenance?.sourceImageUrl]).filter(Boolean)])
+     const triedUrls=new Set([...candidateUsedImages,...tested.flatMap(p=>[p.url,p.provenance?.imagePageUrl]).filter(Boolean)])
      let extraCandidates=initialPool.slice(CONTRACT_MAX_PAGES)
      if(verifiedPhotos.length+extraCandidates.length<effectiveMinPhotos){
       const seenSections=new Set(verifiedPhotos.map(p=>p.sectionHeading))
-      const queries=(source.sections||[]).map(s=>s.heading).filter(h=>h&&!seenSections.has(h)&&!/^references|external links|see also|notes$/i.test(h))
+      const queries=[...new Set([...(trimmed?.evidence||[]),...(source.sections||[])].map(s=>s.heading||s.sectionHeading))].filter(h=>h&&!seenSections.has(h)&&!/^(references|external links|see also|notes|lead)$/i.test(h))
        .slice(-3).map(h=>source.sourceTitle+' '+h+' photograph')
       const refill=await resolvedCollectPhotosImpl(source,{
        usedImages:triedUrls,queries,fetchImpl,spacingMs:250,
@@ -5662,7 +5662,7 @@ export async function runPublishWikiBatch({
       let fresh=refill?.photos||[]
       if(editorialMode==='paired')fresh=freshPhotoPool(fresh,triedUrls)
       if((fetchImpl===fetch||fetchImpl?.isLiveFetch===true)&&process.env.SAGA_PIXEL_FILTER!=='0'&&fresh.length){
-       fresh=await filterPhotosByPixels(fresh,{fetchImpl,browserDecoder:await getPixelDecoder(),cache:activeCache,bufferCache,deferAmbiguous:true})
+       fresh=await filterPhotosByPixels(fresh,{fetchImpl,browserDecoder:await getPixelDecoder(),cache:activeCache,bufferCache,deferAmbiguous:true,compareWith:initialPool})
       }
       extraCandidates=[...extraCandidates,...fresh]
      }
