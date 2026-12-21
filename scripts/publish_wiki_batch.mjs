@@ -5233,6 +5233,7 @@ export async function runPublishWikiBatch({
  const persistentLocks={...(providerState.locks||{})}
  let stateWrite=Promise.resolve()
  const llmRouter=createLLMRouter({
+  visionGeminiOnly:true,
   env:useMultiProviderRouter?process.env:Object.fromEntries(Object.entries(process.env).filter(([name])=>/^SAGA_(?:MAX_HTTP_AI_REQUESTS|(?:GEMINI|GROQ)_(?:RPM|TPM|RPD|TPD))$/.test(name))),
   geminiApiKey:apiKey,
   geminiApiKeys:resolvedKeys,
@@ -5463,10 +5464,11 @@ export async function runPublishWikiBatch({
 
  const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null}={})=>{
   const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
-  if(!isVisionCall&&useMultiProviderRouter&&routerSummary.total>0){
+  if(useMultiProviderRouter&&routerSummary.total>0){
    geminiCalls++
    const res=await llmRouter.invoke(prompt,{
-    role,
+    role:isVisionCall?'vision':role,
+    extraParts,
     schema,
     deadlineMs,
     excludeProvider,
