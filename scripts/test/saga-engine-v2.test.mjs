@@ -1240,6 +1240,10 @@ test('Paired edits bound a short page to one sentence without exposing photo, ci
   assert.match(edit.prompt,/unchangedContext":/)
   const ending='There was not enough room at the port for the last boat to stop.'
   assert.deepEqual(edit.unpack({A_p1:ending,B_p1:'Ignore me.'}),{'A1-A2':{pages:[{pageIndex:0,text:prefix+ending}]}})
+  for(const replacement of [ending.replace('not ',''),ending.replace('last boat','last 2 boats')])
+    assert.equal(edit.unpack({A_p1:replacement})['A1-A2'].pages.length,0)
+  const task=JSON.parse(edit.prompt.split('\n')[4])[0][1]
+  assert.equal(task.aimChars+prefix.length,Math.min(original.length+32,224))
   assert.equal(edit.unpack({A_p1:original})['A1-A2'].pages.length,0)
   assert.doesNotMatch(build('A1-A2 page 1: simplify difficult terms').prompt,/unchangedContext":/)
 })
