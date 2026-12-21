@@ -826,16 +826,19 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   let maxC1PerPage=0
   let maxC2PerPage=0
   let maxSemiPerPage=0
+  const pageB1Details=[]
   const pageC1Details=[]
   const pageC2Details=[]
   const pageSemiDetails=[]
   pages.forEach((p,pi)=>{
    const pText=String(p?.text||'')
    const pToks=extractAbsTokens(pText,title,dict,lemmas).contentLemmas
+   const pB1=new Set()
    const pC1=new Set()
    const pC2=new Set()
    for(const {lemma,band} of pToks){
     if(topicSet.has(lemma))continue
+    if(lvl==='A1-A2'&&(band==='B1'||band==='B2'))pB1.add(lemma)
     if(ABS_BAND_SCORE[band]>=5)pC1.add(lemma)
     if(ABS_BAND_SCORE[band]>=6)pC2.add(lemma)
    }
@@ -843,6 +846,7 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
    if(pC1.size>maxC1PerPage)maxC1PerPage=pC1.size
    if(pC2.size>maxC2PerPage)maxC2PerPage=pC2.size
    if(semiCount>maxSemiPerPage)maxSemiPerPage=semiCount
+   if(pB1.size)pageB1Details.push({page:pi+1,words:[...pB1]})
    if(pC1.size>0)pageC1Details.push({page:pi+1,words:[...pC1]})
    if(pC2.size>0)pageC2Details.push({page:pi+1,words:[...pC2]})
    if(semiCount>0)pageSemiDetails.push({page:pi+1,count:semiCount})
@@ -869,7 +873,7 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   metrics[lvl]={
    difficulty,meanBand,avgSentenceLength,maxSentenceLength,typeCount:uniqueTypes.size,
    a1a2TypesPct,a1ToB2TypesPct,c1PlusTypesPct,b2PlusTypesPct,
-   c1PlusCount:c1Plus,c1Words,maxC1PerPage,maxC2PerPage,maxSemiPerPage,pageC1Details,pageC2Details,pageSemiDetails,
+   c1PlusCount:c1Plus,c1Words,maxC1PerPage,maxC2PerPage,maxSemiPerPage,pageB1Details,pageC1Details,pageC2Details,pageSemiDetails,
    headlineC1NonTopic:[...hC1NonTopic],headlineC1Topic:[...hC1Topic],headlineC2NonTopic:[...hC2NonTopic],
    maskedFkgl
   }
