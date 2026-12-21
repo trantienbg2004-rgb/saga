@@ -1289,3 +1289,14 @@ test('Beginner repair identifies B-level vocabulary without rewriting an easy pa
  assert.deepEqual(beginnerRepairHints({...m,a1a2TypesPct:75}),[])
  assert.equal(m.pageB1Details[0].page,1)
 })
+
+test('Repair a long outlier rather than padding a balanced beginner page',async()=>{
+ const {parityEditIndex}=await import('../publish_wiki_batch.mjs')
+ assert.equal(parityEditIndex([216,263,249]),1)
+ assert.equal(parityEditIndex([204,219,254]),2)
+ assert.equal(parityEditIndex([150,220,290]),undefined)
+ const variants=Object.fromEntries(LEVELS.map(level=>[level,{pages:makeSamplePages(level)}]))
+ const plan=planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 47 chars (216/263/249); must be <= 35 chars'],null)
+ assert.deepEqual(plan.targetsByLevel,{'B1-B2':{usePatch:true,fixHeadline:false,failingPageIndexes:[3]}})
+ assert.equal(planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 70 chars (200/220/270)'],null),null)
+})

@@ -83,7 +83,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-20'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-21'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -2299,6 +2299,19 @@ export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle
 // the local gate search can retain two originals and choose the third, or choose
 // a small adjustment on the other extreme instead. Never retry a bad article
 // wholesale or use this path to weaken a factual, CEFR, or photo gate.
+// Prefer shortening an oversized reading to padding a good one. Never alter the acceptance gap.
+export function parityEditIndex(lens){
+ const gap=V3_NEW_BATCH_PARITY.maxLevelDiffChars
+ const choices=lens.map((n,i)=>{
+  const peers=lens.filter((_,j)=>i!==j)
+  const lo=Math.max(LORE_CARDS_CHAR_BOUNDS.min,Math.max(...peers)-gap)
+  const hi=Math.min(LORE_CARDS_CHAR_BOUNDS.max,Math.min(...peers)+gap)
+  const target=Math.max(lo,Math.min(hi,224))
+  return {i,possible:Math.max(...peers)-Math.min(...peers)<=gap&&lo<=hi,gain:Math.abs(n-224)-Math.abs(target-224)}
+ })
+ return choices.filter(c=>c.possible).sort((a,b)=>b.gain-a.gain)[0]?.i
+}
+
 export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
  if(!Array.isArray(errors)||!errors.length||errors.length>6)return null
  const targetsByLevel={},errorsByLevel={}
@@ -2314,8 +2327,14 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
   const e=String(issue)
   const parity=e.match(/^Cross-level length parity gap on page (\d+): (\d+) chars(?:\s*\((\d+)\/(\d+)\/(\d+)\))?/)
   if(parity){
-   if(Number(parity[2])>46)return null
    const pIdx=Number(parity[1])-1
+   if(Number(parity[2])>46){
+    const lens=parity.slice(3,6).map(Number)
+    const index=parityEditIndex(lens)
+    if(parityCount!==1||index===undefined||lens.some(n=>!Number.isFinite(n)||n<LORE_CARDS_CHAR_BOUNDS.min||n>LORE_CARDS_CHAR_BOUNDS.max))return null
+    add(LEVELS[index],pIdx,e)
+    continue
+   }
    if(parityCount>=2&&parity[3]&&parity[4]&&parity[5]){
     const lens=[Number(parity[3]),Number(parity[4]),Number(parity[5])]
     const minL=lens.indexOf(Math.min(...lens))
@@ -4189,7 +4208,7 @@ async function repairAndHydrateLoreCardsDraft({
    if(!m)continue
    const lens=m.slice(2).map(Number)
    const mid=[...lens].sort((a,b)=>a-b)[1]
-   const outlier=lens.reduce((best,n,i)=>Math.abs(n-mid)>Math.abs(lens[best]-mid)?i:best,0)
+   const outlier=parityEditIndex(lens)??lens.reduce((best,n,i)=>Math.abs(n-mid)>Math.abs(lens[best]-mid)?i:best,0)
    if(LEVELS[outlier]!==level)continue
    const others=lens.filter((_,i)=>i!==outlier)
    const lo=Math.max(LORE_CARDS_CHAR_BOUNDS.min,Math.max(...others)-V3_NEW_BATCH_PARITY.maxLevelDiffChars)
