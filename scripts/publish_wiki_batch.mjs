@@ -17,7 +17,7 @@ import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause,deferWikimedia} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
-import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
+import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
 import {CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
 import {createEngineCache} from './wiki/engineCache.mjs'
@@ -4087,6 +4087,7 @@ async function repairAndHydrateLoreCardsDraft({
    existingGlossary:glossaryState.glossary,
    existingInflections:glossaryState.inflections,
    existingPhrases:glossaryState.phrases,
+   reviewed:paired,
    cache
   })
   glossaryState.glossary=hyd.glossary
@@ -4359,7 +4360,7 @@ async function repairAndHydrateLoreCardsDraft({
   if(gTry>0&&nextMissingCount>=prevMissingCount)break
  }
 
- if(quality.ok){
+ if(quality.ok&&!paired){
   cacheValidatedGlossaryEntries(normalizedDraft.glossary,{sourceTitle:source.sourceTitle,variants:normalizedDraft.variants,cache})
  }
 
@@ -5618,11 +5619,13 @@ export async function runPublishWikiBatch({
     }
    }
 
+   if(editorialMode==='paired')verifiedPhotos=freshPhotoPool(verifiedPhotos,candidateUsedImages)
    // A prepared packet may carry ambiguous images; without the image check they are not usable.
    if(process.env.SAGA_VISION_FILTER==='0')verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
    if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=effectiveMinPhotos){
     const contactSheets=editorialMode==='paired'&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?(await getPixelDecoder())?.contactSheets:null
-    const visionRes=await filterPhotosWithVision(verifiedPhotos,{
+    const initialPool=verifiedPhotos
+    const visionRes=await filterPhotosWithVision(initialPool,{
      contactSheets,
      source,
      topic:item.topic,
@@ -5641,27 +5644,30 @@ export async function runPublishWikiBatch({
      console.log(`[batch]   -> Vision gatekeeper kept ${verifiedPhotos.length}, rejected ${visionRejected.length}: ${visionRejected.slice(0,4).map(r=>`${r.imageId||r.fileTitle}:${r.reason}`).join(', ')}`)
     }
     // Single-pass replenishment if Vision dropped a viable article below minPhotos (avoids losing articles over 1-2 bad photos)
-    if(verifiedPhotos.length>0&&verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
-     const triedUrls=new Set([
-      ...candidateUsedImages,
-      ...(mediaCheck.photos||[]).slice(0,CONTRACT_MAX_PAGES).map(p=>p?.url).filter(Boolean),
-      ...(mediaCheck.photos||[]).slice(0,CONTRACT_MAX_PAGES).map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
-     ])
-     const surplus=(mediaCheck.photos||[]).slice(CONTRACT_MAX_PAGES).filter(p=>p?.url&&!triedUrls.has(p.url))
-     let extraCandidates=[...surplus]
+    if(verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
+     // Prepared packets bypass mediaCheck. Exclude every image actually sent, including rejects.
+     const tested=initialPool.slice(0,CONTRACT_MAX_PAGES)
+     const triedUrls=new Set([...candidateUsedImages,...tested.flatMap(p=>[p.url,p.provenance?.imagePageUrl,p.provenance?.sourceImageUrl]).filter(Boolean)])
+     let extraCandidates=initialPool.slice(CONTRACT_MAX_PAGES)
      if(verifiedPhotos.length+extraCandidates.length<effectiveMinPhotos){
+      const seenSections=new Set(verifiedPhotos.map(p=>p.sectionHeading))
+      const queries=(source.sections||[]).map(s=>s.heading).filter(h=>h&&!seenSections.has(h)&&!/^references|external links|see also|notes$/i.test(h))
+       .slice(-3).map(h=>source.sourceTitle+' '+h+' photograph')
       const refill=await resolvedCollectPhotosImpl(source,{
-       usedImages:triedUrls,
-       fetchImpl,
-       spacingMs:250,
+       usedImages:triedUrls,queries,fetchImpl,spacingMs:250,
        minPhotos:effectiveMinPhotos-verifiedPhotos.length,
        targetPhotos:effectiveMinPhotos-verifiedPhotos.length+2,
        cache:activeCache
       })
-      for(const p of refill?.photos||[]){
-       if(p?.url&&!triedUrls.has(p.url)&&!extraCandidates.some(e=>e.url===p.url))extraCandidates.push(p)
+      let fresh=refill?.photos||[]
+      if(editorialMode==='paired')fresh=freshPhotoPool(fresh,triedUrls)
+      if((fetchImpl===fetch||fetchImpl?.isLiveFetch===true)&&process.env.SAGA_PIXEL_FILTER!=='0'&&fresh.length){
+       fresh=await filterPhotosByPixels(fresh,{fetchImpl,browserDecoder:await getPixelDecoder(),cache:activeCache,bufferCache,deferAmbiguous:true})
       }
+      extraCandidates=[...extraCandidates,...fresh]
      }
+     if(editorialMode==='paired')extraCandidates=freshPhotoPool(extraCandidates,triedUrls)
+     else extraCandidates=extraCandidates.filter(p=>p?.url&&!triedUrls.has(p.url)&&!triedUrls.has(p.provenance?.imagePageUrl))
      if(verifiedPhotos.length+extraCandidates.length>=effectiveMinPhotos){
       const refillVision=await filterPhotosWithVision(extraCandidates,{
        contactSheets,
@@ -6377,6 +6383,9 @@ export async function runPublishWikiBatch({
       addedToCatalog+=stepCatalog.added
       catalogTotal=stepCatalog.total
       targetStoryIds.add(story.id)
+     }
+     if(editorialMode==='paired'&&reviewedBands){
+      cacheValidatedGlossaryEntries(story.glossary,{sourceTitle:source.sourceTitle,variants:story.levelVariants,cache:activeCache,reviewed:true})
      }
      syncProgress()
     }
