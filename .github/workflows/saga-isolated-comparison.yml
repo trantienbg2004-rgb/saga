@@ -28,8 +28,8 @@ jobs:
       - name: Validate unedited candidates in temporary catalogs
         timeout-minutes: 20
         env:
-          GEMINI_MODEL: gemini-3.6-flash
-          GEMINI_FALLBACK_MODELS: gemini-3.8-flash,gemini-3.5-flash-lite
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          GEMINI_FALLBACK_MODELS: gemini-3.6-flash
           SAGA_ROUTER_TRANSIENT_RETRY: '0'
           SAGA_RESUME_STAGING: '1'
           SAGA_SAVE_FAILED_DRAFTS: '1'
@@ -40,7 +40,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '14'
+          SAGA_MAX_HTTP_AI_REQUESTS: '12'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
@@ -52,7 +52,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=280
+          offset=283
           limit=3
           code=0
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?

@@ -899,6 +899,7 @@ export function createLLMRouter({
     const groqRoleMax = resolveGroqMaxTokens(role, maxOutputTokens, false)
     const estTotalForGroq = Math.min(GROQ_HARD_TOTAL_TOKEN_CAP, estInputTokens + groqRoleMax)
     let lastErr = null
+    const failedModels = new Set()
 
     for (let pass = 0; pass <= MAX_WAIT_RECOVERY_ROUNDS; pass++) {
       const routes = buildCandidateRoutes({
@@ -912,6 +913,7 @@ export function createLLMRouter({
       const tempCooldownKeysInCall = new Set()
 
       for (const route of routes) {
+        if (failedModels.has(modelId(route.provider, route.model))) continue
         if (trippedProviders.has(route.provider)) continue
         if (permanentlyDeadKeys.has(keyId(route.provider, route.keyObj.label))) continue
         if (permanentlyDeadModels.has(modelId(route.provider, route.model))) continue
@@ -1080,6 +1082,8 @@ export function createLLMRouter({
             if (isModel503) model503Attempts.set(modelId(route.provider, route.model), modelAttempts)
             const modelCircuitOpen = circuitBreakerEnabled && modelAttempts >= MODEL_503_ATTEMPT_LIMIT
             if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
+              // A recovery pass or sibling key must not silently retry the same failed model.
+              if (!transientRetryEnabled) failedModels.add(modelId(route.provider, route.model))
               if (transientRetryEnabled && !modelCircuitOpen && (err.retryAfterMs ?? 0) <= TRANSIENT_RETRY_MAX_DELAY_MS && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
                 const retryDelayMs = Math.min(
                   TRANSIENT_RETRY_MAX_DELAY_MS,
@@ -1158,6 +1162,7 @@ export function createLLMRouter({
         }
       }
 
+      if (failedModels.size && routes.every(r => failedModels.has(modelId(r.provider, r.model)))) break
       if (pass < MAX_WAIT_RECOVERY_ROUNDS) {
         const nowMs = nowFn()
         const minWaitMs = getShortestTemporaryWaitMs(estTotalForGroq, nowMs)

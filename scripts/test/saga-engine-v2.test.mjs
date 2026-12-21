@@ -1107,6 +1107,9 @@ test('Writer packs complete source sentences and prioritizes photographed sectio
   const selected=pairedPassages([...evidence,evidence[0]],[{sectionIndex:3}])
   assert.deepEqual(selected.map(p=>p.id),['P2','P1'])
   assert.equal(selected[1].text,intro.trim())
+  const longSection=Array.from({length:18},(_,i)=>({sectionIndex:2,id:'P'+i,text:'Town number '+i+' has a park.'}))
+  longSection.push({sectionIndex:2,id:'P18',text:'Workers built a suspension bridge over the river.'})
+  assert.ok(pairedPassages(longSection,[{sectionIndex:2,caption:'Suspension bridge'}]).some(r=>r.id==='P18'))
   assert.notEqual(selected[1].text,evidence[0].text)
 })
 
@@ -1215,6 +1218,8 @@ test('Photo briefs prefer distinct suggested evidence in the same section and do
   const { pairedPhotoBriefs } = await import('../publish_wiki_batch.mjs')
   const rows = [{id:'P1',sectionIndex:1,text:'The wheel rotates.'},{id:'P2',sectionIndex:1,text:'The river rises.'}]
   const pics = [{sectionIndex:1,caption:'Wheel'},{sectionIndex:1,caption:'Wheel and river'},{caption:'Bird'}]
+  const flexible=[{caption:'Wheel and river'},{caption:'Wheel'},{caption:'Bird with eggs'}]
+  assert.deepEqual(pairedPhotoBriefs(flexible,[...rows,{id:'P3',text:'Stone with sand.'}]).map(p=>p.suggested[0]),['P2','P1',undefined])
   assert.deepEqual(pairedPhotoBriefs(pics, rows).map(p => p.suggested[0]), ['P1','P2',undefined])
 })
 
@@ -1326,4 +1331,13 @@ test('C repair targets linked sentences and suggests only vocabulary from the ci
  assert.equal(task.aimWords,34)
  assert.deepEqual(task.optionalSourceWords,['environment'])
  assert.doesNotMatch(edit.prompt,/economic crisis/)
+})
+
+test('Do not reuse a full example sentence as two distinct definitions in paired content', async()=>{
+ const {hydrateGlossaryDeterministic}=await import('../wiki/glossaryHydrator.mjs')
+ const en='This smart skill helps animals hide from hungry ocean hunters.'
+ const existingGlossary={predator:{lemma:'predator',en},mimesis:{lemma:'mimesis',en}}
+ const result=await hydrateGlossaryDeterministic({variants:{},existingGlossary,reviewed:true})
+ assert.deepEqual(result.glossary,{})
+ assert.equal(existingGlossary.predator.en,en)
 })

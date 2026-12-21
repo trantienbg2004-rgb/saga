@@ -83,7 +83,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-23'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-24'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -4432,7 +4432,6 @@ async function repairAndHydrateLoreCardsDraft({
 // missing citations or silently substitute an image from a different section.
 // Keep complete sentences: a clipped ending can hide a date, negation or exception.
 export function pairedPassages(evidence,photos){
- const sections=new Set(photos.map(p=>p.sectionIndex).filter(Number.isInteger))
  const seen=new Set()
  const rows=[]
  const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
@@ -4449,35 +4448,46 @@ export function pairedPassages(evidence,photos){
   if(end>1200)continue
   rows.push({...row,text:text.slice(0,end).trim()})
  }
- const chosen=[]
- const used=new Set()
- for(const row of rows){
-  if(sections.has(row.sectionIndex)&&!used.has(row.sectionIndex)){
-   chosen.push(row)
-   used.add(row.sectionIndex)
-  }
- }
- return [...chosen,...rows.filter(r=>!chosen.includes(r))].slice(0,Math.max(12,photos.length*2))
+ // Match before trimming so a photographed detail late in a long section is not lost.
+ const anchors=new Set(pairedPhotoBriefs(photos,rows).map(p=>p.suggested[0]))
+ return [...rows.filter(r=>anchors.has(r.id)),...rows.filter(r=>!anchors.has(r.id))].slice(0,Math.max(12,photos.length*2))
 }
 
 // A photo is a slot, not a free-form field the writer can repeat or swap.
 export function pairedPhotoBriefs(photos,passages){
- const tokens=text=>new Set(String(text||'').toLowerCase().match(/[a-z]{4,}/g)||[])
- const assigned=new Set()
- return photos.map(p=>{
-  const caption=p.wikiCaption||p.caption
-  const terms=tokens([p.sectionHeading,p.fileTitle,caption].join(' '))
-  const ranked=passages.map(row=>{
-   const words=tokens(row.heading+' '+row.text)
-   const shared=[...terms].filter(t=>words.has(t)).length
+ const stop=new Set('with from that this these those were have been their into about also after before which when where under over'.split(' '))
+ const tokens=text=>new Set((String(text||'').toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!stop.has(w)))
+ const words=passages.map(row=>tokens([row.heading,row.text].join(' ')))
+ const ranked=photos.map(p=>{
+  const terms=tokens([p.sectionHeading,p.fileTitle,p.wikiCaption||p.caption].join(' '))
+  return passages.map((row,i)=>{
+   const shared=[...terms].filter(t=>words[i].has(t)).length
    const same=Number.isInteger(p.sectionIndex)&&p.sectionIndex===row.sectionIndex
    return {id:row.id,score:shared*2+Number(same)*3}
-  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score)
-  const primary=ranked.find(r=>!assigned.has(r.id))
-  if(primary)assigned.add(primary.id)
-  const suggested=[primary,...ranked.filter(r=>r!==primary)].filter(Boolean).slice(0,2).map(r=>r.id)
-  return {imageId:p.imageId,file:p.fileTitle,caption,section:p.sectionHeading,suggested}
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).map(r=>r.id)
  })
+ // Give each photo a distinct lead if possible, moving earlier choices only when necessary.
+ const owners=new Map(),primary=[]
+ function assign(i,seen){
+  for(const id of ranked[i]){
+   if(seen.has(id))continue
+   seen.add(id)
+   if(owners.has(id)&&!assign(owners.get(id),seen))continue
+   owners.set(id,i)
+   primary[i]=id
+   return true
+  }
+  return false
+ }
+ for(const [i,ids] of ranked.entries()){
+  const free=ids.find(id=>!owners.has(id))
+  if(free){owners.set(free,i);primary[i]=free}
+  else assign(i,new Set())
+ }
+ return photos.map((p,i)=>({
+  imageId:p.imageId,file:p.fileTitle,caption:p.wikiCaption||p.caption,section:p.sectionHeading,
+  suggested:[primary[i],...ranked[i].filter(id=>id!==primary[i])].filter(Boolean).slice(0,2)
+ }))
 }
 
 function sameEndingAnchors(a,b){
