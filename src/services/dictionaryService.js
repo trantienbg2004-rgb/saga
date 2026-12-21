@@ -597,13 +597,20 @@ export function rerankSensesByContext(
       (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
       prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
     const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
-    if (prevWord === 'into' && !nextWord && availablePos.has('noun')) {
+    const relativeClause = prevWord === 'that' && /[^su]s$/.test(prevPrevWord) &&
+      !prevPrevWord.endsWith('ous') && ['into','over','through','from','with','to'].includes(nextWord)
+    const gerundSubject = isPluralOr3pS && prevWord.endsWith('ing') && nextWord.endsWith('ing') && !prevPrevIsDet
+    if (availablePos.has('verb') && (relativeClause || gerundSubject)) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (prevWord === 'into' && !nextWord && availablePos.has('noun')) {
       addBoost('noun', 100)
       certainPos = 'noun'
     } else if (isPluralOr3pS && prevIsDet && availablePos.has('noun')) {
       addBoost('noun', 100)
       certainPos = 'noun'
-    } else if (prevWord === 'both' && availablePos.has('adj') && nextWord === 'and' && /(?:al|ive|ous|ful|ic)$/.test(norm)) {
+    } else if (availablePos.has('adj') && /(?:al|ive|ous|ful|ic)$/.test(norm) &&
+      ((prevWord === 'both' && nextWord === 'and') || ((prevIsAdjCue || (prevPrevIsDet && prevWord.endsWith('al'))) && nextWordIsNoun))) {
       addBoost('adj', 85)
     } else if (availablePos.has('noun') && prevWordIsVerb && ['and','or'].includes(nextWord)) {
       addBoost('noun', 100)

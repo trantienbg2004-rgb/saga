@@ -160,3 +160,20 @@ test('Resolve a gerund with an object, a prepositional object and paired adjecti
     assert.deepEqual([hit.lemma,hit.pos],[lemma,pos],sentence)
   }
 })
+
+test('Distinguish relative clauses, gerund subjects and stacked modifiers from nouns',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence,pos] of [
+    ['transform','The panels contain cells that transform light into heat.','verb'],
+    ['change','These are the things that change over time.','verb'],
+    ['change','They welcomed that change in policy.','noun'],
+    ['means','Recycling means using old materials again.','verb'],
+    ['means','The means of transport changed.','noun'],
+    ['national','They served a traditional national dish.','adj'],
+    ['national','He is a foreign national.','noun'],
+    ['professional','She hired a trained professional.','noun'],
+  ]){
+    const hit=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.equal(hit.pos,pos,sentence)
+  }
+})

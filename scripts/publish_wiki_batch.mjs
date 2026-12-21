@@ -5230,6 +5230,11 @@ export async function runPublishWikiBatch({
   }
  })
  const routerSummary=llmRouter.getProviderSummary()
+ // Do not spend vision quota if the remaining routes can only handle short text.
+ const canStartArticle=()=>{
+  if(!useMultiProviderRouter)return hasUsableGeminiRoute(keyState,modelChain)
+  return editorialMode==='paired'?llmRouter.hasHighOutputRoute():llmRouter.hasUsableRoute()
+ }
  if(!dryRun&&!resolvedKeys.length&&!routerSummary.total){
   throw Error('No LLM API key configured. Add GEMINI_API_KEY or GROQ_API_KEY to GitHub Secrets or environment variables.')
  }
@@ -5369,7 +5374,8 @@ export async function runPublishWikiBatch({
   :Math.min(schedule.length,configuredScanCap)
 
  const resolvedConcurrencyRaw=String(concurrency||'1').trim().toLowerCase()==='auto'
-  ?Math.min(3,Math.max(1,routerSummary.total||resolvedKeys.length||1))
+  // Finish the first paired article before spending shared vision quota on another.
+  ?(editorialMode==='paired'?1:Math.min(3,Math.max(1,routerSummary.total||resolvedKeys.length||1)))
   :Number(concurrency)
  const effectiveConcurrency=Math.max(1,Math.min(8,Math.floor(resolvedConcurrencyRaw||1)))
  console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}, editorialMode=${editorialMode}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, concurrency=${effectiveConcurrency}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
@@ -6546,7 +6552,7 @@ export async function runPublishWikiBatch({
     zeroSuccessStreak++
     if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
    }
-   if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
+   if(!dryRun&&!canStartArticle()){
     if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
      quotaStopped=true
     }else{
@@ -6581,7 +6587,7 @@ export async function runPublishWikiBatch({
      stopDispatch=true
      break
     }
-    if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
+    if(!dryRun&&!canStartArticle()){
      if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
       quotaStopped=true
      }else{

@@ -136,3 +136,18 @@ test('disabled retries do not probe the same unavailable model via sibling keys'
   await router.invoke('first')
   assert.deepEqual(sent, ['gemini-3.6-flash', 'gemini-3.8-flash'])
 })
+
+test('a live text fallback cannot start a paired article while the writer is cooling down', async () => {
+  let now = 100000
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'test', GROQ_API_KEY: 'other', SAGA_ROUTER_TRANSIENT_RETRY: '0' },
+    geminiModels: ['gemini-3.6-flash'],
+    nowFn: () => now, waitImpl: async ms => { now += ms },
+    callGeminiImpl: async () => { throw Object.assign(new Error('Busy'), { status: 503, kind: 'unavailable', retryAfterMs: 180000 }) },
+  })
+  await assert.rejects(router.invoke('draft', {role:'single_pass'}))
+  assert.equal(router.hasUsableRoute(), true)
+  assert.equal(router.hasHighOutputRoute(), false)
+  now += 190000
+  assert.equal(router.hasHighOutputRoute(), true)
+})
