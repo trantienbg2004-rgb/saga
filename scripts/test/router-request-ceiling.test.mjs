@@ -151,3 +151,20 @@ test('a live text fallback cannot start a paired article while the writer is coo
   now += 190000
   assert.equal(router.hasHighOutputRoute(), true)
 })
+
+test('disabled transient retries also apply after recovery waits and vision timeouts',async()=>{
+  let now=100000
+  const sent=[]
+  const router=createLLMRouter({
+    env:{...SIX_KEYS,SAGA_ROUTER_TRANSIENT_RETRY:'0'},
+    geminiModels:['gemini-3.6-flash','gemini-3.8-flash'],
+    nowFn:()=>now, waitImpl:async ms=>{now+=ms},
+    callGeminiImpl:async (_, {model})=>{
+      sent.push(model)
+      const timeout=model==='gemini-3.6-flash'
+      throw Object.assign(new Error('Busy'),{status:timeout?408:503,kind:timeout?'timeout':'unavailable'})
+    },
+  })
+  await assert.rejects(router.invoke('inspect',{role:'vision'}))
+  assert.deepEqual(sent,['gemini-3.6-flash','gemini-3.8-flash'])
+})
