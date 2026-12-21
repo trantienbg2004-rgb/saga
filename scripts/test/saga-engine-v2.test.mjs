@@ -1268,3 +1268,14 @@ test('Reviewed meanings have a separate cache namespace from draft guesses',()=>
   assert.equal(saved.get('reviewed-v1:chamber').en,'A group that makes laws.')
   assert.equal(saved.get('chamber').en,item.en)
 })
+
+test('Layout alternatives keep the prefix, numbers and qualifications; no automatic padding',async()=>{
+ const {fitPairedEnding}=await import('../publish_wiki_batch.mjs')
+ const prefix='The first two boats arrived at the port on Monday. More people came to the port that afternoon. The third boat had to wait until the next morning. '
+ const body=prefix+'Only 12 people could board.'
+ const end='Only 12 of the people waiting at the port could get on the third boat.'
+ assert.equal(fitPairedEnding(body,end,'A1-A2'),prefix+end)
+ for(const bad of [end.replace('12','13'),end.replace('Only ',''),end+' They left.',end.repeat(3),null])
+  assert.equal(fitPairedEnding(body,bad,'A1-A2'),body)
+ assert.equal(fitPairedEnding(prefix+end,'Everyone left.','A1-A2'),prefix+end)
+})
