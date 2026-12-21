@@ -83,7 +83,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-19'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-20'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -2238,6 +2238,22 @@ export function selectLocalPatchChoices(variants,patches,targetsByLevel,lockedOu
  return {variants:beam[0].variants,evaluations,rank:beam[0].rank}
 }
 
+// The A2 deficit includes intermediate vocabulary even when no C1 word is present.
+export function beginnerRepairHints(m){
+ const gap=CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].minA1A2TypesPct-m.a1a2TypesPct
+ if(!(gap>0))return []
+ const need=Math.ceil(gap*m.typeCount/100)
+ const selected=new Set(),hints=[]
+ for(const row of [...m.pageB1Details].sort((a,b)=>b.words.length-a.words.length)){
+  const words=row.words.filter(w=>!selected.has(w))
+  if(!words.length)continue
+  hints.push('A1-A2 page '+row.page+': replace nonessential B1/B2 words ['+words.join(', ')+'] with everyday words. Explain essential terms; keep all facts.')
+  words.forEach(w=>selected.add(w))
+  if(selected.size>=need+2)break
+ }
+ return hints
+}
+
 export function nearLexicalPatchTargets(level,variant,errors,absGate,sourceTitle=''){
  const m=absGate?.metrics?.[level]
  if(!m||!errors.length)return null
@@ -4146,7 +4162,12 @@ async function repairAndHydrateLoreCardsDraft({
    return false
   })
   const metrics=q?.absGate?.metrics?.[level]
+  if(paired&&metrics&&level!=='C1-C2'&&errors.some(e=>/H1/.test(e))){
+   const terms=[...metrics.headlineC1NonTopic,...metrics.headlineC1Topic]
+   if(terms.length)errors.push(level+' headline: avoid these advanced terms ['+terms.join(', ')+']; use concrete common words.')
+  }
   if(metrics&&level!=='C1-C2'&&errors.some(e=>/c1PlusTypesPct|a1ToB2TypesPct|a1a2TypesPct|maxC1PerPage/i.test(e))){
+   if(paired&&level==='A1-A2'&&metrics.pageB1Details)errors.push(...beginnerRepairHints(metrics))
    const hard=[...(metrics.pageC1Details||[])].sort((a,b)=>b.words.length-a.words.length)
    const limit=CEFR_ABSOLUTE_THRESHOLDS[level].maxC1PerPage
    for(const [i,row] of hard.entries())if(row.words.length>limit||i<2)errors.push(level+' page '+row.page+': simplify these nonessential above-level vocabulary items ['+row.words.join(', ')+'] while retaining source facts and target lengths.')

@@ -1279,3 +1279,13 @@ test('Layout alternatives keep the prefix, numbers and qualifications; no automa
   assert.equal(fitPairedEnding(body,bad,'A1-A2'),body)
  assert.equal(fitPairedEnding(prefix+end,'Everyone left.','A1-A2'),prefix+end)
 })
+
+test('Beginner repair identifies B-level vocabulary without rewriting an easy page',async()=>{
+ const {beginnerRepairHints}=await import('../publish_wiki_batch.mjs')
+ const m={typeCount:100,a1a2TypesPct:74,pageB1Details:[{page:1,words:['local']},{page:2,words:['wire','transfer','supply']}]}
+ const hints=beginnerRepairHints(m)
+ assert.equal(hints.length,1)
+ assert.match(hints[0],/page 2: .*wire, transfer, supply/)
+ assert.deepEqual(beginnerRepairHints({...m,a1a2TypesPct:75}),[])
+ assert.equal(m.pageB1Details[0].page,1)
+})
