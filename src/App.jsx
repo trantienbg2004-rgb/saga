@@ -1058,6 +1058,11 @@ function App() {
   const [words, setWords] = useState(initialWords)
   const vocabStoreRef = useRef(null)
   const vocabReadyRef = useRef(false)
+  const [vocabError, setVocabError] = useState('')
+  const persistSenses = senses => vocabStoreRef.current.replaceAllSenses(senses).then(
+    () => setVocabError(''),
+    () => setVocabError('Word changes could not be saved on this device. Check available storage before leaving.')
+  )
   const [prefs, setPrefs] = useState(() => {
     let savedTheme = DEFAULT_PREFERENCES.readingTheme
     try {
@@ -1839,7 +1844,9 @@ function App() {
         }
       }
       setVocabReady(true)
-    }).catch(() => { vocabReadyRef.current = true; setVocabReady(true) })
+    }).catch(() => {
+      if (active) setVocabError('Could not load saved words. Saving and sync are paused to protect your collection.')
+    })
     return () => { active = false }
   }, [])
 
@@ -1874,7 +1881,7 @@ function App() {
               wordsRef.current = next.senses
               setWords(next.senses)
               setReviewDeck(buildDueReviewQueue(next.senses))
-              vocabStoreRef.current?.replaceAllSenses(next.senses).catch(() => {})
+              persistSenses(next.senses)
             }
             if (next.preferences) {
               const mergedPrefs = partial ? { ...prefsRef.current, ...next.preferences } : next.preferences
@@ -2161,7 +2168,7 @@ function App() {
       return
     }
     if (!canMutateActiveOwner()) return
-    vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
+    persistSenses(words)
     const nextIds = new Set(words.map(w => w.id).filter(Boolean))
     const prevSigs = prevWordSigsRef.current
     const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
@@ -3357,6 +3364,7 @@ function App() {
       data-reader-mode={readerMode}
       data-active-tab={tab}
     >
+      {vocabError && <div className="vocab-error" role="alert">{vocabError}</div>}
       <main className="app-content">
         {tab === 'read' && <div ref={storyViewportRef} className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {

@@ -103,7 +103,7 @@ test('a shared minute window can reopen without increasing the HTTP ceiling', as
   assert.deepEqual(sent, [100000, 160000])
 })
 
-test('a long Retry-After applies across every key of the same Gemini project', async () => {
+for (const [status, kind] of [[429, 'rate_limit'], [503, 'unavailable']]) test(`${status} Retry-After applies across every key of the same Gemini project`, async () => {
   let now = 1_000_000
   let sent = 0
   const router = createLLMRouter({
@@ -113,11 +113,26 @@ test('a long Retry-After applies across every key of the same Gemini project', a
     waitImpl: async ms => { now += ms },
     callGeminiImpl: async () => {
       sent++
-      throw Object.assign(new Error('RPM'), { status: 429, kind: 'rate_limit', retryAfterMs: 180_000 })
+      throw Object.assign(new Error('RPM'), { status, kind, retryAfterMs: 180_000 })
     },
   })
   await assert.rejects(router.invoke('first'))
   now += 70_000
   await assert.rejects(router.invoke('second'))
   assert.equal(sent, 1)
+})
+
+test('disabled retries do not probe the same unavailable model via sibling keys', async () => {
+  const sent = []
+  const router = createLLMRouter({
+    env: { ...SIX_KEYS, SAGA_ROUTER_TRANSIENT_RETRY: '0' },
+    geminiModels: ['gemini-3.6-flash', 'gemini-3.8-flash'],
+    callGeminiImpl: async (_, { model }) => {
+      sent.push(model)
+      if (model === 'gemini-3.6-flash') throw Object.assign(new Error('Busy'), { status: 503, kind: 'unavailable' })
+      return { draft: { ok: true } }
+    },
+  })
+  await router.invoke('first')
+  assert.deepEqual(sent, ['gemini-3.6-flash', 'gemini-3.8-flash'])
 })

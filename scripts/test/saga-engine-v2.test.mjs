@@ -1300,3 +1300,11 @@ test('Repair a long outlier rather than padding a balanced beginner page',async(
  assert.deepEqual(plan.targetsByLevel,{'B1-B2':{usePatch:true,fixHeadline:false,failingPageIndexes:[3]}})
  assert.equal(planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 70 chars (200/220/270)'],null),null)
 })
+
+test('AI transport failures retain only safe routing fields, never count as zero-token success', async () => {
+  const counted = createCountingFetch(async () => { throw new Error('private') })
+  await assert.rejects(counted('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=private', {}, 'single_pass'))
+  assert.deepEqual(counted.getStats().aiResponses, [
+    { provider: 'gemini', status: null, limits: {}, role: 'single_pass', model: 'gemini-3.6-flash' },
+  ])
+})
