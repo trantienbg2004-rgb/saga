@@ -230,6 +230,35 @@ function isNearDuplicateDef(aDef, bDef, headword = '') {
 
 const RARE_SENSE_RE = /\b(archaic|obsolete|dialect|in grammar|slang|heraldry|dated)\b/i
 
+// Some legacy glosses contain a sentence from another story. Match the bad text too,
+// so a valid article-specific sense of the same word still wins.
+const legacyGlossFixes = new Map([
+  ['predator', [/^This smart skill/, 'An animal that hunts and eats other animals.']],
+  ['routinely', [/^Animals often use/, 'Regularly, as part of what usually happens.']],
+  ['mimesis', [/^Animals often use/, 'Looking or acting like something else, for example to avoid being seen.']],
+  ['defensive', [/^These strong defensive/, 'Used to protect someone or something from an attack.']],
+  ['framework', [/^(?:This agent checks|His teaching plan)/, 'A basic set of rules or ideas used to organize something.']],
+  ['intricate', [/^This agent checks/, 'Made of many small parts that fit together in a complicated way.']],
+  ['tang', [/^This part is called/, 'The part of a blade that fits inside the handle.']],
+  ['prominence', [/^These hard rules/, 'The state of being important or well known.']],
+  ['align', [/^This day was maybe/, 'To make things match or agree with each other.']],
+  ['restrictive', [/^These hard rules/, 'Limiting what someone can do.']],
+  ['pivotal', [/^This key change/, 'Important enough to change what happens next.']],
+  ['proton', [/^A tiny thing that is much heavier/, 'A tiny part of the centre of an atom that has a positive electric charge.']],
+  ['neutron', [/^A tiny thing that is much heavier/, 'A tiny part of the centre of an atom that has no electric charge.']],
+  ['regulatory', [/^(?:These special rules|Medical workers say)/, 'Related to making or enforcing rules for an activity.']],
+  ['stimulant', [/^Dried plants naturally/, 'A substance that makes your body or mind more active.']],
+  ['alkaloid', [/^Dried plants naturally/, 'One of a group of natural chemicals that contain nitrogen and often affect the body.']],
+  ['condemn', [/^Medical workers say/, 'To say strongly that something is wrong.']],
+  ['nightshade', [/^These natural plants/, 'A plant in the same family as tomatoes, potatoes and tobacco.']],
+  ['incorporate', [/^This team setup/, 'To include something as part of a larger whole.']],
+  ['accelerate', [/^Working as a hard/, 'To move faster or make something move faster.']],
+  ['swiftly', [/^Working as a hard/, 'Quickly.']],
+  ['marsupial', [/^This fierce animal/, 'An animal whose young develop after birth, usually in a pouch on the mother.']],
+  ['standing', [/^This change lets/, 'Kept ready for use all the time, even in peace.', 'adjective']],
+  ['escalate', [/^This bad body/, 'To become more serious or intense.']],
+])
+
 /**
  * Tier 1 (0ms synchronous): Resolve a tapped token against story.glossary + story.inflections
  * with morphological lemmatization fallback.
@@ -248,6 +277,8 @@ export function resolveTier1Contextual(rawToken, story) {
   if (!map) return null
 
   const formatHit = hit => {
+    const fix = legacyGlossFixes.get(hit.lemma)
+    if (fix?.[0].test(hit.en)) hit = { ...hit, en: fix[1], pos: fix[2] || hit.pos, vi: '' }
     const cleanEn = formatDefinition(hit.en)
     const cleanIpa = sanitizeIpaForHeadword(normalizeGlossaryIpa(hit.ipa), hit.lemma)
     return {

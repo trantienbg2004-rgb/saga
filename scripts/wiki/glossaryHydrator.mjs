@@ -176,6 +176,16 @@ export async function hydrateGlossaryDeterministic({
   cache = null,
 } = {}) {
   const glossary = structuredClone(existingGlossary || {})
+  // A full sentence reused for unrelated lemmas is not a reliable contextual definition.
+  if (reviewed) {
+    const entries = Object.entries(glossary).filter(([, entry]) =>
+      typeof entry?.en === 'string' && entry.en.trim().length >= 45 && /[.!?]$/.test(entry.en.trim()))
+    for (const group of Map.groupBy(entries, ([, entry]) => entry.en.trim()).values()) {
+      if (new Set(group.map(([key, entry]) => entry.lemma || key)).size > 1) {
+        for (const [key] of group) delete glossary[key]
+      }
+    }
+  }
   const inflections = structuredClone(existingInflections || {})
   const phrases = Array.isArray(existingPhrases) ? [...existingPhrases] : []
 

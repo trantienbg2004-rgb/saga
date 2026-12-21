@@ -177,3 +177,13 @@ test('Distinguish relative clauses, gerund subjects and stacked modifiers from n
     assert.equal(hit.pos,pos,sentence)
   }
 })
+
+test('Legacy example sentences cannot displace a meaning or overwrite a good story gloss', async()=>{
+  const {resolveTier1Contextual}=await import('../../src/lib/dictionary.js')
+  const predator={lemma:'predator',en:'This smart skill helps animals hide from hungry ocean hunters.',pos:'noun'}
+  const story={glossary:{predator},glossaryInflections:{predators:'predator'}}
+  assert.match(resolveTier1Contextual('predators',story).en,/hunts and eats/)
+  assert.match(predator.en,/smart skill/)
+  predator.en='A person who takes advantage of someone.'
+  assert.equal(resolveTier1Contextual('predator',story).en,predator.en)
+})
