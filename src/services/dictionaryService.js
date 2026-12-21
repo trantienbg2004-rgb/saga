@@ -596,7 +596,15 @@ export function rerankSensesByContext(
     const thirdPerson = isPluralOr3pS && !prevIsDet && !prevIsAdjCue &&
       (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
       prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
-    if (availablePos.has('verb') && (thirdPerson ||
+    const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
+    if (availablePos.has('verb') && norm.endsWith('ed') && afterAdverb &&
+        (['have','has','had'].includes(prevPrevWord) || prevPrevWord.endsWith('s'))) {
+      addBoost('verb', 110)
+      certainPos = 'verb'
+    } else if (nextWordIsNoun && availablePos.has('adj') && norm === lemma &&
+               (prevWordIsVerb || prevWord === 'and') && !isMidSentenceCap) {
+      addBoost('adj', 80)
+    } else if (availablePos.has('verb') && (thirdPerson ||
         (COPULAS.has(lemma) && !prevIsDet && (!prevIsAdjCue || prevWord.endsWith('ics')) && !!nextWord && nextWord !== 'of') ||
         (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) && !availablePos.has('adj') && !availablePos.has('adv') && !isSentenceStart))) {
       addBoost('verb', 100)
@@ -729,7 +737,7 @@ export function rerankSensesByContext(
     const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
     if (
-      !isAuxBeIng &&
+      !isAuxBeIng && certainPos !== 'verb' &&
       (norm.endsWith('ed') || norm.endsWith('ing') || norm === 'known') &&
       nextWordIsNoun &&
       availablePos.has('adj')
@@ -1025,7 +1033,7 @@ function formatShardRecord(word, record, fromLemma = '') {
   const notes = Object.hasOwn(learnerSenses, word) ? learnerSenses[word] : []
   const supplemental = notes.map(([terms,d,e,p='noun']) => ({p,d,e,cues:terms.split(' ')}))
   return [...rawMeanings, ...supplemental]
-    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.')
+    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.' && !/^This short entry\b/i.test(item.d))
     .map(item => ({
       definition: item.d,
       en_def: item.d,
@@ -1123,10 +1131,13 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
       ? lemmaMap[termKey]
       : ''
   // Guard against backwards lemma entries like "decide" -> "decided"
-  const mappedLemma =
+  // Some participles point to another participle instead of their base verb.
+  const verbBase = termKey.endsWith('ed') && rawMapped.endsWith('ing') &&
+    suffixLemmaCandidates(termKey).find(base => lemmaMap[base + 's'] === base)
+  const mappedLemma = verbBase || (
     rawMapped && !(rawMapped.length > termKey.length && rawMapped.startsWith(termKey) && /^(?:d|ed|s|es|ing)$/.test(rawMapped.slice(termKey.length)))
       ? rawMapped
-      : ''
+      : '')
   const exactShard = await loadDictionaryShard(shardKeyFor(termKey), { baseUrl, fetchImpl })
   const exactRec = exactShard[termKey] || null
 
@@ -1480,7 +1491,7 @@ export async function lookupDictionaryTerm(
       if (
         ctx.prevWord &&
         !DETERMINERS.has(ctx.prevWord) &&
-        (posSet.has('adv') || (posSet.has('noun') && posSet.has('verb')))
+        (posSet.has('adv') || (posSet.has('noun') && (posSet.has('verb') || posSet.has('adj'))))
       ) {
         const prevInfo = await inspectNeighborPos(ctx.prevWord, lemmaMap, { baseUrl, fetchImpl })
         prevWordIsVerb = prevInfo.isVerb

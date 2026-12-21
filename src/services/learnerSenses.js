@@ -1,11 +1,34 @@
 // Original SAGA usage notes. Cues distinguish senses within a part of speech;
 // they must not override an article gloss or turn a verb into a noun.
 export const learnerSenses = {
+  devastate: [
+    ['damage destruction destroyed fire land homes flood crops wildlife populations disease town region villages war storm', 'To badly damage or destroy a place or a large part of something.', 'The storm devastated several villages.', 'verb'],
+    ['death loss news family friends felt deeply grief shocked', 'To make someone feel very sad or shocked.', 'The news devastated her family.', 'verb'],
+  ],
+  strong: [
+    ['country countries government army leader state economy market nation nations power influence', 'Having a lot of power or influence.', 'A strong economy can create new jobs.', 'adj'],
+  ],
+  vital: [
+    ['part role work tool service services need function important essential support key', 'So important that something cannot work or succeed without it.', 'Clean water is vital for public health.', 'adj'],
+  ],
+  busy: [
+    ['place road street streets station town city area traffic airport market people shops harbour', 'Full of people, traffic or activity.', 'We crossed a busy road.', 'adj'],
+  ],
+  rock: [
+    ['hard soil stone mountain mountains mineral fossil water earth ground layer layers', 'The hard natural material that forms much of the ground, or a piece of this material.', 'The path was covered with rocks.'],
+    ['band music song guitar album singer concert', 'A kind of popular music with a strong beat, often played on electric guitars.', 'The band plays rock music.'],
+  ],
+  chamber: [
+    ['legislature parliament elected law laws members vote house senate legislative assembly government', 'One of the groups of people who discuss and vote on laws in a parliament.', 'Both chambers voted for the new law.'],
+  ],
+  enact: [
+    ['law laws bill bills government parliament legislation rules congress legislature', 'To make a plan or rule into a law by voting for it.', 'Parliament enacted a new law.', 'verb'],
+  ],
   remain: [
     ['same unchanged stable open difficult divided popular closed active true still', 'To continue to be in the same state or situation.', 'The road remained closed for a week.', 'verb'],
   ],
   group: [
-    ['people civilians members small large together children animals students team soldiers several', 'A number of people or things that are together or have something in common.', 'A small group of visitors waited outside.'],
+    ['people civilians members small large includes consists contains players together children animals students team soldiers several', 'A number of people or things that are together or have something in common.', 'A small group of visitors waited outside.'],
     ['song songs music concert album band singer', 'A set of people who play music together.', 'The group recorded its first album in June.'],
   ],
   number: [

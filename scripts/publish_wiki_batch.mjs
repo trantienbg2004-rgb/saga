@@ -83,7 +83,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-18'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-19'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -4428,11 +4428,30 @@ export function pairedPhotoBriefs(photos,passages){
  })
 }
 
+// Choose between two author-supplied phrasings, never truncate prose to fit the screen.
+export function fitPairedEnding(body,ending,level){
+ if(typeof body!=='string'||typeof ending!=='string'||!ending.trim())return body
+ const size=countVisibleGraphemes(body)
+ if(size>=205&&size<=235)return body
+ const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
+ const last=[...segmenter.segment(body)].at(-1)
+ const replacement=ending.trim()
+ if(!last?.index||!/[.!?]$/.test(replacement)||[...segmenter.segment(replacement)].length!==1)return body
+ const anchors=s=>(s.toLowerCase().match(/\d+(?:[.,]\d+)*%?|\b(?:no|not|never|only|nearly|almost|about|around|may|might|could|estimated|reported|unless|except|before|after|until)\b/g)||[]).join('|')
+ if(anchors(last.segment)!==anchors(replacement))return body
+ const option=body.slice(0,last.index)+replacement
+ const length=countVisibleGraphemes(option),words=countContractWords(option)
+ const budget=V3_LEVEL_BUDGETS[level].continuation
+ if(length<LORE_CARDS_CHAR_BOUNDS.min||length>LORE_CARDS_CHAR_BOUNDS.max||words<budget.minWords||words>budget.maxWords)return body
+ return Math.abs(length-222)<Math.abs(size-222)?option:body
+}
+
 function pairedSchema(photos,passages){
  const fields={
   caption:{type:'string'},evidenceIds:{type:'array',items:{type:'string',enum:passages.map(p=>p.id)}},
   fact:{type:'string'},hasUncertainty:{type:'boolean'},
-  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'string'}]))
+  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'string'}])),
+  alternateEndings:{type:'object',properties:Object.fromEntries(LEVELS.map(l=>[l,{type:'string'}])),required:LEVELS}
  }
  const card={type:'object',properties:fields,required:Object.keys(fields)}
  return {type:'object',required:['headlines','cards','glossary'],properties:{
@@ -4461,6 +4480,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   'Use the fact field as the page plan: list the exact subject, action, cause or example and limiting conditions from ONE main passage. Then paraphrase that plan only. Preserve numbers as digits in all levels. Do not add one detail to just one reading. Choose the strongest photo first; each following photo must show the specific subject or process of its own page. Prefer 6-8 pages if justified.',
   'Count real words, not tokens. A: four short sentences of about 11 words EACH. B: three sentences of about 13 words EACH. C: two sentences of about 17 words EACH. Use the fact plan to link two specific ideas without a concluding slogan. No "this shows", "every single day", "very important" or "profound significance".',
   'A: at least 75% everyday A1/A2 vocabulary, at most two unusual terms per page. B: at most three C1 or unusual terms per page. Explain essential terms in plain language. C: use precise natural B2+ verbs and modifiers (at least 31% distinct B2+ content words), no grandiose synonyms. Apply level to headlines too.',
+  'After writing the three complete bodies, provide alternateEndings for layout. Each is ONE replacement for the LAST sentence only, with identical facts, numbers, qualifiers and CEFR. For a short body expand its last sentence by 6-9 words using concrete names instead of pronouns or explaining the same action; for a long body shorten it by 5-8 words. Never add new information, filler or a conclusion.',
   'Vary title openings; avoid How/The templates and these frequent openings: '+JSON.stringify(headlineStarts),
   'Glossary: define specialist, C1 and uncommon words as used here in simple A1-B1 English, with precise Vietnamese, /IPA/ and actual part of speech. Include terms and irregular forms, never circular definitions.',
   JSON.stringify(pairedPhotoBriefs(photos,passages)),
@@ -4483,7 +4503,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   lockedOutline.push({pageIndex:i,imageId:c.imageId,focus:c.fact,imageReason:c.caption,lockedEvidence:c.evidenceIds,wikiCaption:photo.wikiCaption||photo.caption,fileTitle:photo.fileTitle})
  }
  const variants=Object.fromEntries(LEVELS.map(l=>[l,{headline:draft.headlines[l],pages:cards.map(c=>({
-  text:c[l],caption:c.caption,evidenceIds:[...c.evidenceIds],imageId:c.imageId
+  text:fitPairedEnding(c[l],c.alternateEndings?.[l],l),caption:c.caption,evidenceIds:[...c.evidenceIds],imageId:c.imageId
  }))}]))
  const coreFacts=cards.map(({fact,evidenceIds,hasUncertainty},i)=>({id:'F'+(i+1),fact,evidenceIds,hasUncertainty}))
  const blueprint=synthesizeBlueprintFromSinglePass({factSheet:{mainSubject:source.sourceTitle,coreFacts},variants},lockedOutline,passages)
