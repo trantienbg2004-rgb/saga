@@ -597,9 +597,14 @@ export function rerankSensesByContext(
       (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
       prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
     const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
-    if (isPluralOr3pS && prevIsDet && availablePos.has('noun')) {
+    if (prevWord === 'into' && !nextWord && availablePos.has('noun')) {
       addBoost('noun', 100)
       certainPos = 'noun'
+    } else if (isPluralOr3pS && prevIsDet && availablePos.has('noun')) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (prevWord === 'both' && availablePos.has('adj') && nextWord === 'and' && /(?:al|ive|ous|ful|ic)$/.test(norm)) {
+      addBoost('adj', 85)
     } else if (availablePos.has('noun') && prevWordIsVerb && ['and','or'].includes(nextWord)) {
       addBoost('noun', 100)
       certainPos = 'noun'
@@ -1140,7 +1145,7 @@ export function resolveStaticPhrase(
 async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) {
   if (!termKey || !/[a-z]/u.test(termKey)) return null
 
-  const rawMapped =
+  const rawMapped = termKey === 'using' ? 'use' :
     !FUNCTION_WORD_GUARD.has(termKey) && typeof lemmaMap[termKey] === 'string'
       ? lemmaMap[termKey]
       : ''

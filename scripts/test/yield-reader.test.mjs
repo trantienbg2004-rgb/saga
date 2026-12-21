@@ -147,3 +147,16 @@ test('Exclude editorial stubs and derogatory glosses; distinguish founded from f
   assert.match(founded.en_def,/start|establish/i)
   assert.equal((await lookupDictionaryTerm('found',{sentence:'She found the key.',fetchImpl})).lemma,'find')
 })
+
+test('Resolve a gerund with an object, a prepositional object and paired adjectives',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  for(const [word,sentence,lemma,pos] of [
+    ['using','We save time by using a timer.','use','verb'],
+    ['rock','The lava cooled and turned into rock.','rock','noun'],
+    ['rock','They rock the baby gently.','rock','verb'],
+    ['mental','Rest helps both mental and physical health.','mental','adj'],
+  ]){
+    const hit=await lookupDictionaryTerm(word,{sentence,fetchImpl})
+    assert.deepEqual([hit.lemma,hit.pos],[lemma,pos],sentence)
+  }
+})
