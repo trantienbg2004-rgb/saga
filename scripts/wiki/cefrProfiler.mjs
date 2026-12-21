@@ -725,6 +725,12 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
  return {sentences,contentLemmas,totalWords,sentenceCount:Math.max(1,sentences.length),maxSentenceLength,midCap}
 }
 
+// Use the same lemma bands as the gate; names and unknown words are not vocabulary advice.
+export function sourceVocabulary(text,sourceTitle){
+ const {contentLemmas}=extractAbsTokens(text,sourceTitle,getEffectiveCEFRWordlist(),loadLemmaMap())
+ return [...new Set(contentLemmas.filter(({band})=>band==='B2'||band==='C1').map(({lemma})=>lemma))].slice(0,5)
+}
+
 export function inferStoryTopicTerms(variants,sourceTitle='',dict=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap()){
  const counts=new Map(),titleLemmas=new Set()
  const headlineA=variants?.['A1-A2']?.headline||''
