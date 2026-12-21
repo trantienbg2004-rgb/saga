@@ -8,6 +8,10 @@
   "passivated": "passivate",
   "passivating": "passivate"
  },
+ "overrideLemmas": {"founded":"found"},
+ "excludeSenses": {
+  "peaceful": ["^A Muslim;"]
+ },
  "remove": {
   "bolstered": "One-word stub (Padded.) that hid the verb bolster",
   "citing": "One-word stub (Citation.) that hid the verb cite"
@@ -1893,6 +1897,7 @@
   }
  },
  "first": {
+  "peaceful": ["^Not at war", "^A place or person", "^Inclined to peace"],
   "lead": [
    "^Showing or telling"
   ],

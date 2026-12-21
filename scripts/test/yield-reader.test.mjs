@@ -12,6 +12,7 @@ const staticPhrases = await loadPhraseMap({ baseUrl: '/', fetchImpl: async url =
 } })
 
 const samples = [
+  ['We met in high school.', 'high school', 'high school', /teenagers/],
   ['Doctors carried out tests.', 'carry out', 'carried out', /task|activity/],
   ['The final took place in Rome.', 'take place', 'took place', /happen/],
   ['We look forward to meeting you.', 'look forward to', 'look forward to', /happy/],
@@ -128,4 +129,21 @@ test('Recover past verbs after adverbs and distinguish legal meanings from every
     assert.equal(result.pos,pos,sentence)
     assert.match(result.en_def,meaning,sentence)
   }
+})
+
+test('Exclude editorial stubs and derogatory glosses; distinguish founded from found',async()=>{
+  const fetchImpl=async url=>new Response(await readFile('public/'+url))
+  const peaceful=await lookupDictionaryTerm('peaceful',{sentence:'They want a peaceful world.',fetchImpl})
+  assert.equal(peaceful.pos,'adj')
+  assert.match(peaceful.en_def,/war/)
+  assert.doesNotMatch(JSON.stringify(peaceful.options),/Muslim/)
+  for(const word of ['giving','devastated','bearing']){
+    const hit=await lookupDictionaryTerm(word,{fetchImpl})
+    assert.ok(hit.found)
+    assert.doesNotMatch(JSON.stringify(hit.options),/This short (entry|section)/i)
+  }
+  const founded=await lookupDictionaryTerm('founded',{sentence:'They founded a new school.',fetchImpl})
+  assert.equal(founded.lemma,'found')
+  assert.match(founded.en_def,/start|establish/i)
+  assert.equal((await lookupDictionaryTerm('found',{sentence:'She found the key.',fetchImpl})).lemma,'find')
 })

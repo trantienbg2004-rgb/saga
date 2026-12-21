@@ -597,7 +597,16 @@ export function rerankSensesByContext(
       (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
       prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
     const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
-    if (availablePos.has('verb') && norm.endsWith('ed') && afterAdverb &&
+    if (isPluralOr3pS && prevIsDet && availablePos.has('noun')) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (availablePos.has('noun') && prevWordIsVerb && ['and','or'].includes(nextWord)) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (nextWordIsNoun && availablePos.has('adj') && ['in','on','through','across','during','of'].includes(prevWord)) {
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (availablePos.has('verb') && norm.endsWith('ed') && afterAdverb &&
         (['have','has','had'].includes(prevPrevWord) || prevPrevWord.endsWith('s'))) {
       addBoost('verb', 110)
       certainPos = 'verb'
@@ -607,6 +616,10 @@ export function rerankSensesByContext(
     } else if (availablePos.has('verb') && (thirdPerson ||
         (COPULAS.has(lemma) && !prevIsDet && (!prevIsAdjCue || prevWord.endsWith('ics')) && !!nextWord && nextWord !== 'of') ||
         (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) && !availablePos.has('adj') && !availablePos.has('adv') && !isSentenceStart))) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (availablePos.has('verb') && ['still','often','sometimes','always'].includes(prevWord) &&
+               !prevPrevIsDet && ['up','down','at','into','away','out','back'].includes(nextWord)) {
       addBoost('verb', 100)
       certainPos = 'verb'
     } else if (prevIsDet && norm.endsWith('est') && norm !== lemma && nextWord && nextWord !== 'of' && availablePos.has('adj')) {
@@ -649,7 +662,7 @@ export function rerankSensesByContext(
       // Subject noun before a past verb: "The wind blew"
       addBoost('noun', 100)
       certainPos = 'noun'
-    } else if ((prevIsDet || isSentenceStart) && nextWordIsNoun && availablePos.has('adj')) {
+    } else if ((prevIsDet || isSentenceStart) && !isPluralOr3pS && nextWordIsNoun && availablePos.has('adj')) {
       // Determiner or sentence-start before noun: "a right decision", "Personal freedom"
       addBoost('adj', 85)
       if (prevIsDet || norm.endsWith('al') || norm.endsWith('ous') || norm.endsWith('ic') || norm.endsWith('ive')) {
@@ -794,7 +807,7 @@ export function rerankSensesByContext(
       !prevIsPreposition &&
       !COPULA_OR_AUX_FOLLOWERS.has(nextWord) &&
       certainPos !== 'noun' &&
-      (nextIsObjectCue || prevLooksPluralSubject)
+      (nextIsObjectCue || (prevLooksPluralSubject && !prevWordIsVerb))
     ) {
       addBoost('verb', nextIsObjectCue && prevLooksPluralSubject ? 95 : 80)
     } else if (
@@ -914,6 +927,7 @@ export async function loadLemmaMap({ baseUrl = defaultBaseUrl(), fetchImpl = fet
 
 // Original learner notes. Levels are SAGA estimates for the whole expression, not its easiest word.
 const phraseNotes = {
+  'high school': ['noun', 'A2', '/ˈhaɪ skuːl/', 'A school for older children and teenagers.', 'I met her in high school.'],
   'carry out': ['phrasal verb', 'B1', '/ˌkæri ˈaʊt/', 'To do a task or perform a planned activity.', 'Scientists carried out three tests.'],
   'take place': ['verb', 'B1', '/teɪk ˈpleɪs/', 'To happen, often at a particular time or in a particular place.', 'The race took place in May.'],
   'look forward to': ['phrasal verb', 'B1', '/lʊk ˈfɔːwəd tə/', 'To feel happy about something that will happen.', 'We look forward to meeting you.'],
@@ -1033,7 +1047,7 @@ function formatShardRecord(word, record, fromLemma = '') {
   const notes = Object.hasOwn(learnerSenses, word) ? learnerSenses[word] : []
   const supplemental = notes.map(([terms,d,e,p='noun']) => ({p,d,e,cues:terms.split(' ')}))
   return [...rawMeanings, ...supplemental]
-    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.' && !/^This short entry\b/i.test(item.d))
+    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.' && !/^This short (?:entry|section)\b/i.test(item.d))
     .map(item => ({
       definition: item.d,
       en_def: item.d,
@@ -1456,6 +1470,7 @@ export async function lookupDictionaryTerm(
       for (const note of notes) {
         if (!Array.isArray(note) || note.length !== 3 || !note.every(v => typeof v === 'string')) continue
         const [pos,definition,example] = note
+        if (/^This short (?:entry|section)\b/i.test(definition)) continue
         const samePos = base.filter(o => o.partOfSpeech === pos && o.fromLemma === resolved.resolvedLemma)
         if (!samePos.length) continue
         const learnerRank = ranks.get(pos) || 0

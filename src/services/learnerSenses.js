@@ -1,6 +1,22 @@
 // Original SAGA usage notes. Cues distinguish senses within a part of speech;
 // they must not override an article gloss or turn a verb into a noun.
 export const learnerSenses = {
+  open: [
+    ['ground space terrain country landscape grassland fields plains sea', 'With few or no buildings, trees or other things in the way.', 'They rode across open ground.', 'adj'],
+  ],
+  giant: [
+    ['animal tree planet fish bird building machine plant star wave size statue', 'Very large compared with others of the same kind.', 'A giant tree stood by the river.', 'adj'],
+  ],
+  draw: [
+    ['attention scrutiny interest criticism praise crowds visitors audience support', 'To attract someone or cause people to notice or react to something.', 'The show drew a large audience.', 'verb'],
+  ],
+  hard: [
+    ['times time task work job life decision question choice', 'Difficult to do or deal with.', 'The family went through hard times.', 'adj'],
+  ],
+  peaceful: [
+    ['world war peace safe conflict nations countries violence solution protest talks', 'Free from war, fighting or violence.', 'People want a peaceful end to the war.', 'adj'],
+    ['room garden home park quiet village countryside calm', 'Quiet and calm.', 'The garden is peaceful in the morning.', 'adj'],
+  ],
   devastate: [
     ['damage destruction destroyed fire land homes flood crops wildlife populations disease town region villages war storm', 'To badly damage or destroy a place or a large part of something.', 'The storm devastated several villages.', 'verb'],
     ['death loss news family friends felt deeply grief shocked', 'To make someone feel very sad or shocked.', 'The news devastated her family.', 'verb'],
