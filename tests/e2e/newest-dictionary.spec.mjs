@@ -43,6 +43,17 @@ test('Newest can open the latest indexed story; phrase lookup and saving stay lo
   await expect(page.getByRole('link',{name:/Cambridge Dictionary/})).toBeVisible()
   await page.getByRole('button',{name:'Save meaning',exact:true}).first().click()
   await expect(page.getByRole('button',{name:'Remove saved meaning'}).first()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dailyLoreWords') || '[]').length)).toBe(1)
+  await page.evaluate(() => {
+    const clear = IDBObjectStore.prototype.clear
+    IDBObjectStore.prototype.clear = function () {
+      const request = clear.call(this)
+      if (this.name === 'senses') throw new DOMException('Storage full', 'QuotaExceededError')
+      return request
+    }
+  })
+  await page.getByRole('button',{name:'Remove saved meaning'}).first().click()
+  await expect(page.getByRole('alert')).toContainText('could not be saved')
   await page.reload()
   await page.getByRole('button',{name:'Words',exact:true}).click()
   await expect(page.getByText('carry out',{exact:true}).first()).toBeVisible()

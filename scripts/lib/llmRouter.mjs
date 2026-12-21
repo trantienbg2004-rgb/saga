@@ -1080,7 +1080,7 @@ export function createLLMRouter({
             if (isModel503) model503Attempts.set(modelId(route.provider, route.model), modelAttempts)
             const modelCircuitOpen = circuitBreakerEnabled && modelAttempts >= MODEL_503_ATTEMPT_LIMIT
             if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
-              if (transientRetryEnabled && !modelCircuitOpen && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
+              if (transientRetryEnabled && !modelCircuitOpen && (err.retryAfterMs ?? 0) <= TRANSIENT_RETRY_MAX_DELAY_MS && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
                 const retryDelayMs = Math.min(
                   TRANSIENT_RETRY_MAX_DELAY_MS,
                   Math.max(Number(err.retryAfterMs) || 0, TRANSIENT_RETRY_BASE_MS * (2 ** transientRetries))
@@ -1112,15 +1112,17 @@ export function createLLMRouter({
                 ? 45_000
                 : ((route.provider === 'gemini' && streak > 2) ? GEMINI_503_STREAK_COOLDOWN_MS : UNAVAILABLE_503_COOLDOWN_MS)
               const jitter = circuitBreakerEnabled ? Math.floor(Math.random() * CIRCUIT_JITTER_MAX_MS) : 0
-              const until = nowFn() + baseCd + jitter
+              const until = nowFn() + Math.max(baseCd, err.retryAfterMs || 0) + jitter
               if (circuitBreakerEnabled && rStreak >= CIRCUIT_5XX_THRESHOLD) {
                 const opens = (providerCircuitOpens.get(route.provider) || 0) + 1
                 providerCircuitOpens.set(route.provider, opens)
                 if (opens > MAX_PROVIDER_CIRCUIT_OPENS) trippedProviders.add(route.provider)
               }
-              if (modelCircuitOpen || (route.provider === 'gemini' && streak > 2 && groqAlive)) {
+              const sharedCooldown = (route.provider === 'groq' || geminiSameProject) && (err.retryAfterMs > 0 || !transientRetryEnabled)
+              if (sharedCooldown || modelCircuitOpen || (route.provider === 'gemini' && streak > 2 && groqAlive)) {
                 for (const kObj of keysByProvider[route.provider]) {
-                  routeCooldownUntil.set(routeId(route.provider, route.model, kObj.label), until)
+                  const id = routeId(route.provider, route.model, kObj.label)
+                  routeCooldownUntil.set(id, Math.max(until, routeCooldownUntil.get(id) || 0))
                 }
               } else {
                 routeCooldownUntil.set(rId, until)

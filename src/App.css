@@ -8866,3 +8866,14 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 .newest-list::backdrop { background: #0006; }
 .newest-list > button { display: block; width: 100%; padding: 12px 0; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid #8885; }
 .newest-list time { display: block; font-size: .8em; margin-bottom: 4px; }
+
+.vocab-error {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) 0 auto;
+  z-index: 10000;
+  padding: 8px;
+  background: #802b19;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}

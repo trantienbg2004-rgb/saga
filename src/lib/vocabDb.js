@@ -670,6 +670,7 @@ function idbTx(db, storeName, mode, fn) {
     try {
       result = fn(store)
     } catch (err) {
+      tx.abort()
       reject(err)
       return
     }
@@ -722,12 +723,8 @@ export function createVocabStore({
   }
 
   const writeLegacyLocal = senses => {
-    if (!storage) return
-    try {
-      storage.setItem(LEGACY_WORDS_KEY, JSON.stringify(senses))
-    } catch {
-      // Ignore quota / private mode errors
-    }
+    if (!storage) throw new Error('Vocabulary storage unavailable')
+    storage.setItem(LEGACY_WORDS_KEY, JSON.stringify(senses))
   }
 
   const readFallbackPrefs = () => {
@@ -866,7 +863,9 @@ export function createVocabStore({
         for (const s of normalized) store.put(s)
       })
       // Keep localStorage mirror only when compact (<= 200 senses) so 1,000+ words never hit 5MB quota
-      if (normalized.length <= 200) writeLegacyLocal(normalized)
+      if (normalized.length <= 200) {
+        try { writeLegacyLocal(normalized) } catch { /* IndexedDB already committed. */ }
+      }
     },
 
     async savePreference(key, value) {

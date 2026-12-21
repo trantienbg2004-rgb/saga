@@ -103,7 +103,13 @@ export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
     stats.totalHttpRequests++
     stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1
     const ai = cat === 'gemini' || cat === 'groq'
-    if (ai) checkpoint?.(structuredClone(stats))
+    const row = { provider: cat, status: null, limits: {} }
+    if (ai) {
+      if (typeof role === 'string' && /^[a-z_]+$/.test(role)) row.role = role
+      const model = url.split('?')[0].match(/\/models\/(gemini-[\d.]+-flash(?:-lite)?):generateContent$/)?.[1]
+      if (model) row.model = model
+      checkpoint?.(structuredClone(stats))
+    }
     try {
       const res = await baseFetch(input, init)
       if (ai) {
@@ -113,8 +119,8 @@ export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
           if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) limits[name] = Number(raw)
         }
         // Count billable output even when the editor later rejects malformed or truncated JSON.
-        const row = { provider: cat, status: res.status, limits }
-        if (typeof role === 'string' && /^[a-z_]+$/.test(role)) row.role = role
+        row.status = res.status
+        row.limits = limits
         if (res.clone) {
           const data = await res.clone().json().catch(() => null)
           const usage = data?.usageMetadata || data?.usage
@@ -127,7 +133,6 @@ export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
             if (Number.isSafeInteger(thinking) && thinking >= 0) row.thinking = thinking
           }
         }
-        stats.aiResponses.push(row)
       }
       if (!res?.ok) stats.httpErrors++
       return res
@@ -135,7 +140,10 @@ export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
       stats.httpErrors++
       throw err
     } finally {
-      if (ai) checkpoint?.(structuredClone(stats))
+      if (ai) {
+        stats.aiResponses.push(row)
+        checkpoint?.(structuredClone(stats))
+      }
     }
   }
   wrapped.isLiveFetch = true

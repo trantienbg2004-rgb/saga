@@ -158,3 +158,13 @@ test('createVocabStore falls back to localStorage cleanly when IndexedDB is unav
   assert.equal(init2.preferences.speechRate, 0.85)
   assert.equal(init2.preferences.defaultLevel, 'C')
 })
+
+test('failed fallback writes surface quota errors without dropping the old collection', async () => {
+  const storage = {
+    getItem: () => JSON.stringify([{ word: 'before', definition: 'Earlier.' }]),
+    setItem() { throw new Error('Storage full') },
+  }
+  const store = createVocabStore({ indexedDBImpl: null, storage })
+  await assert.rejects(store.replaceAllSenses([]), /Storage full/)
+  assert.equal((await store.init()).senses[0].word, 'before')
+})
