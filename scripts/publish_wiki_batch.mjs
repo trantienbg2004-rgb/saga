@@ -84,7 +84,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-27'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-28'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 const AIM_CHARS=(LORE_CARDS_CHAR_BOUNDS.targetMin+LORE_CARDS_CHAR_BOUNDS.targetMax)/2
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
@@ -4531,7 +4531,11 @@ function pairedSchema(photos,passages){
 }
 
 // A worked shape costs far fewer tokens than the JSON schema, which repeats every photo slot.
-const PAIRED_FORMAT=JSON.stringify({headlines:Object.fromEntries(LEVELS.map(l=>[l,['option 1','option 2','option 3']])),cards:{IMG_0:{fact:'plan',caption:'phrase',evidenceIds:['P1'],hasUncertainty:false,...Object.fromEntries(LEVELS.map(l=>[l,['Sentence.','Sentence.']]))}},glossary:[Object.fromEntries((GLOSSARY_ITEM_SCHEMA.required||Object.keys(GLOSSARY_ITEM_SCHEMA.properties)).map(k=>[k,'...']))]})+' with one cards entry per chosen photo ID.'
+const pairedFormat=photos=>{
+ const card=JSON.stringify({fact:'plan',caption:'phrase',evidenceIds:['P1'],hasUncertainty:false,...Object.fromEntries(LEVELS.map(l=>[l,['Sentence.','Sentence.','Sentence.']]))})
+ const [first,...rest]=photos.map(p=>JSON.stringify(p.imageId))
+ return '{"headlines":{"A1-A2":["...","...","..."],"B1-B2":[3 options],"C1-C2":[3 options]},"cards":{'+first+':'+card+','+rest.map(id=>id+':{same fields}').join(',')+'},"glossary":[{"surface":"","lemma":"","type":"word","pos":"noun","ipa":"/.../","vi_context":"","en_def":"","cefr":"C1"}]}\nWrite every card out in full, at least '+LORE_CARDS_V3_MIN_PHOTOS+' of them; omit only an off-topic photo.'
+}
 
 const PAIRED_STYLE='Write for curious readers, not a word-count exercise. Never pad with empty modifiers, a general conclusion, jargon or restatements. C is sophisticated journalism: vary clauses and use contrast or qualification, not inflated nouns. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". A needs real names and details too. Keep normal punctuation, especially commas in lists.'
 
@@ -4563,7 +4567,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  ].join('\n')
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
- const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',writer:true,formatHint:PAIRED_FORMAT,schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
+ const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',writer:true,formatHint:pairedFormat(photos),schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
  if(!model)throw Error('Missing paired writer identity')
  const cards=Object.entries(draft?.cards||{}).map(([imageId,body])=>({...body,imageId,
   ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?body[l].map(t=>String(t).trim()).filter(Boolean).join(' '):body?.[l]]))}))
