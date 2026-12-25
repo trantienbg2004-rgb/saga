@@ -47,6 +47,15 @@ export function isUsablePassage(text){
  return hard<=.25*plain.length&&specific>=.03*tokens.length
 }
 
+/** Source words above B2, most used first: the gate counts exactly these, so the writer gets them up front. */
+export function hardSourceWords(texts,sourceTitle='',limit=45){
+ const words=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap(),topic=new Set(normal(sourceTitle).split(' ')),count=new Map()
+ for(const w of texts.join(' ').match(/(?<![\p{L}-])[a-z][a-z-]{3,}(?![\p{L}-])/gu)||[]){
+  if(!topic.has(w)&&['C1','C2','unlisted'].includes(lookupWordCEFR(w,words,lemmas)))count.set(w,(count.get(w)||0)+1)
+ }
+ return [...count].sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([w])=>w)
+}
+
 export function editorialBrief(sourceTitle){
  return [
   'STORY. Choose ONE question about the subject that a curious adult would ask and these passages can answer. Card 1 raises it, every later card answers a part of it and gives a reason to turn the page, and the last card pays it off with the most useful fact: something the reader can notice, use or explain to a friend. Follow cause and effect or time, not the order of the encyclopedia. Leave out trivia that does not serve the question, however odd it is.',

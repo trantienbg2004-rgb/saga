@@ -867,8 +867,8 @@ export function createLLMRouter({
         fetchImpl: countedFetch('gemini', role, model, attempt),
         ...(/^gemini-3.*flash-lite/.test(model) && ['vision','single_pass','multi_level_patch','review_patch'].includes(role)
           ? { thinkingConfigOverride: { thinkingLevel: role === 'single_pass' || role === 'vision' ? 'LOW' : 'MINIMAL' } }
-          // The article writer needs room to plan facts and check lengths and word level.
-          : role === 'single_pass' ? { thinkingConfigOverride: { thinkingLevel: 'MEDIUM' } } : {}),
+          // The article writer plans briefly; MEDIUM spent 13K tokens thinking and cut the article off.
+          : role === 'single_pass' ? { thinkingConfigOverride: { thinkingLevel: 'LOW' } } : {}),
         timeoutMs,
         schema,
         maxOutputTokens,

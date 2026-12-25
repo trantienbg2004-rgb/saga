@@ -18,7 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause,deferWikimedia} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
-import {editorialBrief,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
+import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
 import {createEngineCache} from './wiki/engineCache.mjs'
@@ -62,7 +62,7 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.6-flash'
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
-export const DEFAULT_WRITER_MODELS=['gemini-3.8-flash','gemini-3.6-flash']
+export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash']
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -86,7 +86,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-33'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-34'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=16
@@ -4321,7 +4321,9 @@ async function repairAndHydrateLoreCardsDraft({
    textCalls++;geminiCalls++
    let result
    try{
-    result=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:copy?.schema??schema,role:'multi_level_patch',writer:paired,maxOutputTokens:paired?Math.min(4800,700+Object.values(targetsByLevel).reduce((n,t)=>n+180*t.failingPageIndexes.length,0)):12288})
+    const editOpts={reserveMs:minRetryBudgetMs,schema:copy?.schema??schema,role:'multi_level_patch'}
+    // The same strong writer edits its own draft; Groq stands in when Flash is busy.
+    result=(paired?await invokeGemini(prompt,{...editOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:8000}).catch(err=>{if(err?.isBudget)throw err;return null}):null)||await invokeGemini(prompt,{...editOpts,writer:paired,maxOutputTokens:paired?Math.min(4800,700+Object.values(targetsByLevel).reduce((n,t)=>n+180*t.failingPageIndexes.length,0)):12288})
    }catch(err){
     if(err?.kind!=='invalid_response'&&!err?.noUsableRoute)throw err
     combinedStalled=true
@@ -4333,7 +4335,7 @@ async function repairAndHydrateLoreCardsDraft({
    const remaining=textErrors(quality)
    // One page can fail length, UI and parity together. Count edit locations, not duplicate diagnostics.
    const sites=paired?new Set(remaining.map(e=>e.match(/\bpage \d+/i)?.[0]||e.match(/^[ABC]\d-[ABC]\d/)?.[0]||e)):remaining
-   if(phase3On&&shouldFailFastAfterRound1({repairRound:textCalls,remainingErrors:[...sites]}))break
+   if(phase3On&&!(paired&&sites.size<=8)&&shouldFailFastAfterRound1({repairRound:textCalls,remainingErrors:[...sites]}))break
    continue
   }
   const {level,errors:lvlErrs}=pending.sort((a,b)=>b.errors.length-a.errors.length)[0]
@@ -4592,13 +4594,14 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   JSON.stringify(pairedPhotoBriefs(photos,passages)),
   'Rows: [id,heading,text,optional B2/C1 lemmas]. Use these words in C only where their source meaning fits your chosen facts. Do not copy sentences, force terms or introduce extra claims.',
   JSON.stringify(passages.map(({id,heading,text})=>[id,heading,text,sourceVocabulary(text,source.sourceTitle)])),
+  'ABOVE B2 in these passages: '+hardSourceWords(passages.map(p=>p.text),source.sourceTitle).join(', ')+'. Say these ideas in plain words: A1-A2 may use at most 4 different words of this kind in the whole article, B1-B2 at most 8, never more than 2 on one card. C1-C2 may use them freely.',
   // Repeated last because small models follow the end of a long prompt best.
   'Before returning, check: card 1 opens with '+openingFor(source.sourceTitle)+' and is not a definition; every body is inside its length; every claim is in a cited passage; A1-A2 has no word a beginner would need to look up, except names and the two allowed terms.'
  ].join('\n')
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
  const writeOpts={role:'single_pass',schema,reserveMs:minRetryBudgetMs}
- const {draft,model}=pending||await invokeGemini(prompt,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:14000}).catch(err=>{
+ const {draft,model}=pending||await invokeGemini(prompt,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(err=>{
   if(err?.isBudget)throw err
   console.warn('[editorial] Full Flash writer unavailable ('+(err?.kind||err?.message)+'); using the Groq writer.')
   return invokeGemini(prompt,{...writeOpts,writer:true,formatHint:pairedFormat(photos),maxOutputTokens:10000})

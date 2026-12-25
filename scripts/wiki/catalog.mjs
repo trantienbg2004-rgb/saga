@@ -581,6 +581,9 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
  const verifiedImageCount=usedImages.size
  const contentHash=catalogHash(entries,verified)
  const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
+ // Stale monthly shards would keep serving removed stories.
+ await fs.rm(path.join(dir,'archive'),{recursive:true,force:true})
+ const archives=await writeMonthlyArchiveShards(dir,verified)
 
  await fs.writeFile(path.join(dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
  const manifest={
@@ -595,6 +598,7 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
   withVerifiedPhoto:entries.length,
   verifiedImageCount,
   byTopic:counts,
+  archives,
   contentHash,
   catalogIndex:indexName,
   catalogIndexVersion:3,
