@@ -500,7 +500,7 @@ export async function callOpenAICompatibleJson({
           ],
           temperature,
           max_tokens: payload.effectiveMaxTokens,
-          ...(provider === 'groq' && /gpt-oss/i.test(model) ? { reasoning_effort: writer && role === 'single_pass' ? 'medium' : 'low' } : {}),
+          ...(provider === 'groq' && /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}),
           ...(attempt.response_format ? { response_format: attempt.response_format } : {}),
         }),
       })
