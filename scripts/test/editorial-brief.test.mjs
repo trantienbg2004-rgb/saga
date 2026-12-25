@@ -35,3 +35,11 @@ test('A passage can carry a card only when it is readable and names something sp
   assert.ok(!isUsablePassage('Competition is a rivalry where two or more parties strive for a common goal which cannot be shared.'))
   assert.ok(!isUsablePassage(''))
 })
+
+test('hard source words list only common-noun vocabulary above B2, most used first',async()=>{
+ const {hardSourceWords}=await import('../wiki/editorialBrief.mjs')
+ const words=hardSourceWords(['Farmers in Peru grow potatoes. Biotechnological pollination needs pollination and water.'],'Potato')
+ assert.equal(words[0],'pollination')
+ assert.ok(words.includes('biotechnological')||words.length===1)
+ for(const easy of ['water','farmers','grow','peru'])assert.ok(!words.includes(easy))
+})

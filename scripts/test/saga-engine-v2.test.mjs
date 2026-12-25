@@ -1157,7 +1157,8 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
       assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
     }
     assert.equal(roles.filter(r=>r==='single_pass').length,1)
-    assert.equal(roles.length,3)
+    // Each interrupted edit asks the Flash writer, then the Groq stand-in.
+    assert.equal(roles.length,5)
     const resume=async(prompt,opts)=>{
       if(opts.role==='multi_level_patch')return {model:'copy-editor',draft:{variants:{}}}
       throw Error('unexpected additional request')
