@@ -36,6 +36,17 @@ export function pickHeadline(options,{level,sourceTitle='',avoidStarts=[],taken=
  return list.map((h,i)=>({h,c:cost(h)+i/10})).sort((a,b)=>a.c-b.c)[0]?.h||''
 }
 
+/** Can this passage carry a card: mostly readable words, and a name or number to be specific about? */
+export function isUsablePassage(text){
+ const tokens=String(text||'').match(/[A-Za-z][A-Za-z'’-]*/g)||[]
+ if(!tokens.length)return false
+ const words=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap()
+ const plain=[...new Set(tokens.filter(w=>/^[a-z]/.test(w)&&w.length>3).map(w=>w.toLowerCase()))]
+ const hard=plain.filter(w=>['C1','C2','unlisted'].includes(lookupWordCEFR(w,words,lemmas))).length
+ const specific=(text.match(/(?<=[a-z,] )[A-Z][a-z]+|\d[\d.,]*/g)||[]).length
+ return hard<=.25*plain.length&&specific>=.03*tokens.length
+}
+
 export function editorialBrief(sourceTitle){
  return [
   'STORY. Choose ONE question about the subject that a curious adult would ask and these passages can answer. Card 1 raises it, every later card answers a part of it and gives a reason to turn the page, and the last card pays it off with the most useful fact: something the reader can notice, use or explain to a friend. Follow cause and effect or time, not the order of the encyclopedia. Leave out trivia that does not serve the question, however odd it is.',

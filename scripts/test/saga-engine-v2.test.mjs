@@ -1121,7 +1121,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   const levels = ['A1-A2','B1-B2','C1-C2']
   const headlines = Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[0].text.slice(0,35)]))
   const cards = evidence.map((e,i)=>({fact:e.text,hasUncertainty:false,caption:'Mountain stream',imageId:'IMG_'+i,evidenceIds:[e.id],
-    ...Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[i].text]))}))
+    ...Object.fromEntries(levels.map(l=>[l,l==='C1-C2'?makeSamplePages(l)[i].text.split(/(?<=[.!?]) /):makeSamplePages(l)[i].text]))}))
   let calls = 0
   const invokeGemini = async (_, {schema}) => {
     calls++
