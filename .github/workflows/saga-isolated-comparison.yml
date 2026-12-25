@@ -31,7 +31,7 @@ jobs:
           GEMINI_MODEL: gemini-3.5-flash-lite
           GEMINI_FALLBACK_MODELS: gemini-3.1-flash-lite
           SAGA_VISION_FALLBACK_MODELS: gemini-3.5-flash-lite
-          SAGA_ROUTER_TRANSIENT_RETRY: '0'
+          SAGA_ROUTER_TRANSIENT_RETRY: '1'
           SAGA_RESUME_STAGING: '1'
           SAGA_SAVE_FAILED_DRAFTS: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -41,7 +41,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '80'
+          SAGA_MAX_HTTP_AI_REQUESTS: '90'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
