@@ -1341,3 +1341,12 @@ test('Do not reuse a full example sentence as two distinct definitions in paired
  assert.deepEqual(result.glossary,{})
  assert.equal(existingGlossary.predator.en,en)
 })
+
+test('Extra writer sentences are cut from the end to fit the card, never mid-sentence', async () => {
+  const { fitSentences } = await import('../publish_wiki_batch.mjs')
+  const list = Array.from({length:7},()=>'The small red boat went down the wide old river.')
+  const text = fitSentences(list,'A1-A2')
+  assert.ok(text.length>=200&&text.length<=285)
+  assert.ok(text.endsWith('river.'))
+  assert.equal(fitSentences(['Too short.'],'C1-C2'),'Too short.')
+})

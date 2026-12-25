@@ -232,7 +232,7 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
           cache,
           bufferCache,
           minPhotos: 5,
-          targetPhotos: 9,
+          targetPhotos: 12,
           pixelDecoder,
           skipPixel: false,
         })
