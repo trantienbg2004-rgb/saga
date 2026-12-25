@@ -128,15 +128,15 @@ test('topic pack extracts verbatim UTF-8 evidence from a pinned revision with re
   assert.throws(() => buildPinnedSourceEvidence({ ...page, paragraphDetails: [] }), /no usable verbatim evidence/)
 })
 
-test('ingestContentInbox enforces <=265 chars/page and <=35 chars A/B/C length parity on new batches', async () => {
+test('ingestContentInbox enforces <=285 chars/page and <=60 chars A/B/C length parity on new batches', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-inbox-parity-'))
   try {
     const inbox = path.join(tmp, 'content-inbox')
     await fs.mkdir(inbox, { recursive: true })
     const makePages = (txt) => Array.from({ length: 5 }, () => ({ text: txt, image: 'https://upload.wikimedia.org/wikipedia/commons/a.jpg', caption: 'Archival scene.' }))
     const balanced220 = 'A'.repeat(220)
-    const skewed250 = 'B'.repeat(250)
-    const over265 = 'C'.repeat(270)
+    const skewed275 = 'B'.repeat(275)
+    const over285 = 'C'.repeat(286)
 
     await fs.writeFile(
       path.join(inbox, 'batch-parity.json'),
@@ -157,9 +157,9 @@ test('ingestContentInbox enforces <=265 chars/page and <=35 chars A/B/C length p
             sourceUrl: 'https://en.wikipedia.org/wiki/Skew',
             title: 'Skew Story',
             levelVariants: {
-              'A1-A2': { headline: 'Skew', pages: makePages('A'.repeat(210)) },
+              'A1-A2': { headline: 'Skew', pages: makePages('A'.repeat(214)) },
               'B1-B2': { headline: 'Skew', pages: makePages(balanced220) },
-              'C1-C2': { headline: 'Skew', pages: makePages(skewed250) },
+              'C1-C2': { headline: 'Skew', pages: makePages(skewed275) },
             },
           },
           {
@@ -169,7 +169,7 @@ test('ingestContentInbox enforces <=265 chars/page and <=35 chars A/B/C length p
             levelVariants: {
               'A1-A2': { headline: 'Over', pages: makePages(balanced220) },
               'B1-B2': { headline: 'Over', pages: makePages(balanced220) },
-              'C1-C2': { headline: 'Over', pages: makePages(over265) },
+              'C1-C2': { headline: 'Over', pages: makePages(over285) },
             },
           },
         ],
@@ -188,8 +188,8 @@ test('ingestContentInbox enforces <=265 chars/page and <=35 chars A/B/C length p
     assert.equal(res.accepted.length, 1)
     assert.equal(res.accepted[0].id, 'saga-wiki:ok')
     assert.equal(res.rejected.length, 2)
-    assert.match(res.rejected[0].reason, /new_batch_parity:page-1:level_diff_40_over_35/)
-    assert.match(res.rejected[1].reason, /new_batch_length:C1-C2:page-1:char_over_265/)
+    assert.match(res.rejected[0].reason, /new_batch_parity:page-1:level_diff_61_over_60/)
+    assert.match(res.rejected[1].reason, /new_batch_length:C1-C2:page-1:char_over_285/)
   } finally {
     await fs.rm(tmp, { recursive: true, force: true })
   }

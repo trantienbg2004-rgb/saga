@@ -102,6 +102,7 @@ export async function validateStoryDictionaryPreflight(
   const missingWords = []
   const stubWords = []
   const missingMalformedIpaWords = []
+  const missingIpaWords = []
 
   for (const [norm, info] of words.entries()) {
     const res = await resolveReaderTerm(info.raw, { story, sentence: info.sentence, fetchImpl: activeFetch })
@@ -115,9 +116,9 @@ export async function validateStoryDictionaryPreflight(
     }
     if (requireIpaForCommonWords && !norm.includes('-') && !isMidSentenceProperNoun(info.raw, info.sentence)) {
       const ipa = String(res.ipa || '').trim()
-      if (!ipa || !/^\/.*\/$/.test(ipa)) {
-        missingMalformedIpaWords.push(norm)
-      }
+      // The Reader shows the meaning and simply omits an absent transcription; a broken one misleads.
+      if (!ipa) missingIpaWords.push(norm)
+      else if (!/^\/.*\/$/.test(ipa)) missingMalformedIpaWords.push(norm)
     }
   }
 
@@ -139,6 +140,7 @@ export async function validateStoryDictionaryPreflight(
     missingWords,
     stubWords,
     missingMalformedIpaWords,
+    missingIpaWords,
   }
 }
 

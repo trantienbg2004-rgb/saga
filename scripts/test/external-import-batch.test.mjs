@@ -81,7 +81,7 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   await fs.mkdir(inboxDir, { recursive: true })
 
   const validStory = makeMockStory({ pageId: 90001, title: 'How Canal Locks Link Two Oceans' })
-  // Negative control: 234/242/277 (diff=43 > 35, C1-C2 > 265) MUST be rejected and never written to catalog.
+  // Negative control: 234/242/301 (diff=67 > 60, C1-C2 > 285) MUST be rejected and never written to catalog.
   const parityFailStory = makeMockStory({ pageId: 90002, title: 'How Legacy Drift Fails Parity Gate' })
   parityFailStory.levelVariants['A1-A2'].pages.forEach((p, i) => {
     p.text = `Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips across the sea. Part ${i + 1} adds clear facts.`
@@ -90,7 +90,7 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
     p.text = `Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, saving shipping time. Part ${i + 1} adds clear facts.`
   })
   parityFailStory.levelVariants['C1-C2'].pages.forEach((p, i) => {
-    p.text = `Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers transformed global maritime logistics. Transcontinental shipping corridors shrank dramatically as large vessels bypassed treacherous southern capes. Part ${i + 1} adds clear historical facts.`
+    p.text = `Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers transformed global maritime logistics. Transcontinental shipping corridors shrank dramatically as large vessels bypassed treacherous southern capes. Part ${i + 1} adds clear historical facts from company archives.`
   })
   parityFailStory.pages = parityFailStory.levelVariants['B1-B2'].pages
   const invalidShort = {
@@ -107,8 +107,8 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   assert.equal(dry.imported, 1, JSON.stringify(dry.details?.rejected))
   assert.equal(dry.rejected, 2)
   assert.ok(
-    (dry.details?.rejected || []).some(r => r.title === parityFailStory.title && String(r.reason).includes('char_over_265') && String(r.reason).includes('level_diff_43_over_35')),
-    `Expected parityFailStory rejected for 234/242/277 parity breach, got ${JSON.stringify(dry.details?.rejected)}`
+    (dry.details?.rejected || []).some(r => r.title === parityFailStory.title && String(r.reason).includes('char_over_285') && String(r.reason).includes('_over_60(')),
+    `Expected parityFailStory rejected for the length parity breach, got ${JSON.stringify(dry.details?.rejected)}`
   )
   assert.equal((await readWikiCatalog(tmpRoot)).stories.length, 0)
 

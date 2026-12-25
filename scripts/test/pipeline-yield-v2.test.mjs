@@ -229,7 +229,7 @@ test('buildSingleLevelPrompt includes explicit fact citation mapping and A1-A2 c
 
   const promptOn = buildSingleLevelPrompt(source, 'History', evidence, bp, bp.outline, 'A1-A2')
   assert.match(promptOn, /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
-  assert.match(promptOn, /never under 205 chars/)
+  assert.match(promptOn, /ensure every card reaches at least 225 characters/)
   const live = { ...bp, factSheet: { coreFacts: bp.factSheet } }
   assert.match(buildSingleLevelPrompt(source, 'History', evidence, live, bp.outline, 'A1-A2'), /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
 
@@ -237,7 +237,7 @@ test('buildSingleLevelPrompt includes explicit fact citation mapping and A1-A2 c
   try {
     const promptOff = buildSingleLevelPrompt(source, 'History', evidence, bp, bp.outline, 'A1-A2')
     assert.doesNotMatch(promptOff, /REQUIRED FACT CITATIONS/)
-    assert.doesNotMatch(promptOff, /never under 205 chars/)
+    assert.doesNotMatch(promptOff, /ensure every card reaches at least 225 characters/)
   } finally {
     delete process.env.SAGA_PROMPT_YIELD_FIXES
   }

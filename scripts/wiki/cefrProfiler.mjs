@@ -693,8 +693,13 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
    toks.forEach((t,idx)=>{
     if(idx===0)return
     const c=stripPossessive(t.replace(/[\u2018\u2019]/g,"'"))
-    if(/^\p{Lu}\p{Ll}+/u.test(c))midCap.add(c.toLowerCase())
+    if(/^\p{Lu}\p{Ll}+/u.test(c))for(const part of [c,...c.split('-')])if(/^\p{Lu}/u.test(part))midCap.add(part.toLowerCase())
    })
+  }
+  // "Nazi Germany lost" opens with a name even when no other sentence repeats it.
+  for(const s of sentences){
+   const first=s.match(/^["“]?(\p{Lu}\p{Ll}+) \p{Lu}\p{Ll}/u)?.[1]
+   if(first)midCap.add(first.toLowerCase())
   }
  }
  const contentLemmas=[]
@@ -717,6 +722,8 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
    const {lemma,band}=resolveAbsLemmaAndBand(lower,dict,lemmas)
    if(isHeadline&&isCap&&band==='unlisted'&&(titleProperSet.has(lower)||(extraProperSet&&extraProperSet.has(lower))))return
    if(idx===0&&isCap&&band==='unlisted'&&(midCap.has(lower)||titleProperSet.has(lower)||SENTENCE_INITIAL_PROPER_NOUNS.has(lower)))return
+   // Prussia and Nazi are listed as C1/C2 words; a name elsewhere is still a name at the start of a sentence.
+   if(!isHeadline&&idx===0&&isCap&&ABS_BAND_SCORE[band]>=5&&extraProperSet?.has(lower))return
    if(GATE_STOPWORDS.has(lower)||GATE_STOPWORDS.has(lemma)||lemma.length<2)return
    contentLemmas.push({lemma,band})
   })
@@ -731,7 +738,7 @@ export function sourceVocabulary(text,sourceTitle){
  return [...new Set(contentLemmas.filter(({band})=>band==='B2'||band==='C1').map(({lemma})=>lemma))].slice(0,5)
 }
 
-export function inferStoryTopicTerms(variants,sourceTitle='',dict=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap()){
+export function inferStoryTopicTerms(variants,sourceTitle='',dict=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap(),limit=3){
  const counts=new Map(),titleLemmas=new Set()
  const headlineA=variants?.['A1-A2']?.headline||''
  const titleTokens=`${sourceTitle} ${headlineA}`.match(/[\p{L}]+/gu)||[]
@@ -750,7 +757,7 @@ export function inferStoryTopicTerms(variants,sourceTitle='',dict=getEffectiveCE
  return [...counts.entries()]
   .filter(([l,c])=>titleLemmas.has(l)||c>=3)
   .sort((a,b)=>((titleLemmas.has(b[0])?1:0)-(titleLemmas.has(a[0])?1:0))||b[1]-a[1])
-  .slice(0,3)
+  .slice(0,limit)
   .map(x=>x[0])
 }
 
@@ -800,16 +807,23 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   resolvedTopics=inferStoryTopicTerms(variants,title,dict,lemmas)
  }
  const topicSet=new Set(resolvedTopics)
+ // Beginners learn a longer feature's key terms by meeting them on several pages: one term per page, never fewer than three.
+ const beginnerTopics=explicitTopics?topicSet:new Set(inferStoryTopicTerms(variants,title,dict,lemmas,Math.max(3,variants?.['A1-A2']?.pages?.length||0)))
 
  const metrics={}
+ const names=new Set()
+ for(const lvl of LEVELS){
+  for(const name of extractAbsTokens(joinVariantPages(variants?.[lvl]),title,dict,lemmas).midCap)names.add(name)
+ }
  for(const lvl of LEVELS){
   const v=variants?.[lvl]
   const pages=v?.pages||[]
   const fullText=joinVariantPages(v)
-  const {contentLemmas,totalWords,sentenceCount,maxSentenceLength,midCap}=extractAbsTokens(fullText,title,dict,lemmas)
+  const {contentLemmas,totalWords,sentenceCount,maxSentenceLength,midCap}=extractAbsTokens(fullText,title,dict,lemmas,{extraProperSet:names})
+  const levelTopics=lvl==='A1-A2'?beginnerTopics:topicSet
   const uniqueTypes=new Map()
   for(const {lemma,band} of contentLemmas){
-   if(!topicSet.has(lemma)&&!uniqueTypes.has(lemma))uniqueTypes.set(lemma,band)
+   if(!levelTopics.has(lemma)&&!uniqueTypes.has(lemma))uniqueTypes.set(lemma,band)
   }
   let sumScore=0,a1a2=0,b1b2=0,c1Plus=0,b2Plus=0
   const c1Words=[]
@@ -838,12 +852,12 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   const pageSemiDetails=[]
   pages.forEach((p,pi)=>{
    const pText=String(p?.text||'')
-   const pToks=extractAbsTokens(pText,title,dict,lemmas).contentLemmas
+   const pToks=extractAbsTokens(pText,title,dict,lemmas,{extraProperSet:names}).contentLemmas
    const pB1=new Set()
    const pC1=new Set()
    const pC2=new Set()
    for(const {lemma,band} of pToks){
-    if(topicSet.has(lemma))continue
+    if(levelTopics.has(lemma))continue
     if(lvl==='A1-A2'&&(band==='B1'||band==='B2'))pB1.add(lemma)
     if(ABS_BAND_SCORE[band]>=5)pC1.add(lemma)
     if(ABS_BAND_SCORE[band]>=6)pC2.add(lemma)

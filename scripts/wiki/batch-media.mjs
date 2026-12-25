@@ -982,8 +982,7 @@ export const VISION_FILTER_SCHEMA={
      imageId:{type:'string'},
      keep:{type:'boolean'},
      score:{type:'integer'},
-     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality','unsafe_content']},
-     reason:{type:'string'}
+     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality','unsafe_content']}
     },
     required:['imageId','keep','score','rejectType']
    }
@@ -1109,7 +1108,7 @@ export async function filterPhotosWithVision(photos,{
    '- "irrelevant": near-duplicate views of the same scene (keep only the strongest), ambiguous subjects, tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
    '- "unsafe_content": graphic real-world violence, blood/gore, corpses, executions, torture, self-harm, or real sexual/explicit nude photography (accept non-graphic historical photos; reject paintings or illustrations).',
-   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
+   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none"}]}.'
   ].filter(Boolean).join('\n')
 
   let result

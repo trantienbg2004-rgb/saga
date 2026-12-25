@@ -46,7 +46,7 @@ function makeLegalStory({
 }
 
 test('V3_CONTENT_UI_CONTRACT defines strict viewport-only ceilings/floors', () => {
-  assert.equal(V3_CONTENT_UI_CONTRACT_VERSION, '3.2.0')
+  assert.equal(V3_CONTENT_UI_CONTRACT_VERSION, '3.3.0')
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyMinPx >= 16)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyLineHeight >= 1.45)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.bodyMaxPx <= 19)
@@ -173,8 +173,8 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
       assert.equal(cur.fitStatus, 'fit', `${w}x${h} should fit`)
       assert.ok(cur.photoMaxH >= 150, `${w}x${h} photoMaxH=${cur.photoMaxH}`)
       if (prev) {
-        assert.ok(Math.abs(cur.bodySize - prev.bodySize) <= 0.05, `${w}x${h} body jump`)
-        assert.ok(Math.abs(cur.titleSize - prev.titleSize) <= 0.05, `${w}x${h} title jump`)
+        assert.ok(Math.abs(cur.bodySize - prev.bodySize) <= 0.08, `${w}x${h} body jump`)
+        assert.ok(Math.abs(cur.titleSize - prev.titleSize) <= 0.08, `${w}x${h} title jump`)
         assert.ok(Math.abs(cur.photoMaxH - prev.photoMaxH) <= 2, `${w}x${h} photoMaxH jump`)
       }
       prev = cur
@@ -200,7 +200,7 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
   assert.equal(densePagePhotoH, layout7Plus.photoFloor, 'dense page respects photoFloor')
 })
 
-test('validateNewBatchLengthParity enforces 200..265 chars, <=35 A/B/C diff, matching page count and photo order', () => {
+test('validateNewBatchLengthParity enforces 200..285 chars, <=60 A/B/C diff, matching page count and photo order', () => {
   const mkText = (targetLen) => {
     const base = 'Clear historical evidence shows how builders shaped stone bridges across wide river valleys for trade and travel. '
     let out = base
@@ -221,16 +221,16 @@ test('validateNewBatchLengthParity enforces 200..265 chars, <=35 A/B/C diff, mat
     },
   })
 
-  // Exact boundary 200..235 (diff === 35) passes
-  assert.deepEqual(validateNewBatchLengthParity(makeStory([200, 215, 235])), [])
-  // Exact ceiling 230..265 (diff === 35) passes
-  assert.deepEqual(validateNewBatchLengthParity(makeStory([230, 245, 265])), [])
+  // Exact boundary 200..260 (diff === 60) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([200, 215, 260])), [])
+  // Exact ceiling 225..285 (diff === 60) passes
+  assert.deepEqual(validateNewBatchLengthParity(makeStory([225, 245, 285])), [])
   // Under 200 rejected
   assert.ok(validateNewBatchLengthParity(makeStory([199, 215, 220])).some(e => e.includes('char_under_200')))
-  // Over 265 rejected
-  assert.ok(validateNewBatchLengthParity(makeStory([240, 250, 266])).some(e => e.includes('char_over_265')))
-  // Diff === 36 rejected
-  assert.ok(validateNewBatchLengthParity(makeStory([210, 225, 246])).some(e => e.includes('level_diff_36_over_35')))
+  // Over 285 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([240, 250, 286])).some(e => e.includes('char_over_285')))
+  // Diff === 61 rejected
+  assert.ok(validateNewBatchLengthParity(makeStory([210, 225, 271])).some(e => e.includes('level_diff_61_over_60')))
   // Page count mismatch rejected
   const badCount = makeStory([220, 220, 220])
   badCount.levelVariants['C1-C2'].pages.pop()
@@ -245,7 +245,7 @@ test('validateNewBatchLengthParity enforces 200..265 chars, <=35 A/B/C diff, mat
   assert.ok(validateNewBatchLengthParity(missingLvl).some(e => e.includes('missing_level(C1-C2)')))
 })
 
-test('runSharedPublishGate enforces exact 200/265 and diff 35/36 boundaries across all entry profiles with zero catalog mutation on rejection', async () => {
+test('runSharedPublishGate enforces exact 200/285 and diff 60/61 boundaries across all entry profiles with zero catalog mutation on rejection', async () => {
   const dir = path.resolve(process.cwd(), 'public', 'wiki-reader')
   const shard0 = JSON.parse(fs.readFileSync(path.join(dir, '0000.json'), 'utf8'))
   const template = structuredClone(shard0[0])
@@ -294,21 +294,21 @@ test('runSharedPublishGate enforces exact 200/265 and diff 35/36 boundaries acro
     const manifestBefore = fs.readFileSync(path.join(tmpRoot, 'public', 'wiki-reader', 'manifest.json'), 'utf8')
     const opts = { skipDict: true, cefrGateFn: () => ({ ok: true }), renderGateFn: async () => ({ ok: true }) }
 
-    // Positive controls: exact 200..235 (diff=35) and exact 230..265 (diff=35) accepted
-    const okLow = buildCand(990001, [200, 215, 235])
-    const okHigh = buildCand(990002, [230, 245, 265])
+    // Positive controls: exact 200..260 (diff=60) and exact 225..285 (diff=60) accepted
+    const okLow = buildCand(990001, [200, 215, 260])
+    const okHigh = buildCand(990002, [225, 245, 285])
     const passRes = await runSharedPublishGate(tmpRoot, [okLow, okHigh], opts)
-    assert.equal(passRes.accepted.length, 2, `Expected 200/265/diff=35 accepted, got rejected: ${JSON.stringify(passRes.rejected.map(r => r.reason))}`)
+    assert.equal(passRes.accepted.length, 2, `Expected 200/285/diff=60 accepted, got rejected: ${JSON.stringify(passRes.rejected.map(r => r.reason))}`)
 
-    // Negative controls: 199, 266, diff=36, missing level, page count mismatch, image order mismatch, non-V3 profile bypass attempt
+    // Negative controls: 199, 286, diff=61, missing level, page count mismatch, image order mismatch, non-V3 profile bypass attempt
     const negs = [
       buildCand(990003, [199, 214, 220]),
-      buildCand(990004, [240, 250, 266]),
-      buildCand(990005, [210, 225, 246]),
+      buildCand(990004, [240, 250, 286]),
+      buildCand(990005, [210, 225, 271]),
       buildCand(990006, [220, 220, 220], { dropLevel: 'C1-C2' }),
       buildCand(990007, [220, 220, 220], { popPage: true }),
       buildCand(990008, [220, 220, 220], { swapImg: true }),
-      buildCand(990009, [205, 235, 250], { legacyProfile: true, stripImages: true }),
+      buildCand(990009, [205, 235, 270], { legacyProfile: true, stripImages: true }),
     ]
     const failRes = await runSharedPublishGate(tmpRoot, negs, opts)
     assert.equal(failRes.accepted.length, 0, `Expected all 7 negative controls rejected, accepted: ${JSON.stringify(failRes.accepted.map(s => s.id))}`)

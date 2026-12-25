@@ -142,7 +142,7 @@ export async function prepareArticleCandidate(item, {
   cache = null,
   bufferCache = null,
   minPhotos = 5,
-  targetPhotos = 7,
+  targetPhotos = 9,
   skipPixel = false,
 } = {}) {
   const isOpen = Boolean(item?.sourceOrigin && item.sourceOrigin !== 'wikipedia')
@@ -347,7 +347,7 @@ export async function runPreparePool({
           cache: activeCache,
           bufferCache,
           minPhotos,
-          targetPhotos: minPhotos + 2,
+          targetPhotos: minPhotos + 4,
           skipPixel,
         })
         if (!res.ok) {

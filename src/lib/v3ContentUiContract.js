@@ -1,5 +1,5 @@
 /**
- * SAGA V3 Content-UI Contract â€” Single Source of Truth (v3.2.0)
+ * SAGA V3 Content-UI Contract â€” Single Source of Truth (v3.3.0)
  *
  * Immutable design law (Section E1 / E1.3):
  * - Typography (font-size, line-height) and media-stage budget scale ONLY with
@@ -11,7 +11,7 @@
  *   character/grapheme and companion word budgets below, NOT by CSS font hacks.
  */
 
-export const V3_CONTENT_UI_CONTRACT_VERSION = '3.2.0'
+export const V3_CONTENT_UI_CONTRACT_VERSION = '3.3.0'
 
 export const V3_LEVELS = Object.freeze(['A1-A2', 'B1-B2', 'C1-C2'])
 
@@ -38,31 +38,31 @@ export const V3_CAPTION_BOUNDS = Object.freeze({
 /**
  * Per-level visible character (grapheme) & companion word budgets.
  * Primary layout driver: visible grapheme length (200..285 legacy ceiling,
- * unified 205..235 target across A/B/C so difficulty comes from vocabulary/style, not length).
+ * unified 225..265 target across A/B/C so difficulty comes from vocabulary/style, not length).
  */
 export const V3_NEW_BATCH_MIN_CHARS = 200 // F4: old 205
-export const V3_NEW_BATCH_MAX_CHARS = 265 // F4: old 245 (20 chars below proven 285-char 320x568 fit ceiling)
-export const V3_NEW_BATCH_MAX_LEVEL_DIFF_CHARS = 35 // F4: old 20 (reduces repair oscillation while preserving A/B/C balance)
+export const V3_NEW_BATCH_MAX_CHARS = 285 // the longest page proven to fit 320x568 without scrolling
+export const V3_NEW_BATCH_MAX_LEVEL_DIFF_CHARS = 60 // each level sizes its own photo, so two lines of difference leave no gap
 
 export const V3_LEVEL_BUDGETS = Object.freeze({
   'A1-A2': Object.freeze({
-    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 30, maxWords: 58 }),
-    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 30, maxWords: 58 }),
+    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 30, maxWords: 58 }),
+    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 30, maxWords: 58 }),
   }),
   'B1-B2': Object.freeze({
-    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 28, maxWords: 54 }),
-    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 28, maxWords: 54 }),
+    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 28, maxWords: 54 }),
+    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 28, maxWords: 54 }),
   }),
   'C1-C2': Object.freeze({
-    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 24, maxWords: 50 }),
-    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 24, maxWords: 50 }),
+    page1: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 24, maxWords: 50 }),
+    continuation: Object.freeze({ minChars: V3_NEW_BATCH_MIN_CHARS, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 24, maxWords: 50 }),
   }),
 })
 
 export const V3_NEW_BATCH_PARITY = Object.freeze({
   minChars: V3_NEW_BATCH_MIN_CHARS,
-  targetMinChars: 205,
-  targetMaxChars: 235,
+  targetMinChars: 225,
+  targetMaxChars: 265,
   maxChars: V3_NEW_BATCH_MAX_CHARS,
   maxLevelDiffChars: V3_NEW_BATCH_MAX_LEVEL_DIFF_CHARS,
 })
@@ -88,8 +88,8 @@ export function validatePageEvidence(variants, evidence) {
  * Enforces the unified new-article length & A/B/C parity contract across all
  * publish/import flows (auto-wiki-publish, Content Inbox, external import, V2):
  * - Same page count (4..10) and matching photo sequence across A1-A2, B1-B2, C1-C2
- * - Every page (including the last page) within 200..265 visible graphemes
- * - Max spread across A/B/C on the same page <= 35 visible graphemes
+ * - Every page (including the last page) within 200..285 visible graphemes
+ * - Max spread across A/B/C on the same page <= 60 visible graphemes
  */
 export function validateNewBatchLengthParity(story, {
   minChars = V3_NEW_BATCH_PARITY.minChars,
@@ -164,10 +164,10 @@ export const V3_VIEWPORT_TYPOGRAPHY = Object.freeze({
   phoneStandard: Object.freeze({
     query: '(min-width: 360px) and (max-width: 767px)',
     bodyMinPx: 17.5,
-    bodyMaxPx: 19.5,
+    bodyMaxPx: 25,
     bodyLineHeight: 1.54,
     titleMinPx: 22.5,
-    titleMaxPx: 27,
+    titleMaxPx: 29,
     titleLineHeight: 1.22,
     captionPx: 14.5,
     captionLineHeight: 1.36,
@@ -288,6 +288,8 @@ export function evaluateV3ContentUiContract(story) {
   }
 }
 
+const TYPICAL_PAGE_CHARS = 250 // 235-character page plus the unfilled end of its last line
+const TALL_LINE_HEIGHT = 1.6
 const clampNum = (v, min, max) => Math.min(max, Math.max(min, v))
 const lerpNum = (a, b, t) => a + (b - a) * clampNum(t, 0, 1)
 const round1 = (v) => Math.round(v * 10) / 10
@@ -450,28 +452,43 @@ export function computeAdaptiveReaderLayout({
   const sBoost = sWide * sWide * (3 - 2 * sWide) * sTall
 
   const rawBody = Math.min(21.0, lerpNum(16.0, 19.35, 0.68 * sW + 0.32 * sH) + 2.25 * sBoost)
-  const bodySize = round2(Math.max(15, Math.min(rawBody, lerpNum(15.8, 21.0, sHCurve) + 2.8 * sBoost) - 0.8 * sShort))
-  const bodyLineHeight = round3(Math.max(1.45, lerpNum(1.45, 1.54, sH) + 0.025 * sBoost - 0.01 * sShort))
+  const baseBody = Math.max(15, Math.min(rawBody, lerpNum(15.8, 21.0, sHCurve) + 2.8 * sBoost) - 0.8 * sShort)
+  const baseLineHeight = Math.max(1.45, lerpNum(1.45, 1.54, sH) + 0.025 * sBoost - 0.01 * sShort)
   const rawTitle = Math.min(28.2, lerpNum(18.0, 26.2, 0.56 * sW + 0.44 * sH) + 3.3 * sBoost)
-  const titleSize = round2(rawTitle - 1.5 * sShort)
+  let titleSize = round2(rawTitle - 1.5 * sShort)
   const titleLineHeight = round3(lerpNum(1.15, 1.22, sH))
   const captionSize = round2(lerpNum(11.8, 14.2, 0.60 * sW + 0.40 * sH) - 0.8 * sShort)
   const captionLineHeight = round3(lerpNum(1.24, 1.36, sH))
 
-  const padTop = round1(lerpNum(6.5, 14, sH))
-  const titleGap = round1(lerpNum(2, 12, sH))
+  let padTop = round1(lerpNum(6.5, 14, sH))
+  let titleGap = round1(lerpNum(2, 12, sH))
   const captionGap = round1(lerpNum(3, 6, sH))
-  const mediaGap = round1(lerpNum(4, 14, sH))
+  let mediaGap = round1(lerpNum(4, 14, sH))
   const bottomClearance = round1(lerpNum(14, 20, sH))
 
-  const estTitleH = 2 * titleSize * titleLineHeight
+  let estTitleH = 2 * titleSize * titleLineHeight
   const estCaptionH = 1.35 * captionSize * captionLineHeight + captionGap
+  // A 3:2 photo stops growing at the column width, so a tall screen would leave the
+  // rest blank. Give that height to the type: the size at which a typical page fills it.
+  const typeSpace = Math.max(0, avH - estTitleH - estCaptionH - stW / 1.5 - padTop - titleGap - mediaGap - bottomClearance)
+  const fillBody = Math.sqrt(typeSpace * stW / (TYPICAL_PAGE_CHARS * 0.51 * TALL_LINE_HEIGHT))
+  const bodySize = round2(clampNum(fillBody, baseBody, Math.min(baseBody * 1.28, 25)))
+  // Keep the headline clearly above enlarged body type.
+  titleSize = round2(Math.max(titleSize, Math.min(titleSize * 1.13, bodySize * 1.14)))
+  estTitleH = 2 * titleSize * titleLineHeight
+  // Past the type ceiling, very tall screens spread what is left through leading and gaps.
+  const spare = clampNum((fillBody / bodySize - 1) / 0.2, 0, 1)
+  const bodyLineHeight = round3(lerpNum(baseLineHeight, TALL_LINE_HEIGHT, (bodySize / baseBody - 1) / 0.1) + 0.1 * spare)
+  padTop = round1(padTop + 4 * spare)
+  titleGap = round1(titleGap + 6 * spare)
+  mediaGap = round1(mediaGap + 6 * spare)
   const charsPerLine = Math.max(24, stW / (bodySize * 0.51))
   const worstLines = Math.min(9, 285 / charsPerLine + 0.8)
   const estBodyH = worstLines * bodySize * bodyLineHeight
   const rawPhotoH = avH - estTitleH - estCaptionH - estBodyH - padTop - titleGap - mediaGap - bottomClearance
   const photoFloor = Math.round(lerpNum(96, 150, clampNum((avH - 395) / 48, 0, 1)))
-  const photoCeil = Math.min(Math.round(avH * 0.58), 440)
+  // Only the space left by the text limits a portrait photo; its width limits a wide one.
+  const photoCeil = Math.round(avH * 0.78)
   const fitStatus = (rawPhotoH < Math.min(photoFloor, 132) || avH < 395) ? 'too-short' : 'fit'
   const photoMaxH = Math.round(clampNum(rawPhotoH, photoFloor, Math.max(photoFloor, photoCeil)))
   const mediaMaxH = Math.round(photoMaxH + Math.ceil(2 * captionSize * captionLineHeight) + captionGap + 4)
