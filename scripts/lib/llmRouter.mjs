@@ -73,6 +73,11 @@ const GROQ_MIN_OUTPUT_TOKENS = 1000
 const GROQ_HARD_TOTAL_TOKEN_CAP = 6500
 const GROQ_TPM_WINDOW_MS = 60_000
 const GROQ_SAFE_TPM_LIMIT = 6500
+// One writer request may use the whole free 8K TPM window of the strongest text model.
+const GROQ_WRITER_MODEL = 'openai/gpt-oss-120b'
+const GROQ_WRITER_TOTAL_CAP = 7800
+const GROQ_WRITER_MIN_OUTPUT = 1500
+const estimateWriterTokens = (...texts) => Math.ceil(texts.join('').length / 3.8)
 const HEAVY_PROMPT_TOKEN_THRESHOLD = 3000
 const MAX_WAIT_RECOVERY_ROUNDS = 4
 const MAX_SAME_ROUTE_TRANSIENT_RETRIES = 3
@@ -413,10 +418,12 @@ export async function callOpenAICompatibleJson({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
   jsonObjectPreferredModels = defaultJsonObjectPreferredModels,
+  writer = false,
+  formatHint = '',
 }) {
   const baseSys = systemInstruction || 'You are a precise JSON assistant. Return valid JSON only.'
   const modelKey = `${provider}:${model}`
-  const compactHint = schema ? buildCompactSchemaHint(schema) : ''
+  const compactHint = formatHint || (schema ? buildCompactSchemaHint(schema) : '')
   const schemaHint = compactHint
     ? `\nReturn ONLY a single valid JSON object (no markdown, no explanation) matching this compact schema:\n${compactHint}`
     : '\nReturn ONLY a single valid JSON object (no markdown, no explanation).'
@@ -462,7 +469,13 @@ export async function callOpenAICompatibleJson({
 
   for (let i = 0; i < attempts.length; i++) {
     const attempt = attempts[i]
-    const payload = provider === 'groq'
+    const payload = writer
+      ? {
+          sys: attempt.sys,
+          prompt,
+          effectiveMaxTokens: Math.min(Number(maxOutputTokens) || GROQ_WRITER_TOTAL_CAP, GROQ_WRITER_TOTAL_CAP - estimateWriterTokens(attempt.sys, prompt)),
+        }
+      : provider === 'groq'
       ? clampGroqPayloadToBudget(attempt.sys, prompt, rawRequestedMax, GROQ_HARD_TOTAL_TOKEN_CAP)
       : {
           sys: attempt.sys,
@@ -585,7 +598,9 @@ export function createLLMRouter({
     }
     const now = nowFn()
     const payload = JSON.parse(init?.body || '{}')
-    const tokens = provider === 'groq'
+    const tokens = attempt.writer && provider === 'groq'
+      ? estimateWriterTokens(...payload.messages.map(m => m.content)) + payload.max_tokens
+      : provider === 'groq'
       ? estimateInputTokens(...payload.messages.map(m => m.content)) + payload.max_tokens
       : estimateInputTokens('', init?.body || '') + (payload.generationConfig?.maxOutputTokens || 0)
     const day = reservations[provider].filter(e => now - e.ts < 86_400_000)
@@ -601,7 +616,7 @@ export function createLLMRouter({
     const entry = { ts: now, tokens }
     // No await between checking and reserving, even for nested adapter retries.
     if (provider === 'groq') {
-      if (pruneGroqLedger(model, now) + tokens > GROQ_SAFE_TPM_LIMIT) {
+      if (pruneGroqLedger(model, now) + tokens > (attempt.writer ? GROQ_WRITER_TOTAL_CAP : GROQ_SAFE_TPM_LIMIT)) {
         throw Object.assign(new Error('Groq shared model TPM exhausted'), { kind: 'rate_limit', status: 429 })
       }
       recordGroqUsage(model, entry)
@@ -722,11 +737,13 @@ export function createLLMRouter({
     return Math.max(0, last + minSpacing - nowMs)
   }
 
-  function buildCandidateRoutes({ role = 'generate', excludeProvider = null, excludeModel = null, modelChainOverride = null, estInputTokens = 0, hasExtraParts = false } = {}) {
+  function buildCandidateRoutes({ role = 'generate', excludeProvider = null, excludeModel = null, modelChainOverride = null, estInputTokens = 0, hasExtraParts = false, writerTokens = 0 } = {}) {
     const nowMs = nowFn()
     // The Groq routes have a deliberately small output cap and text-only transport;
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
-    const geminiOnly = ['single_pass', 'multi_level_patch', 'review_patch', 'final_review'].includes(role)
+    // A writer call that fits one Groq minute window takes the strong text model first.
+    const groqWriter = writerTokens > 0 && writerTokens + GROQ_WRITER_MIN_OUTPUT <= GROQ_WRITER_TOTAL_CAP
+    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
@@ -736,7 +753,9 @@ export function createLLMRouter({
     const isHeavyPrompt = estInputTokens > HEAVY_PROMPT_TOKEN_THRESHOLD || role === 'repair' || role === 'cefr_review'
     const heavyPreference = ['gemini', 'groq']
 
-    if (role === 'cefr_review' && excludeProvider) {
+    if (groqWriter) {
+      providerOrder.sort((a, b) => Number(b === 'groq') - Number(a === 'groq'))
+    } else if (role === 'cefr_review' && excludeProvider) {
       const others = providerOrder.filter(p => p !== excludeProvider)
       if (isHeavyPrompt) {
         others.sort((a, b) => heavyPreference.indexOf(a) - heavyPreference.indexOf(b))
@@ -770,7 +789,8 @@ export function createLLMRouter({
 
         for (const kObj of rotatedKeys) {
           if (permanentlyDeadKeys.has(keyId(provider, kObj.label))) continue
-          if (provider === 'groq' && estInputTokens > 0) {
+          if (groqWriter && provider === 'groq' && model !== GROQ_WRITER_MODEL) continue
+          if (!groqWriter && provider === 'groq' && estInputTokens > 0) {
             const used60s = pruneGroqLedger(model, nowMs)
             if (used60s + estInputTokens > GROQ_SAFE_TPM_LIMIT) continue
           }
@@ -793,7 +813,8 @@ export function createLLMRouter({
 
     readyNeedPacing.sort((a, b) => a.waitMs - b.waitMs)
     coolingDown.sort((a, b) => a.waitMs - b.waitMs)
-    return [...readyZeroWait, ...readyNeedPacing, ...coolingDown]
+    const ordered = [...readyZeroWait, ...readyNeedPacing, ...coolingDown]
+    return groqWriter ? ordered.sort((a, b) => Number(b.provider === 'groq') - Number(a.provider === 'groq')) : ordered
   }
 
   function getShortestTemporaryWaitMs(estInputTokens = 0, nowMs = nowFn()) {
@@ -826,7 +847,7 @@ export function createLLMRouter({
     return minWait
   }
 
-  async function invokeSingleRoute(route, prompt, { attempt, role, schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
+  async function invokeSingleRoute(route, prompt, { attempt, role, schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts, formatHint = '' }) {
     const { provider, model, keyObj } = route
     keyLastUsedAt.set(keyId(provider, keyObj.label), nowFn())
     const keyIdx = keysByProvider[provider].findIndex(k => k.label === keyObj.label)
@@ -876,6 +897,8 @@ export function createLLMRouter({
       timeoutMs,
       fetchImpl: countedFetch('groq', role, model, attempt),
       jsonObjectPreferredModels,
+      writer: attempt.writer,
+      formatHint,
     })
   }
 
@@ -892,6 +915,8 @@ export function createLLMRouter({
     modelChainOverride = null,
     onRequest = null,
     extraParts = [],
+    writer = false,
+    formatHint = '',
   } = {}) {
     if (!activeProviders.length) {
       throw new Error('No LLM API keys configured for any provider (Gemini or Groq).')
@@ -902,6 +927,13 @@ export function createLLMRouter({
     const estTotalForGroq = Math.min(GROQ_HARD_TOTAL_TOKEN_CAP, estInputTokens + groqRoleMax)
     let lastErr = null
     const failedModels = new Set()
+    const writerTokens = writer && keysByProvider.groq.length ? estimateWriterTokens(systemInstruction, prompt, formatHint || (schema ? buildCompactSchemaHint(schema) : '')) + 60 : 0
+    if (writerTokens && !permanentlyDeadModels.has(modelId('groq', GROQ_WRITER_MODEL)) && pruneGroqLedger(GROQ_WRITER_MODEL, nowFn()) > 0) {
+      // Waiting for the shared minute window is free; a weaker writer costs a rejected article.
+      const last = groqTokenLedger.get(GROQ_WRITER_MODEL).at(-1).ts
+      const wait = Math.max(0, last + GROQ_TPM_WINDOW_MS + 1000 - nowFn())
+      if (nowFn() + wait + 60_000 < deadlineMs) await waitImpl(wait)
+    }
 
     for (let pass = 0; pass <= MAX_WAIT_RECOVERY_ROUNDS; pass++) {
       const routes = buildCandidateRoutes({
@@ -911,6 +943,7 @@ export function createLLMRouter({
         modelChainOverride,
         estInputTokens: estTotalForGroq,
         hasExtraParts: Array.isArray(extraParts) && extraParts.length > 0,
+        writerTokens,
       })
       const tempCooldownKeysInCall = new Set()
 
@@ -964,7 +997,7 @@ export function createLLMRouter({
         while (true) {
           try {
             ensureRoleStat(role).calls++
-            const attempt = { onRequest }
+            const attempt = { onRequest, writer: Boolean(writerTokens && route.provider === 'groq') }
             const out = await invokeSingleRoute(route, prompt, {
               attempt,
               role,
@@ -976,6 +1009,7 @@ export function createLLMRouter({
               omitResponseFormat,
               timeoutMs: clampedTimeout,
               extraParts,
+              formatHint,
             })
             stats[route.provider].success++
             const rStat = ensureRoleStat(role)

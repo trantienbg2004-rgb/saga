@@ -84,7 +84,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-26'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-27'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 const AIM_CHARS=(LORE_CARDS_CHAR_BOUNDS.targetMin+LORE_CARDS_CHAR_BOUNDS.targetMax)/2
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
@@ -4314,7 +4314,7 @@ async function repairAndHydrateLoreCardsDraft({
    textCalls++;geminiCalls++
    let result
    try{
-    result=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:copy?.schema??schema,role:'multi_level_patch',maxOutputTokens:paired?Math.min(4800,700+Object.values(targetsByLevel).reduce((n,t)=>n+180*t.failingPageIndexes.length,0)):12288})
+    result=await invokeGemini(prompt,{reserveMs:minRetryBudgetMs,schema:copy?.schema??schema,role:'multi_level_patch',writer:paired,maxOutputTokens:paired?Math.min(4800,700+Object.values(targetsByLevel).reduce((n,t)=>n+180*t.failingPageIndexes.length,0)):12288})
    }catch(err){
     if(err?.kind!=='invalid_response'&&!err?.noUsableRoute)throw err
     combinedStalled=true
@@ -4520,8 +4520,7 @@ function pairedSchema(photos,passages){
   caption:{type:'string'},evidenceIds:{type:'array',items:{type:'string',enum:passages.map(p=>p.id)}},
   fact:{type:'string'},hasUncertainty:{type:'boolean'},
   // One array item per sentence: small models keep a sentence count better than a word count.
-  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'array',items:{type:'string'},minItems:l==='A1-A2'?4:3,maxItems:l==='A1-A2'?5:3}])),
-  alternateEndings:{type:'object',properties:Object.fromEntries(LEVELS.map(l=>[l,{type:'string'}])),required:LEVELS}
+  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'array',items:{type:'string'},minItems:l==='A1-A2'?4:3,maxItems:l==='A1-A2'?5:3}]))
  }
  const card={type:'object',properties:fields,required:Object.keys(fields)}
  return {type:'object',required:['headlines','cards','glossary'],properties:{
@@ -4530,6 +4529,9 @@ function pairedSchema(photos,passages){
   glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA}
  }}
 }
+
+// A worked shape costs far fewer tokens than the JSON schema, which repeats every photo slot.
+const PAIRED_FORMAT=JSON.stringify({headlines:Object.fromEntries(LEVELS.map(l=>[l,['option 1','option 2','option 3']])),cards:{IMG_0:{fact:'plan',caption:'phrase',evidenceIds:['P1'],hasUncertainty:false,...Object.fromEntries(LEVELS.map(l=>[l,['Sentence.','Sentence.']]))}},glossary:[Object.fromEntries((GLOSSARY_ITEM_SCHEMA.required||Object.keys(GLOSSARY_ITEM_SCHEMA.properties)).map(k=>[k,'...']))]})+' with one cards entry per chosen photo ID.'
 
 const PAIRED_STYLE='Write for curious readers, not a word-count exercise. Never pad with empty modifiers, a general conclusion, jargon or restatements. C is sophisticated journalism: vary clauses and use contrast or qualification, not inflated nouns. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". A needs real names and details too. Keep normal punctuation, especially commas in lists.'
 
@@ -4550,10 +4552,9 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   'C1-C2: 3 sentences of 12-14 words (36-41 in all). Precise B2 and C1 verbs and modifiers, at least a third of the content words; contrast or qualify instead of stacking abstract nouns. Never shorter than the other readings.',
   `Each joined body must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters, aim ${AIM_CHARS}. If a sentence is short, name the person, place, material or number instead of a pronoun; never pad.`,
   'STYLE. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". No slogans, no "this shows", "every single day", "very important" or restatements.',
-  'alternateEndings: one replacement for the LAST sentence of each body with the same facts, numbers, qualifiers and level: 6-9 words longer if the body is short, 5-8 words shorter if it is long.',
   'caption: a literal noun phrase under 38 characters for what the photo shows.',
   ...(headlineStarts.length?['Do not begin a headline with: '+JSON.stringify(headlineStarts)]:[]),
-  'glossary: specialist, C1 and uncommon words as used here, in simple A1-B1 English, with precise Vietnamese, /IPA/ and the actual part of speech. Never circular.',
+  'glossary: the 8 hardest specialist words as used here, in simple A1-B1 English, with precise Vietnamese, /IPA/ and the actual part of speech. Never circular.',
   JSON.stringify(pairedPhotoBriefs(photos,passages)),
   'Rows: [id,heading,text,optional B2/C1 lemmas]. Use these words in C only where their source meaning fits your chosen facts. Do not copy sentences, force terms or introduce extra claims.',
   JSON.stringify(passages.map(({id,heading,text})=>[id,heading,text,sourceVocabulary(text,source.sourceTitle)])),
@@ -4562,7 +4563,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  ].join('\n')
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
- const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
+ const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',writer:true,formatHint:PAIRED_FORMAT,schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
  if(!model)throw Error('Missing paired writer identity')
  const cards=Object.entries(draft?.cards||{}).map(([imageId,body])=>({...body,imageId,
   ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?body[l].map(t=>String(t).trim()).filter(Boolean).join(' '):body?.[l]]))}))
@@ -5473,7 +5474,7 @@ export async function runPublishWikiBatch({
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null}={})=>{
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null,writer=false,formatHint=''}={})=>{
   const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
   if(useMultiProviderRouter&&routerSummary.total>0){
    geminiCalls++
@@ -5486,6 +5487,8 @@ export async function runPublishWikiBatch({
     excludeProvider,
     excludeModel,
     modelChainOverride,
+    writer,
+    formatHint,
     ...(maxOutputTokens?{maxOutputTokens}:{}),
     timeoutMs:requestTimeoutMs
    })
