@@ -61,6 +61,8 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.5-flash-lite',
  'gemini-3.6-flash'
 ]
+// Full Flash writes; the plentiful Lite models check photos, repair and review.
+export const DEFAULT_WRITER_MODELS=['gemini-3.8-flash','gemini-3.6-flash']
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -84,7 +86,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-31'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-32'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=16
@@ -826,6 +828,7 @@ export const FULL_GENERATION_MAX_OUTPUT_TOKENS=24576
 export const REPAIR_MAX_OUTPUT_TOKENS=12288
 export const MAX_TOKENS_RETRY_OUTPUT_TOKENS=32768
 export const DEFAULT_THINKING_BUDGET=1024
+const WRITER_TIMEOUT_MS=120_000
 
 /** Build model-safe Gemini generationConfig (bounds thinking tokens so structured 3-level JSON never hits MAX_TOKENS prematurely). */
 export function buildGeminiGenerationConfig(model=DEFAULT_GEMINI_MODEL,{
@@ -4593,7 +4596,12 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  ].join('\n')
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
- const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',writer:true,formatHint:pairedFormat(photos),schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
+ const writeOpts={role:'single_pass',schema,reserveMs:minRetryBudgetMs}
+ const {draft,model}=pending||await invokeGemini(prompt,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:14000}).catch(err=>{
+  if(err?.isBudget)throw err
+  console.warn('[editorial] Full Flash writer unavailable ('+(err?.kind||err?.message)+'); using the Groq writer.')
+  return invokeGemini(prompt,{...writeOpts,writer:true,formatHint:pairedFormat(photos),maxOutputTokens:10000})
+ })
  if(!model)throw Error('Missing paired writer identity')
  const cards=Object.entries(draft?.cards||{}).map(([imageId,body])=>({...body,imageId,
   ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?fitSentences(body[l],l):body?.[l]]))}))
@@ -5504,7 +5512,7 @@ export async function runPublishWikiBatch({
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null,writer=false,formatHint=''}={})=>{
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null,onCall=null,writer=false,formatHint='',timeoutMs=requestTimeoutMs}={})=>{
   const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
   if(useMultiProviderRouter&&routerSummary.total>0){
    geminiCalls++
@@ -5520,7 +5528,7 @@ export async function runPublishWikiBatch({
     writer,
     formatHint,
     ...(maxOutputTokens?{maxOutputTokens}:{}),
-    timeoutMs:requestTimeoutMs
+    timeoutMs
    })
    return {
     draft:res.parsed,
