@@ -524,3 +524,23 @@ test('gpt-oss sends reasoning_effort=low, falls back to message.reasoning, and c
   assert.equal((await nextDay.invoke('p2')).keyLabel, 'GROQ_API_KEY_2')
   assert.equal(seenBodies.length, 3)
 })
+
+test('A paired writer call uses the strong Groq model untrimmed, then waits for its minute window', async () => {
+  let now = 0
+  const waits = [], sent = []
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'gem', GROQ_API_KEY: 'gsk' },
+    nowFn: () => now,
+    waitImpl: async ms => { waits.push(ms); now += ms },
+    callGeminiImpl: async () => assert.fail('Gemini is only the fallback'),
+    fetchImpl: async (url, init) => {
+      sent.push(JSON.parse(init.body))
+      return Response.json({ choices: [{ message: { content: '{"ok":true}' }, finish_reason: 'stop' }], usage: { total_tokens: 5000 } })
+    },
+  })
+  const prompt = 'word '.repeat(2400)
+  for (let i = 0; i < 2; i++) assert.equal((await router.invoke(prompt, { role: 'single_pass', writer: true, formatHint: '{"ok":true}', maxOutputTokens: 10000 })).model, 'openai/gpt-oss-120b')
+  assert.equal(sent[0].messages[1].content, prompt)
+  assert.ok(sent[0].max_tokens > 4000 && sent[0].max_tokens < 7800)
+  assert.ok(waits.some(ms => ms >= 60_000))
+})
