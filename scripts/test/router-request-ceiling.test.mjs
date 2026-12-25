@@ -103,6 +103,20 @@ test('a shared minute window can reopen without increasing the HTTP ceiling', as
   assert.deepEqual(sent, [100000, 160000])
 })
 
+test('articles written at the same time wait for a full minute instead of stopping the run', async () => {
+  let now = 100000
+  const sent = []
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEY: 'one', SAGA_GEMINI_RPM: '2' },
+    geminiModels: ['gemini-3.5-flash-lite'],
+    nowFn: () => now, waitImpl: async ms => { await Promise.resolve(); now = Math.max(now, 100000 + Math.ceil((now + ms - 100000) / 60_050) * 60_050) },
+    callGeminiImpl: viaFetch, fetchImpl: async () => { sent.push(now); return new Response('{}') },
+  })
+  const results = await Promise.allSettled(['a', 'b', 'c', 'd'].map(p => router.invoke(p)))
+  assert.deepEqual(results.map(r => r.status), Array(4).fill('fulfilled'))
+  for (const t of sent) assert.ok(sent.filter(s => s > t - 60_000 && s <= t).length <= 2)
+})
+
 for (const [status, kind] of [[429, 'rate_limit'], [503, 'unavailable']]) test(`${status} Retry-After applies across every key of the same Gemini project`, async () => {
   let now = 1_000_000
   let sent = 0

@@ -610,7 +610,9 @@ export function createLLMRouter({
     for (const [unit, projected] of Object.entries(usage)) {
       const limit = providerLimit(provider, unit)
       if (!(limit > 0 && projected <= limit)) {
-        throw Object.assign(new Error(`${provider} shared ${unit} budget exhausted`), { kind: 'budget_exhausted', isBudget: true })
+        // A full minute reopens by itself; only a full day must stop the run.
+        const minuteWaitMs = unit.endsWith('M') && minute.length && (unit === 'RPM' || tokens <= limit) ? minute[0].ts + 60_000 - now + 50 : 0
+        throw Object.assign(new Error(`${provider} shared ${unit} budget exhausted`), { kind: 'budget_exhausted', isBudget: true, minuteWaitMs })
       }
     }
     const entry = { ts: now, tokens }
@@ -992,6 +994,7 @@ export function createLLMRouter({
         let omitResponseFormat = false
         let malformedRetried = false
         let transientRetries = 0
+        let minuteWaits = 0
         let attemptSystemInstruction = systemInstruction
 
         while (true) {
@@ -1037,6 +1040,12 @@ export function createLLMRouter({
             route5xxStreaks.delete(routeId(route.provider, route.model, route.keyObj.label))
             return out
           } catch (rawErr) {
+            // Concurrent articles can fill the minute between the check above and the request.
+            if (rawErr?.minuteWaitMs > 0 && minuteWaits < 5 && nowFn() + rawErr.minuteWaitMs + 10_000 <= deadlineMs) {
+              minuteWaits++
+              await waitImpl(rawErr.minuteWaitMs)
+              continue
+            }
             if (rawErr?.isBudget) throw rawErr
             const safeMsg = sanitizeSecretText(rawErr?.message || String(rawErr), allKeyObjects)
             const err = new Error(safeMsg)
