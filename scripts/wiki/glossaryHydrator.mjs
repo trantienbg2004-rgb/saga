@@ -111,7 +111,7 @@ function createLocalDictFetch(dictRoot) {
   }
 }
 
-function isSimpleDefinition(lemma, en, sourceTitle) {
+export function isSimpleDefinition(lemma, en, sourceTitle) {
   const check = validateStoryGlossaryTier1(
     { 'A1-A2': { pages: [{ text: 'Simple check.' }] } },
     { glossary: { [lemma]: { lemma, en } }, inflections: {} },
