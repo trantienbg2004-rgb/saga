@@ -683,7 +683,8 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
       },
     })
     assert.equal(res.ok, true)
-    assert.deepEqual(rolesSeen, ['single_pass', 'page_patch'])
+    // The mock refuses the optional sense check, which must not lose the finished article.
+    assert.deepEqual(rolesSeen, ['single_pass', 'page_patch', 'glossary'])
     assert.equal(res.geminiCalls, 2)
 
     const patched = applyPagePatchRepair({ headline: 'Old', pages: makeSamplePages('A1-A2', { shortP2: true }) }, {
