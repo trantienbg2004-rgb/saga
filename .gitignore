@@ -32,3 +32,5 @@ factory-output/
 data/engine-cache/
 data/pipeline_stats.json
 data/provider_state.json
+
+.cache/
