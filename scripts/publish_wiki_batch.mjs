@@ -84,7 +84,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-29'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-30'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=12
@@ -4565,9 +4565,9 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   'CARDS. Key by photo ID in reading order, '+LORE_CARDS_V3_MIN_PHOTOS+' to '+photos.length+' entries, 7-9 when the passages hold that many distinct ideas. Omit weak or off-topic photos; each photo must show the subject of its own card. If too few remain, return empty cards.',
   'FACTS. Give each card its own main passage; no two cards share a main fact. In "fact" write the plan: subject, action, cause or example, limiting conditions. Every claim must come from passages cited in evidenceIds, a nonempty array of literal IDs such as ["P1"]. The suggested IDs are only hints. Keep numbers as digits, and keep approximate, may or reported. Never infer a cause, motive, date or benefit, and never use the photo as evidence.',
   'LEVELS. All three tell the same facts, names, numbers and conditions. Give each body as an array with one complete sentence per item:',
-  'A1-A2: 6 sentences of 8-10 words. Everyday A1-A2 words only: say "the vote is secret", not "secrecy"; "many people came", not "turnout". Subject first, one idea per sentence, at most two unusual terms per card, real names and details kept.',
+  'A1-A2: 6 sentences of 8-10 words. Use only words a child learns first, such as big, make, help, before, need; explain a hard idea instead of naming it: say "the vote is secret", not "secrecy"; "many people came", not "turnout". Subject first, one idea per sentence, at most two unusual terms per card, real names and details kept.',
   'B1-B2: 4-5 sentences of 11-14 words. Familiar words, at most three C1 or unusual terms per card.',
-  'C1-C2: 3 sentences of 15-19 words, each with a subordinate clause. Precise B2 and C1 verbs and modifiers, at least a third of the content words; contrast or qualify instead of stacking abstract nouns.',
+  'C1-C2: 3 sentences of 13-16 words (never over 90 characters each), each with a subordinate clause. Precise B2 and C1 verbs and modifiers, at least a third of the content words; contrast or qualify instead of stacking abstract nouns.',
   `Bodies run ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters. Put the main fact and its reason in the first two or three sentences and an extra true detail last: the editor may cut from the end, so every shorter version must still read as complete. Never pad.`,
   'STYLE. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". No slogans, no "this shows", "every single day", "very important" or restatements.',
   'caption: a literal noun phrase under 38 characters for what the photo shows.',
