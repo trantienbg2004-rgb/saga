@@ -41,7 +41,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '90'
+          SAGA_MAX_HTTP_AI_REQUESTS: '40'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
@@ -53,10 +53,10 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=325
-          limit=8
+          offset=333
+          limit=6
           code=0
-          node scripts/benchmark_engine_v2.mjs --mode=auto --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
+          node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
           git diff --exit-code --quiet -- data public
           if [ -f "$out/current.json" ]; then
             node -e "const r=require(process.argv[1]);console.log({tried:r.scannedCount,passed:r.publishedPassedAllGates,http:r.httpAiRequests,measured:r.measuredTokens,stop:r.stopReason})" "$out/current.json" >> "$GITHUB_STEP_SUMMARY"
