@@ -500,7 +500,7 @@ export async function callOpenAICompatibleJson({
           ],
           temperature,
           max_tokens: payload.effectiveMaxTokens,
-          ...(provider === 'groq' && /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}),
+          ...(provider === 'groq' && /gpt-oss/i.test(model) ? { reasoning_effort: writer && role === 'single_pass' ? 'medium' : 'low' } : {}),
           ...(attempt.response_format ? { response_format: attempt.response_format } : {}),
         }),
       })
@@ -863,8 +863,8 @@ export function createLLMRouter({
         apiKey: keyObj.key,
         model,
         fetchImpl: countedFetch('gemini', role, model, attempt),
-        ...(/^gemini-3.*flash-lite/.test(model) && ['single_pass','multi_level_patch','review_patch'].includes(role)
-          ? { thinkingConfigOverride: { thinkingLevel: role === 'single_pass' ? 'LOW' : 'MINIMAL' } } : {}),
+        ...(/^gemini-3.*flash-lite/.test(model) && ['vision','single_pass','multi_level_patch','review_patch'].includes(role)
+          ? { thinkingConfigOverride: { thinkingLevel: role === 'single_pass' || role === 'vision' ? 'LOW' : 'MINIMAL' } } : {}),
         timeoutMs,
         schema,
         maxOutputTokens,

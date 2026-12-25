@@ -84,8 +84,10 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-28'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-29'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
+// Three contact sheets hold twelve photos for the image tokens of nine.
+const VISION_POOL=12
 const AIM_CHARS=(LORE_CARDS_CHAR_BOUNDS.targetMin+LORE_CARDS_CHAR_BOUNDS.targetMax)/2
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
@@ -4515,12 +4517,24 @@ export function fitPairedEnding(body,ending,level){
  return Math.abs(length-AIM_CHARS)<Math.abs(size-AIM_CHARS)?option:body
 }
 
+/** Keep the leading sentences that land nearest the target; the writer puts optional detail last. */
+export function fitSentences(sentences,level){
+ const list=sentences.map(t=>String(t).trim()).filter(Boolean)
+ const {minWords,maxWords}=V3_LEVEL_BUDGETS[level].continuation
+ const fits=list.map((_,i)=>list.slice(0,i+1).join(' ')).filter(text=>{
+  const size=countVisibleGraphemes(text),words=countContractWords(text)
+  return size>=LORE_CARDS_CHAR_BOUNDS.min&&size<=LORE_CARDS_CHAR_BOUNDS.max&&words>=minWords&&words<=maxWords
+ })
+ const off=text=>Math.abs(countVisibleGraphemes(text)-AIM_CHARS)
+ return fits.sort((a,b)=>off(a)-off(b))[0]||list.join(' ')
+}
+
 function pairedSchema(photos,passages){
  const fields={
   caption:{type:'string'},evidenceIds:{type:'array',items:{type:'string',enum:passages.map(p=>p.id)}},
   fact:{type:'string'},hasUncertainty:{type:'boolean'},
   // One array item per sentence: small models keep a sentence count better than a word count.
-  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'array',items:{type:'string'},minItems:l==='A1-A2'?4:3,maxItems:l==='A1-A2'?5:3}]))
+  ...Object.fromEntries(LEVELS.map(l=>[l,{type:'array',items:{type:'string'},minItems:3,maxItems:l==='A1-A2'?7:l==='B1-B2'?5:4}]))
  }
  const card={type:'object',properties:fields,required:Object.keys(fields)}
  return {type:'object',required:['headlines','cards','glossary'],properties:{
@@ -4551,10 +4565,10 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   'CARDS. Key by photo ID in reading order, '+LORE_CARDS_V3_MIN_PHOTOS+' to '+photos.length+' entries, 7-9 when the passages hold that many distinct ideas. Omit weak or off-topic photos; each photo must show the subject of its own card. If too few remain, return empty cards.',
   'FACTS. Give each card its own main passage; no two cards share a main fact. In "fact" write the plan: subject, action, cause or example, limiting conditions. Every claim must come from passages cited in evidenceIds, a nonempty array of literal IDs such as ["P1"]. The suggested IDs are only hints. Keep numbers as digits, and keep approximate, may or reported. Never infer a cause, motive, date or benefit, and never use the photo as evidence.',
   'LEVELS. All three tell the same facts, names, numbers and conditions. Give each body as an array with one complete sentence per item:',
-  'A1-A2: 4-5 sentences of 9-11 words (43-48 words in all). Everyday words, at most two unusual terms per card, real names and details kept.',
-  'B1-B2: 3 sentences of 13-15 words (39-44 in all). Familiar words, at most three C1 or unusual terms per card.',
-  'C1-C2: 3 sentences of 12-14 words (36-41 in all). Precise B2 and C1 verbs and modifiers, at least a third of the content words; contrast or qualify instead of stacking abstract nouns. Never shorter than the other readings.',
-  `Each joined body must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters, aim ${AIM_CHARS}. If a sentence is short, name the person, place, material or number instead of a pronoun; never pad.`,
+  'A1-A2: 6 sentences of 8-10 words. Everyday A1-A2 words only: say "the vote is secret", not "secrecy"; "many people came", not "turnout". Subject first, one idea per sentence, at most two unusual terms per card, real names and details kept.',
+  'B1-B2: 4-5 sentences of 11-14 words. Familiar words, at most three C1 or unusual terms per card.',
+  'C1-C2: 3 sentences of 15-19 words, each with a subordinate clause. Precise B2 and C1 verbs and modifiers, at least a third of the content words; contrast or qualify instead of stacking abstract nouns.',
+  `Bodies run ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters. Put the main fact and its reason in the first two or three sentences and an extra true detail last: the editor may cut from the end, so every shorter version must still read as complete. Never pad.`,
   'STYLE. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". No slogans, no "this shows", "every single day", "very important" or restatements.',
   'caption: a literal noun phrase under 38 characters for what the photo shows.',
   ...(headlineStarts.length?['Do not begin a headline with: '+JSON.stringify(headlineStarts)]:[]),
@@ -4563,14 +4577,14 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   'Rows: [id,heading,text,optional B2/C1 lemmas]. Use these words in C only where their source meaning fits your chosen facts. Do not copy sentences, force terms or introduce extra claims.',
   JSON.stringify(passages.map(({id,heading,text})=>[id,heading,text,sourceVocabulary(text,source.sourceTitle)])),
   // Repeated last because small models follow the end of a long prompt best.
-  'Before returning, check: card 1 opens with '+openingFor(source.sourceTitle)+' and is not a definition; every C1-C2 body has 3 sentences and at least 36 words.'
+  'Before returning, check: card 1 opens with '+openingFor(source.sourceTitle)+' and is not a definition; A1-A2 has 6 sentences, B1-B2 at least 4, and C1-C2 3 long ones on every card.'
  ].join('\n')
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
  const {draft,model}=pending||await invokeGemini(prompt,{role:'single_pass',writer:true,formatHint:pairedFormat(photos),schema,reserveMs:minRetryBudgetMs,maxOutputTokens:10000})
  if(!model)throw Error('Missing paired writer identity')
  const cards=Object.entries(draft?.cards||{}).map(([imageId,body])=>({...body,imageId,
-  ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?body[l].map(t=>String(t).trim()).filter(Boolean).join(' '):body?.[l]]))}))
+  ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?fitSentences(body[l],l):body?.[l]]))}))
  if(cards.length<LORE_CARDS_V3_MIN_PHOTOS||cards.length>photos.length)return reject('Invalid number of supported cards: '+cards?.length,[model])
  // Older checkpoints hold one headline string per level; pickHeadline accepts both.
  const headlines={}
@@ -5716,7 +5730,7 @@ export async function runPublishWikiBatch({
      usedImages:candidateUsedImages,
      fetchImpl,
      spacingMs:250,
-     ...(effectiveLoreCardsV2?{minPhotos:effectiveMinPhotos,targetPhotos:effectiveMinPhotos+4,cache:activeCache}:{})
+     ...(effectiveLoreCardsV2?{minPhotos:effectiveMinPhotos,targetPhotos:VISION_POOL,cache:activeCache}:{})
     })
     verifiedPhotos=mediaCheck.photos||[]
     if(effectiveLoreCardsV2&&!dryRun&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
@@ -5756,6 +5770,7 @@ export async function runPublishWikiBatch({
     const contactSheets=editorialMode==='paired'&&(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?(await getPixelDecoder())?.contactSheets:null
     const initialPool=verifiedPhotos
     const visionRes=await filterPhotosWithVision(initialPool,{
+     maxImages:VISION_POOL,
      contactSheets,
      source,
      topic:item.topic,
@@ -5776,7 +5791,7 @@ export async function runPublishWikiBatch({
     // Single-pass replenishment if Vision dropped a viable article below minPhotos (avoids losing articles over 1-2 bad photos)
     if(verifiedPhotos.length<effectiveMinPhotos&&visionRejected.length>0){
      // Prepared packets bypass mediaCheck. Exclude every image actually sent, including rejects.
-     const tested=initialPool.slice(0,CONTRACT_MAX_PAGES)
+     const tested=initialPool.slice(0,VISION_POOL)
      const triedUrls=new Set([...candidateUsedImages,...tested.flatMap(p=>[p.url,p.provenance?.imagePageUrl]).filter(Boolean)])
      let extraCandidates=initialPool.slice(CONTRACT_MAX_PAGES)
      if(verifiedPhotos.length+extraCandidates.length<effectiveMinPhotos){
