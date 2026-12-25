@@ -258,6 +258,10 @@ test('Sense selection separates familiar meanings of the same headword offline',
 test('Relative and question words and overall keep distinct readings',async()=>{
   const fetchImpl=async url=>new Response(await readFile('public/'+url))
   for(const [word,sentence,pos] of [
+    ['laws','New laws must protect workers.','noun'],
+    ['cool','Stay cool in the shade.','adj'],
+    ['across','Birds fly across wide valleys.','prep'],
+    ['method','This dispensing method ensures a good result.','noun'],
     ['one','He is one of three brothers.','num'],
     ['everyone','Everyone agreed.','pron'],
     ['now','We are now ready.','adv'],

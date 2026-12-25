@@ -552,7 +552,10 @@ export function rerankSensesByContext(
   const lemma = resolvedLemma || norm
   let certainPos = ''
 
-  if (norm === 'everyone') certainPos = 'pron'
+  if (availablePos.has('noun') && norm !== lemma && norm.endsWith('s') && MODALS_AUX.has(nextWord)) certainPos = 'noun'
+  else if (availablePos.has('adj') && ['stay','stays','stayed','staying'].includes(prevWord) && !nextWordIsNoun) certainPos = 'adj'
+  else if (norm === 'across' && nextWord && (DETERMINERS.has(nextWord) || !FUNCTION_STOP_WORDS.has(nextWord))) certainPos = 'prep'
+  else if (norm === 'everyone') certainPos = 'pron'
   else if (norm === 'now' || (norm === 'together' && nextWord !== 'with')) certainPos = 'adv'
   else if (norm === 'one' && nextWord === 'of') certainPos = 'num'
   else if (norm === 'onto' && nextWord && !['function','map','mapping'].includes(nextWord)) certainPos = 'prep'
@@ -879,7 +882,9 @@ export function rerankSensesByContext(
 
   // Lightweight lexical overlap tie-break within same POS tier (0 to +14).
   // When no grammatical POS cue fired, keep the primary POS tier above secondary POS tiers.
-  const primaryPos = normalizePosCategory(options[0]?.partOfSpeech)
+  const firstPos = normalizePosCategory(options[0]?.partOfSpeech)
+  const learnerPos = new Set(options.filter(o => o.learnerRank === 0).map(o => normalizePosCategory(o.partOfSpeech)))
+  const primaryPos = firstPos === 'verb' && norm === lemma && learnerPos.size === 1 && learnerPos.has('noun') ? 'noun' : firstPos
   const noPosCue = posBoosts.size === 0
   const sentWords = contentWordsOf(sentence, lemma)
   const sentStems = sentWords.map(w => (w.length >= 5 ? w.slice(0, 5) : w))

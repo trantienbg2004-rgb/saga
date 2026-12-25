@@ -848,8 +848,8 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     pageOnlyErrors
   )
   assert.match(patchPrompt, /currentLen=195/)
-  assert.match(patchPrompt, /sweetSpot=220-235/)
-  assert.match(patchPrompt, /ADD \+25 to \+40 chars/)
+  assert.match(patchPrompt, /sweetSpot=225-265/)
+  assert.match(patchPrompt, /ADD \+30 to \+70 chars/)
 })
 
 
@@ -977,7 +977,7 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
 
   const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
   assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
-  assert.match(aPrompt, /220–228 characters/)
+  assert.match(aPrompt, /aiming at 245 characters/)
 
   const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
   const goodA2 = variants['A1-A2'].pages[1].text
@@ -1301,13 +1301,13 @@ test('Beginner repair identifies B-level vocabulary without rewriting an easy pa
 
 test('Repair a long outlier rather than padding a balanced beginner page',async()=>{
  const {parityEditIndex}=await import('../publish_wiki_batch.mjs')
- assert.equal(parityEditIndex([216,263,249]),1)
- assert.equal(parityEditIndex([204,219,254]),2)
- assert.equal(parityEditIndex([150,220,290]),undefined)
+ assert.equal(parityEditIndex([216,280,249]),1)
+ assert.equal(parityEditIndex([214,229,284]),2)
+ assert.equal(parityEditIndex([130,220,310]),undefined)
  const variants=Object.fromEntries(LEVELS.map(level=>[level,{pages:makeSamplePages(level)}]))
- const plan=planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 47 chars (216/263/249); must be <= 35 chars'],null)
+ const plan=planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 64 chars (216/280/249); must be <= 60 chars'],null)
  assert.deepEqual(plan.targetsByLevel,{'B1-B2':{usePatch:true,fixHeadline:false,failingPageIndexes:[3]}})
- assert.equal(planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 70 chars (200/220/270)'],null),null)
+ assert.equal(planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 180 chars (130/220/310)'],null),null)
 })
 
 test('AI transport failures retain only safe routing fields, never count as zero-token success', async () => {

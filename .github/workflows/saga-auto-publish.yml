@@ -112,7 +112,7 @@ jobs:
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED || '0' }}
-          SAGA_EDITORIAL_MODE: 'auto'
+          SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}

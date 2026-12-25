@@ -104,14 +104,16 @@ test('dictionaryPreflightGate: validates missing word, malformed IPA, inflection
     assert.equal(missingRes.ok, false)
     assert.ok(missingRes.missingWords.includes('zxqmissingword'))
 
-    // 2. Malformed/missing IPA fails immediately
+    // 2. Malformed IPA fails immediately; an absent one is reported but the meaning still serves the reader
     const badIpaRes = await validateStoryDictionaryPreflight(
       makeStory(2, 'Domestic sheep bareipa noipa on green farms.'),
       { dictRoot }
     )
     assert.equal(badIpaRes.ok, false)
     assert.ok(badIpaRes.missingMalformedIpaWords.includes('bareipa'))
-    assert.ok(badIpaRes.missingMalformedIpaWords.includes('noipa'))
+    assert.ok(badIpaRes.missingIpaWords.includes('noipa'))
+    const noIpaRes = await validateStoryDictionaryPreflight(makeStory(4, 'Domestic sheep noipa on green farms.'), { dictRoot })
+    assert.equal(noIpaRes.ok, true, noIpaRes.errors.join())
 
     // 3. Inflected, hyphenated, and mid-sentence proper noun pass (derivational -ization does not leak lemma IPA)
     const passRes = await validateStoryDictionaryPreflight(
