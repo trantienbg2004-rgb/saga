@@ -9,9 +9,9 @@
  */
 import {createHash} from 'node:crypto'
 import {load} from 'cheerio'
-import {wikiJson} from './source.mjs'
+import {wikiJson,WikiApiPause,checkWikiResponse} from './source.mjs'
 import {eraCompatible} from './media.mjs'
-import {CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
+import {CONTRACT_MAX_PAGES,CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
 const sha256=text=>createHash('sha256').update(String(text||'')).digest('hex')
 
 const COMMONS_API='https://commons.wikimedia.org/w/api.php'
@@ -24,7 +24,7 @@ export const MAX_ARTICLE_PHOTOS=3
 export const LORE_CARDS_MIN_ASPECT=0.65
 export const LORE_CARDS_MAX_ASPECT=2.0
 export const LORE_CARDS_MIN_PHOTOS=4
-export const LORE_CARDS_MAX_PHOTOS=8
+export const LORE_CARDS_MAX_PHOTOS=CONTRACT_MAX_PAGES
 const isPreferredPhotoAspect=p=>{
  const r=p?.width&&p?.height?p.width/p.height:0
  return r>=0.8&&r<=1.5?1:0
@@ -904,7 +904,8 @@ export async function searchCommonsRelevantPhotos(source,{
   let data=null
   try{
    data=await wikiJson(u.href,{fetchImpl,spacingMs})
-  }catch{
+  }catch(err){
+   if(err instanceof WikiApiPause)throw err
    continue
   }
   for(const row of data?.query?.search||[]){
@@ -981,8 +982,7 @@ export const VISION_FILTER_SCHEMA={
      imageId:{type:'string'},
      keep:{type:'boolean'},
      score:{type:'integer'},
-     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality','unsafe_content']},
-     reason:{type:'string'}
+     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality','unsafe_content']}
     },
     required:['imageId','keep','score','rejectType']
    }
@@ -992,7 +992,7 @@ export const VISION_FILTER_SCHEMA={
 }
 
 /** Bump when the vision prompt, scoring rule or model family changes. */
-export const VISION_POLICY_VERSION='vision-2'
+export const VISION_POLICY_VERSION='vision-5'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
@@ -1006,8 +1006,9 @@ export async function filterPhotosWithVision(photos,{
  source={},
  topic='',
  callVision,
+ contactSheets=null,
  fetchImpl=fetch,
- maxImages=8,
+ maxImages=LORE_CARDS_MAX_PHOTOS,
  timeoutMs=8000,
  maxBytes=2*1024*1024,
  cache=null,
@@ -1051,11 +1052,8 @@ export async function filterPhotosWithVision(photos,{
   }
   try{
    const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
-   let res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   if(res?.status===429){
-    await new Promise(r=>setTimeout(r,1500))
-    res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   }
+   const res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429)checkWikiResponse(res)
    if(!res?.ok){
     rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:`vision:download-http-${res?.status||0}`})
     continue
@@ -1076,7 +1074,8 @@ export async function filterPhotosWithVision(photos,{
    if(bufferCache instanceof Map)bufferCache.set(photo.url,{buf,mime:mimeType})
    extraParts.push({inlineData:{mimeType,data:buf.toString('base64')}})
    fetchedPhotos.push(photo)
-  }catch{
+  }catch(err){
+   if(err instanceof WikiApiPause)throw err
    rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-failed'})
   }
  }
@@ -1090,6 +1089,7 @@ export async function filterPhotosWithVision(photos,{
  if(fetchedPhotos.length){
   const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
   const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
+  const sheets=contactSheets&&extraParts.length>=3?await contactSheets(extraParts).catch(()=>null):null
   const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
 
   const prompt=[
@@ -1097,23 +1097,23 @@ export async function filterPhotosWithVision(photos,{
    `Era / period context: ${eraHint}`,
    leadSnippet?`Article summary: ${leadSnippet}`:'',
    '',
-   'Attached images in exact order:',
+   sheets?'Each numbered tile is ONE separate candidate, not a collage. Match Image # to the manifest. Ignore white borders, labels and empty slots. Reject any uncertain or unclear image.':'Attached images in exact order:',
    manifest,
    '',
-   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
+   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph (score >= 4, rejectType="none").',
    'Reject with rejectType:',
    '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
    '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
-   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
-   '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
+   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece). Never use it for a country, place, organisation, profession or living topic: a photo from any decade of that subject is fine there.',
+   '- "irrelevant": near-duplicate views of the same scene (keep only the strongest), ambiguous subjects, tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
-   '- "unsafe_content": graphic real-world violence, blood/gore, corpses, executions, torture, self-harm, or real sexual/explicit nude photography (keep classical art paintings/sculptures and non-graphic historical photos).',
-   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
+   '- "unsafe_content": graphic real-world violence, blood/gore, corpses, executions, torture, self-harm, or real sexual/explicit nude photography (accept non-graphic historical photos; reject paintings or illustrations).',
+   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none"}]}.'
   ].filter(Boolean).join('\n')
 
   let result
   try{
-   result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
+   result=await callVision(prompt,VISION_FILTER_SCHEMA,sheets||extraParts)
   }catch(err){
    console.warn(`[batch]   -> Image check failed (${err?.message||err}); candidate deferred.`)
    throw err
@@ -1163,6 +1163,7 @@ export async function filterPhotosWithVision(photos,{
  * open license + landing attribution URL, topical overlap, and era match.
  */
 export async function searchOpenverseRelevantPhotos(source,{
+ query='',
  existingPhotos=[],
  usedImages=new Set(),
  fetchImpl=fetch,
@@ -1182,7 +1183,7 @@ export async function searchOpenverseRelevantPhotos(source,{
   ...existingPhotos.map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
  ])
  const u=new URL('https://api.openverse.org/v1/images/')
- u.searchParams.set('q',rawTitle)
+ u.searchParams.set('q',query||rawTitle)
  u.searchParams.set('category','photograph')
  u.searchParams.set('license_type','commercial,modification')
  u.searchParams.set('mature','false')
@@ -1249,7 +1250,23 @@ export async function searchOpenverseRelevantPhotos(source,{
  return {photos,rejected}
 }
 
+// A thumbnail URL may change while the original photo and its licence page stay the same.
+export function freshPhotoPool(photos,usedImages=new Set()){
+ const seen=new Set(usedImages)
+ return photos.filter(p=>{
+  const meta=p?.provenance
+  if(!p?.url||!meta?.imagePageUrl||!meta.licenseUrl||!meta.license||!meta.credit?.trim()||
+     /^Wikimedia Commons contributor \(Public Domain\)$/i.test(meta.credit.trim()))return false
+  // sourceImageUrl is the host article, shared by all its embedded photos.
+  const keys=[p.url,meta.imagePageUrl]
+  if(keys.some(key=>seen.has(key)))return false
+  keys.forEach(key=>seen.add(key))
+  return true
+ }).map((p,i)=>({...p,imageId:'IMG_'+i}))
+}
+
 export async function collectTwoTierArticlePhotos(source,{
+ queries=[],
  usedImages=new Set(),
  fetchImpl=fetch,
  spacingMs=250,
@@ -1282,6 +1299,7 @@ export async function collectTwoTierArticlePhotos(source,{
 
  if(combined.length<stopAt){
   const tier2=await searchCommonsRelevantPhotos(source,{
+   queries,
    existingPhotos:combined,
    usedImages,
    fetchImpl,
@@ -1298,6 +1316,7 @@ export async function collectTwoTierArticlePhotos(source,{
 
  if(enableOpenverse&&combined.length<stopAt){
   const tier3=await searchOpenverseRelevantPhotos(source,{
+   query:queries[0],
    existingPhotos:combined,
    usedImages,
    fetchImpl,

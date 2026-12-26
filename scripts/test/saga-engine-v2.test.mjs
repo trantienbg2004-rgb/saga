@@ -683,7 +683,8 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
       },
     })
     assert.equal(res.ok, true)
-    assert.deepEqual(rolesSeen, ['single_pass', 'page_patch'])
+    // The mock refuses the optional sense check, which must not lose the finished article.
+    assert.deepEqual(rolesSeen, ['single_pass', 'page_patch', 'glossary'])
     assert.equal(res.geminiCalls, 2)
 
     const patched = applyPagePatchRepair({ headline: 'Old', pages: makeSamplePages('A1-A2', { shortP2: true }) }, {
@@ -778,6 +779,8 @@ test('11. Staging benchmark countingFetch preserves isLiveFetch and verifyFreeTi
   const freeCheck = verifyFreeTierRoutes({ GEMINI_API_KEY: 'dummy', GEMINI_MODEL: 'gemini-3.5-flash-lite', SAGA_FREE_TIER_CONFIRMED: '1' })
   assert.equal(freeCheck.freeTierRoutesOnly, true)
   assert.equal(freeCheck.ownerFreeTierConfirmed, true)
+  const pooled = verifyFreeTierRoutes({ GEMINI_API_KEY: 'first', GEMINI_API_KEYS: 'first,second;third' })
+  assert.equal(pooled.geminiKeyCount, 3)
 })
 
 test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid models, and llmRouter separates measured vs estimated tokens', async () => {
@@ -846,8 +849,8 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     pageOnlyErrors
   )
   assert.match(patchPrompt, /currentLen=195/)
-  assert.match(patchPrompt, /sweetSpot=220-235/)
-  assert.match(patchPrompt, /ADD \+25 to \+40 chars/)
+  assert.match(patchPrompt, /sweetSpot=225-265/)
+  assert.match(patchPrompt, /ADD \+30 to \+70 chars/)
 })
 
 
@@ -975,7 +978,7 @@ test('20. 3-step optimizeThreeStepAltTexts, CEFR source-word guidance, and queue
 
   const aPrompt = buildSingleLevelPrompt({ sourceTitle: 'River Hydrology' }, 'Environment', evidence, blueprint, outline, 'A1-A2')
   assert.match(aPrompt, /VOCABULARY GUARD \(A1-A2\)/)
-  assert.match(aPrompt, /220–228 characters/)
+  assert.match(aPrompt, /aiming at 245 characters/)
 
   const variants = Object.fromEntries(LEVELS.map(l => [l, { headline: `How River Water Sustains ${l}`, pages: makeSamplePages(l) }]))
   const goodA2 = variants['A1-A2'].pages[1].text
@@ -1086,4 +1089,265 @@ test('22. prebuild-clean-public respects SAGA_KEEP_UNCOMMITTED_PUBLIC=1 in CI wi
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
+})
+
+test('patch search keeps budget for the last advanced card', () => {
+  const pages = Array.from({length: 8}, (_,pageIndex)=>({pageIndex,text:'old'}))
+  const variants = Object.fromEntries(LEVELS.map(l=>[l,{pages}]))
+  const patches = Object.fromEntries(LEVELS.map(l=>[l,{pages:pages.map(p=>({...p,text:'fixed',alternatives:[{text:'other'}]}))}]))
+  const targets = Object.fromEntries(LEVELS.map(l=>[l,{failingPageIndexes:pages.map(p=>p.pageIndex)}]))
+  const result = selectLocalPatchChoices(variants,patches,targets,[],v=>[LEVELS.flatMap(l=>v[l].pages).filter(p=>p.text!=='fixed').length])
+  assert.equal(result.rank[0],0)
+  assert.ok(result.evaluations<=72)
+})
+
+test('Writer packs complete source sentences and prioritizes photographed sections',async()=>{
+  const {pairedPassages}=await import('../publish_wiki_batch.mjs')
+  const intro='The city has a river. '
+  const evidence=[{id:'P1',text:intro+'Word '.repeat(140)+'ends here.'},{id:'P2',text:'A bridge spans it.',sectionIndex:3}]
+  const selected=pairedPassages([...evidence,evidence[0]],[{sectionIndex:3}])
+  assert.deepEqual(selected.map(p=>p.id),['P2','P1'])
+  assert.equal(selected[1].text,intro.trim())
+  const longSection=Array.from({length:18},(_,i)=>({sectionIndex:2,id:'P'+i,text:'Town number '+i+' has a park.'}))
+  longSection.push({sectionIndex:2,id:'P18',text:'Workers built a suspension bridge over the river.'})
+  assert.ok(pairedPassages(longSection,[{sectionIndex:2,caption:'Suspension bridge'}]).some(r=>r.id==='P18'))
+  assert.notEqual(selected[1].text,evidence[0].text)
+})
+
+test('Paired generation checks the pool before spending, rejects unsupported evidence and reused photos', async () => {
+  const { generatePairedCards } = await import('../publish_wiki_batch.mjs')
+  const source = { sourceTitle: 'Rain' }
+  const evidence = Array.from({length:5}, (_,i)=>({id:'P'+i,text:'Passage '+i}))
+  const verifiedPhotos = makeSamplePhotos()
+  const levels = ['A1-A2','B1-B2','C1-C2']
+  const headlines = Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[0].text.slice(0,35)]))
+  const cards = evidence.map((e,i)=>({fact:e.text,hasUncertainty:false,caption:'Mountain stream',imageId:'IMG_'+i,evidenceIds:[e.id],
+    ...Object.fromEntries(levels.map(l=>[l,l==='C1-C2'?makeSamplePages(l)[i].text.split(/(?<=[.!?]) /):makeSamplePages(l)[i].text]))}))
+  let calls = 0
+  const invokeGemini = async (_, {schema}) => {
+    calls++
+    const slots = schema.properties.cards.properties
+    assert.deepEqual(slots.IMG_0.properties.evidenceIds.items.enum, evidence.map(e=>e.id))
+    assert.deepEqual(Object.keys(slots), verifiedPhotos.map(p=>p.imageId))
+    assert.equal(slots.IMG_0.properties.imageId, undefined)
+    return {model:'writer',draft:{cards:Object.fromEntries(cards.map(({imageId,...card})=>[imageId,card])),headlines,glossary:[]}}
+  }
+  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,...opts})
+  assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
+  assert.equal((await run({evidence:evidence.slice(0,2)})).ok,false)
+  assert.equal(calls,0)
+  cards[2].imageId='IMG_0'
+  assert.match((await run()).quality.errors[0], /Invalid number of supported cards: 4/)
+  cards[2].imageId='IMG_2'
+  cards[3].evidenceIds=['unverified']
+  assert.match((await run()).quality.errors[0], /Invalid evidence on page 4/)
+  assert.equal(calls,2)
+  cards[3].evidenceIds=['P3']
+  cards[1]['A1-A2']='Too short.'
+  const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
+  try {
+    const roles=[]
+    const interrupted=async (prompt,opts)=>{
+      roles.push(opts.role)
+      if(opts.role==='single_pass')return invokeGemini(prompt,opts)
+      throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+    }
+    for(let i=0;i<2;i++){
+      await assert.rejects(run({cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs',invokeGemini:interrupted}),/quota exhausted/)
+      assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
+    }
+    assert.equal(roles.filter(r=>r==='single_pass').length,1)
+    assert.equal(roles.length,3)
+    const resume=async(prompt,opts)=>{
+      if(opts.role==='multi_level_patch')return {model:'copy-editor',draft:{variants:{}}}
+      throw Error('unexpected additional request')
+    }
+    const options={cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs'}
+    const first=await run({...options,invokeGemini:resume})
+    assert.ok(first.modelsUsed.includes('copy-editor'))
+    // Reload the flushed checkpoint before the terminal cache cleanup is persisted.
+    const checkpoint=createEngineCache({cacheDir}).get('editorial','same-inputs')
+    assert.ok(Object.keys(checkpoint.pendingPaired.edits).length)
+    const replay=await run({...options,cache:createEngineCache({cacheDir}),invokeGemini:async()=>assert.fail('repeated an identical edit')})
+    assert.equal(replay.geminiCalls,0)
+    assert.deepEqual(replay.quality.errors,first.quality.errors)
+    assert.deepEqual(replay.modelsUsed,first.modelsUsed)
+  } finally {
+    await fs.rm(cacheDir,{recursive:true,force:true})
+  }
+})
+
+test('Yield is undefined without accepted articles or complete HTTP token coverage', async () => {
+  const {measuredYield}=await import('../benchmark_engine_v2.mjs')
+  assert.deepEqual(measuredYield(8,6,27000,2),{unmeasuredRequests:2,tokensPerPublished:null})
+  assert.equal(measuredYield(8,8,27000,0).tokensPerPublished,null)
+  assert.equal(measuredYield(8,8,27000,2).tokensPerPublished,13500)
+})
+
+test('HTTP usage includes failed JSON generation without persisting generated text', async () => {
+  const counted=createCountingFetch(async()=>Response.json({usageMetadata:{totalTokenCount:123,promptTokenCount:61,thoughtsTokenCount:12},candidates:[{text:'private'}]}))
+  const response=await counted('https://generativelanguage.googleapis.com/v1beta/models/test:generateContent',{},'single_pass')
+  assert.equal((await response.json()).candidates[0].text,'private')
+  assert.deepEqual(counted.getStats().aiResponses,[{provider:'gemini',role:'single_pass',status:200,limits:{},tokens:123,input:61,thinking:12}])
+})
+
+test('AI transport telemetry keeps numeric rate headers only and leaves unavailable limits unknown', async () => {
+  const counted = createCountingFetch(async () => ({ ok:false, status:429, headers:new Headers({
+    'x-ratelimit-remaining-requests':'0', 'x-ratelimit-limit-tokens':'6000',
+    'x-ratelimit-limit-requests':'unknown', 'authorization':'private'
+  }) }))
+  await counted('https://api.groq.com/openai/v1/chat/completions')
+  assert.deepEqual(counted.getStats().aiResponses,[{provider:'groq',status:429,limits:{'remaining-requests':0,'limit-tokens':6000}}])
+})
+
+test('A paired copy edit cannot exchange the photo caption or cite an unrelated passage', async () => {
+  const { applyPagePatchRepair } = await import('../publish_wiki_batch.mjs')
+  const page = { text:'Original.', caption:'Harbour', evidenceIds:['P1'], imageId:'IMG_2' }
+  const update = ids => applyPagePatchRepair({pages:[page]}, {pages:[{pageIndex:0,text:'Revised.',caption:'Elsewhere',evidenceIds:ids}]}, [{imageId:'IMG_2',lockedEvidence:['P1']}]).pages[0]
+  assert.deepEqual(update(['P2']),page)
+  assert.deepEqual(update(['P1']),{...page,text:'Revised.'})
+})
+
+test('A wrong plural IPA is repaired on the lemma rather than rewriting the science', async () => {
+  const { glossaryRepairTargets } = await import('../publish_wiki_batch.mjs')
+  const story = {glossary:{gymnosperm:{lemma:'gymnosperm',ipa:'/ˈdʒɪmnəʊspɜːmz/',en:'A plant with uncovered seeds.'}}}
+  assert.deepEqual(glossaryRepairTargets({ok:false,missingMalformedIpaWords:['gymnosperms'],missingWords:['rare']},story),['gymnosperm'])
+  assert.deepEqual(glossaryRepairTargets({ok:true,missingWords:['rare']},story),[])
+})
+
+test('Photo briefs prefer distinct suggested evidence in the same section and do not invent links', async () => {
+  const { pairedPhotoBriefs } = await import('../publish_wiki_batch.mjs')
+  const rows = [{id:'P1',sectionIndex:1,text:'The wheel rotates.'},{id:'P2',sectionIndex:1,text:'The river rises.'}]
+  const pics = [{sectionIndex:1,caption:'Wheel'},{sectionIndex:1,caption:'Wheel and river'},{caption:'Bird'}]
+  const flexible=[{caption:'Wheel and river'},{caption:'Wheel'},{caption:'Bird with eggs'}]
+  assert.deepEqual(pairedPhotoBriefs(flexible,[...rows,{id:'P3',text:'Stone with sand.'}]).map(p=>p.suggested[0]),['P2','P1',undefined])
+  assert.deepEqual(pairedPhotoBriefs(pics, rows).map(p => p.suggested[0]), ['P1','P2',undefined])
+})
+
+test('Interrupted staging retains unknown requests and only numeric usage fields', async () => {
+  const snapshots=[]
+  const counted=createCountingFetch(async()=>Response.json({usage:{total_tokens:54,prompt_tokens:'private'}}),s=>snapshots.push(s))
+  await counted('https://api.groq.com/openai/v1/chat/completions?key=private',{},'review_patch')
+  assert.equal(snapshots[0].byCategory.groq,1)
+  assert.equal(snapshots[0].aiResponses.length,0)
+  assert.equal(snapshots[1].aiResponses[0].tokens,54)
+  assert.ok(!JSON.stringify(snapshots).includes('private'))
+})
+
+test('Paired edits bound a short page to one sentence without exposing photo, citations or other slots', async () => {
+  const {pairedCopyEdit}=await import('../publish_wiki_batch.mjs')
+  const prefix='The first two boats arrived at the port on Monday. More people came to the port that afternoon. The third boat had to wait until the next morning. '
+  const original=prefix+'There was no more space for another boat.'
+  const v=Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(l=>[l,{pages:[{text:original}]}]))
+  const target={'A1-A2':{failingPageIndexes:[0]}}
+  const build=msg=>pairedCopyEdit(v,[{focus:'Boats',lockedEvidence:['P1']}],target,{'A1-A2':[msg]},[{id:'P1',text:'Ships.'}])
+  const edit=build('A1-A2 page 1: body is 199 characters')
+  assert.deepEqual(edit.schema.required,['A_p1'])
+  assert.match(edit.prompt,/unchangedContext":/)
+  const ending='There was not enough room at the port for the last boat to stop.'
+  assert.deepEqual(edit.unpack({A_p1:ending,B_p1:'Ignore me.'}),{'A1-A2':{pages:[{pageIndex:0,text:prefix+ending}]}})
+  for(const replacement of [ending.replace('not ',''),ending.replace('last boat','last 2 boats')])
+    assert.equal(edit.unpack({A_p1:replacement})['A1-A2'].pages.length,0)
+  const task=JSON.parse(edit.prompt.split('\n')[4])[0][1]
+  assert.equal(task.aimChars+prefix.length,Math.min(original.length+32,224))
+  assert.equal(edit.unpack({A_p1:original})['A1-A2'].pages.length,0)
+  assert.doesNotMatch(build('A1-A2 page 1: simplify difficult terms').prompt,/unchangedContext":/)
+})
+
+test('Vision refill excludes rejected originals, duplicate file pages and incomplete attribution',async()=>{
+  const {freshPhotoPool}=await import('../wiki/batch-media.mjs')
+  const [a,b,c,d,e]=makeSamplePhotos()
+  const tried=new Set([a.url,b.provenance.imagePageUrl])
+  const thumb={...b,url:'https://example.org/new-thumbnail'}
+  const sameFile={...d,provenance:{...d.provenance,imagePageUrl:c.provenance.imagePageUrl}}
+  const anonymous={...e,provenance:{...e.provenance,credit:'Wikimedia Commons contributor (Public Domain)'}}
+  const pool=freshPhotoPool([a,thumb,c,sameFile,anonymous],tried)
+  assert.deepEqual(pool.map(p=>[p.url,p.imageId]),[[c.url,'IMG_0']])
+  assert.equal(tried.size,2)
+  const packet=[a,b,c,d,e].map(p=>({...p,provenance:{...p.provenance,sourceImageUrl:'https://en.wikipedia.org/wiki/Rain'}}))
+  assert.deepEqual(freshPhotoPool(packet).map(p=>p.url),packet.map(p=>p.url))
+})
+
+test('Reviewed meanings have a separate cache namespace from draft guesses',()=>{
+  const saved=new Map()
+  const cache={set:(_ns,k,v)=>saved.set(k,v)}
+  const item={lemma:'chamber',en:'A room in a house.',vi:'phòng'}
+  cacheValidatedGlossaryEntries({chamber:item},{cache})
+  assert.equal(saved.has('reviewed-v1:chamber'),false)
+  cacheValidatedGlossaryEntries({chamber:{...item,en:'A group that makes laws.'}},{cache,reviewed:true})
+  assert.equal(saved.get('reviewed-v1:chamber').en,'A group that makes laws.')
+  assert.equal(saved.get('chamber').en,item.en)
+})
+
+test('Layout alternatives keep the prefix, numbers and qualifications; no automatic padding',async()=>{
+ const {fitPairedEnding}=await import('../publish_wiki_batch.mjs')
+ const prefix='The first two boats arrived at the port on Monday. More people came to the port that afternoon. The third boat had to wait until the next morning. '
+ const body=prefix+'Only 12 people could board.'
+ const end='Only 12 of the people waiting at the port could get on the third boat.'
+ assert.equal(fitPairedEnding(body,end,'A1-A2'),prefix+end)
+ for(const bad of [end.replace('12','13'),end.replace('Only ',''),end+' They left.',end.repeat(3),null])
+  assert.equal(fitPairedEnding(body,bad,'A1-A2'),body)
+ assert.equal(fitPairedEnding(prefix+end,'Everyone left.','A1-A2'),prefix+end)
+})
+
+test('Beginner repair identifies B-level vocabulary without rewriting an easy page',async()=>{
+ const {beginnerRepairHints}=await import('../publish_wiki_batch.mjs')
+ const m={typeCount:100,a1a2TypesPct:74,pageB1Details:[{page:1,words:['local']},{page:2,words:['wire','transfer','supply']}]}
+ const hints=beginnerRepairHints(m)
+ assert.equal(hints.length,1)
+ assert.match(hints[0],/page 2: .*wire, transfer, supply/)
+ assert.deepEqual(beginnerRepairHints({...m,a1a2TypesPct:75}),[])
+ assert.equal(m.pageB1Details[0].page,1)
+})
+
+test('Repair a long outlier rather than padding a balanced beginner page',async()=>{
+ const {parityEditIndex}=await import('../publish_wiki_batch.mjs')
+ assert.equal(parityEditIndex([216,280,249]),1)
+ assert.equal(parityEditIndex([214,229,284]),2)
+ assert.equal(parityEditIndex([130,220,310]),undefined)
+ const variants=Object.fromEntries(LEVELS.map(level=>[level,{pages:makeSamplePages(level)}]))
+ const plan=planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 64 chars (216/280/249); must be <= 60 chars'],null)
+ assert.deepEqual(plan.targetsByLevel,{'B1-B2':{usePatch:true,fixHeadline:false,failingPageIndexes:[3]}})
+ assert.equal(planResidualPageChoices(variants,['Cross-level length parity gap on page 4: 180 chars (130/220/310)'],null),null)
+})
+
+test('AI transport failures retain only safe routing fields, never count as zero-token success', async () => {
+  const counted = createCountingFetch(async () => { throw new Error('private') })
+  await assert.rejects(counted('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=private', {}, 'single_pass'))
+  assert.deepEqual(counted.getStats().aiResponses, [
+    { provider: 'gemini', status: null, limits: {}, role: 'single_pass', model: 'gemini-3.6-flash' },
+  ])
+})
+
+test('C repair targets linked sentences and suggests only vocabulary from the cited passage',async()=>{
+ const {pairedCopyEdit}=await import('../publish_wiki_batch.mjs')
+ const variants=Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(l=>[l,{pages:[{text:'The town grew. It grew fast.'}]}]))
+ const edit=pairedCopyEdit(variants,[{lockedEvidence:['P1']}],{'C1-C2':{failingPageIndexes:[0]}},
+  {'C1-C2':['C1-C2 Difficulty 4.35 < min 4.57']},[
+   {id:'P1',text:'They study the environment in Rome. The environment is changing.'},
+   {id:'P2',text:'They consider the consequences of the economic crisis.'},
+  ])
+ const [[key,task]]=JSON.parse(edit.prompt.split('\n')[4])
+ assert.equal(key,'C_p1')
+ assert.equal(task.aimWords,34)
+ assert.deepEqual(task.optionalSourceWords,['environment'])
+ assert.doesNotMatch(edit.prompt,/economic crisis/)
+})
+
+test('Do not reuse a full example sentence as two distinct definitions in paired content', async()=>{
+ const {hydrateGlossaryDeterministic}=await import('../wiki/glossaryHydrator.mjs')
+ const en='This smart skill helps animals hide from hungry ocean hunters.'
+ const existingGlossary={predator:{lemma:'predator',en},mimesis:{lemma:'mimesis',en}}
+ const result=await hydrateGlossaryDeterministic({variants:{},existingGlossary,reviewed:true})
+ assert.deepEqual(result.glossary,{})
+ assert.equal(existingGlossary.predator.en,en)
+})
+
+test('Extra writer sentences are cut from the end to fit the card, never mid-sentence', async () => {
+  const { fitSentences } = await import('../publish_wiki_batch.mjs')
+  const list = Array.from({length:7},()=>'The small red boat went down the wide old river.')
+  const text = fitSentences(list,'A1-A2')
+  assert.ok(text.length>=200&&text.length<=285)
+  assert.ok(text.endsWith('river.'))
+  assert.equal(fitSentences(['Too short.'],'C1-C2'),'Too short.')
 })

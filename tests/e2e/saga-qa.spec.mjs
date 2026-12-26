@@ -658,8 +658,8 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
           await waitForStoryReady(page)
 
           const total = Number(await active.locator('.page-control').getAttribute('data-page-total'))
-          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeGreaterThanOrEqual(5)
-          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeLessThanOrEqual(8)
+          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..10`).toBeGreaterThanOrEqual(5)
+          expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..10`).toBeLessThanOrEqual(10)
 
           for (let p = 1; p <= total; p++) {
             await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(p))
@@ -777,6 +777,12 @@ test('Guest theme changes keep dictionary pronunciation legible at 320px', async
     const ipa = sheet.locator('.dict-ipa')
     if (await ipa.count()) {
       await expect(ipa).toHaveCSS('color', 'rgb(196, 191, 182)')
+      const badge = sheet.locator('.dict-cefr-badge')
+      if (await badge.count()) await expect(badge).toHaveCSS('border-top-width', '0px')
+      await sheet.getByRole('button', { name: 'Save meaning', exact: true }).first().click()
+      await sheet.locator('.dict-close-btn').click()
+      await expect(tokens.nth(i)).toHaveCSS('color', 'rgb(217, 107, 115)')
+      await expect(tokens.nth(i)).toHaveCSS('opacity', '1')
       return
     }
     await sheet.locator('.dict-close-btn').click()

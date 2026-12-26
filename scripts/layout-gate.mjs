@@ -124,10 +124,10 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8,
 
 export async function waitForSettledReaderState(page, { expectedPage = 1, expectedLevelAria = null, timeoutMs = 8000 } = {}) {
   const deadline = Date.now() + timeoutMs
-  await page.locator('.story-layer:not(.outgoing) .word-token').first().waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
+  await page.locator('[data-story-slot="0"] .word-token').first().waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
   await page.evaluate(() => document.fonts?.ready)
   await page.waitForFunction(({ p, aria }) => {
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const layer = document.querySelector('[data-story-slot="0"]')
     if (!layer) return false
     const pager = layer.querySelector('.page-control')
     if (Number(pager?.getAttribute('data-page-num') || 1) !== p) return false
@@ -141,13 +141,23 @@ export async function waitForSettledReaderState(page, { expectedPage = 1, expect
     const card = layer.querySelector('.reading-card')
     if (card && Number(getComputedStyle(card).opacity) < 0.99) return false
     const img = layer.querySelector('img.hero-photo')
-    if (img && !(img.complete && img.naturalWidth > 0)) return false
+    if (layer.querySelector('.hero-media-loading') || (img && !(img.complete && img.naturalWidth > 0))) return false
     return true
-  }, { p: expectedPage, aria: expectedLevelAria }, { timeout: Math.max(1000, deadline - Date.now()) })
+  }, { p: expectedPage, aria: expectedLevelAria }, { timeout: Math.max(1000, deadline - Date.now()) }).catch(async error => {
+    const state = await page.evaluate(() => {
+      const layer = document.querySelector('[data-story-slot="0"]')
+      const img = layer?.querySelector('img.hero-photo')
+      return {page: layer?.querySelector('.page-control')?.dataset.pageNum,
+        level: layer?.querySelector('[aria-checked="true"]')?.getAttribute('aria-label'),
+        phase: layer?.querySelector('.page-surface')?.dataset.levelPhase,
+        loading: Boolean(layer?.querySelector('.hero-media-loading')), width: img?.naturalWidth}
+    }).catch(() => null)
+    throw new Error('Reader not settled: ' + JSON.stringify({expectedPage,expectedLevelAria,state}), {cause:error})
+  })
 
   const settled = await page.evaluate(async (maxWait) => {
     const snap = () => {
-      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const layer = document.querySelector('[data-story-slot="0"]')
       const frame = layer?.querySelector('.page-surface')
       const textEl = layer?.querySelector('.article-text, .saga-frame__body')
       const pager = layer?.querySelector('.page-control')
@@ -195,7 +205,7 @@ export async function waitForSettledReaderState(page, { expectedPage = 1, expect
 
 async function measureCurrentPage(page) {
   return page.evaluate(() => {
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const layer = document.querySelector('[data-story-slot="0"]')
     const frame = layer?.querySelector('.page-surface, .saga-frame')
     const h1 = layer?.querySelector('.post-head h1')
     const img = layer?.querySelector('img.hero-photo')
@@ -298,6 +308,8 @@ async function measureCurrentPage(page) {
       pagerTop: pagerRect?.top ?? 0,
       pagerBottom: pagerRect?.bottom ?? 0,
       navTop: navRect?.top ?? 99999,
+      photoArea: naturalRatio && renderedRatio
+        ? Math.round(Math.min(imgRect.width / naturalRatio, imgRect.height) ** 2 * naturalRatio) : 0,
       imgBottom: imgRect?.bottom ?? 0,
       mediaRight: mediaRect?.right ?? 0,
       capTop: capRect?.top ?? 0,
@@ -375,8 +387,10 @@ export async function runLayoutGate({
           auditedIds.add(target.id)
           for (const lv of LAYOUT_GATE_LEVELS) {
             await page.getByRole('radio', { name: lv.ariaLabel }).click()
+            // The level indicator changes before the new pages commit. Do not rewind the outgoing level.
+            await page.locator('[data-story-slot="0"] [data-reading-level="' + lv.key + '"] [data-level-phase="idle"]').waitFor({timeout: timeoutMs})
             const pager = page.locator('[data-story-slot="0"] .page-control')
-            for (let back = 0; back < 8 && Number(await pager.getAttribute('data-page-num')) > 1; back++) {
+            for (let back = 0; back < target.expectedPagesByLevel[lv.key] && Number(await pager.getAttribute('data-page-num')) > 1; back++) {
               await pager.locator('.page-arrow-prev').click()
             }
             await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs })
@@ -387,7 +401,7 @@ export async function runLayoutGate({
             }
             for (let p = 1; p <= cur.pageTotal; p++) {
               if (p > 1) {
-                await page.locator('.story-layer:not(.outgoing) .page-control button').last().click()
+                await page.locator('[data-story-slot="0"] .page-control button').last().click()
                 await waitForSettledReaderState(page, { expectedPage: p, expectedLevelAria: lv.ariaLabel, timeoutMs })
               }
               const m = p === 1 ? cur : await measureCurrentPage(page)
@@ -419,6 +433,7 @@ export async function runLayoutGate({
                 level: lv.key,
                 page: p,
                 pageTotal: cur.pageTotal,
+                photoArea: m.photoArea,
                 overflowPx,
                 status: issues.length ? 'FAIL' : 'PASS',
                 issues,
@@ -438,7 +453,7 @@ export async function runLayoutGate({
             const id = document.querySelector('[data-story-slot="0"]')?.dataset.storyId
             return id && id !== prev
           }, readerId, { timeout: timeoutMs })
-          await page.locator('.story-layer:not(.outgoing) .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
+          await page.locator('[data-story-slot="0"] .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
         }
       }
       for (const id of wantedIds) {
@@ -463,7 +478,7 @@ export async function runLayoutGate({
         await waitForSettledReaderState(page, { expectedPage: 1, timeoutMs })
         const wideText = 'Widespread manufacturing transformations fundamentally restructured global communication infrastructure throughout twentieth-century industrial economies, compelling municipal authorities to modernize transportation corridors and regulatory frameworks across densely populated metropolitan regions.'
         const m = await page.evaluate(({ hText, bodyText }) => {
-          const layer = document.querySelector('.story-layer:not(.outgoing)')
+          const layer = document.querySelector('[data-story-slot="0"]')
           const h1 = layer.querySelector('.post-head h1')
           const body = layer.querySelector('.article-text, .saga-frame__body')
           const pager = layer.querySelector('.page-control')
@@ -497,6 +512,7 @@ export async function runLayoutGate({
       v2SampleCount: includeV2Sample ? v2HighRiskSample.length : 0,
       totalChecks: results.length,
       passedChecks: results.length - failed.length,
+      photoAreas: results.map(({id, viewport, level, page, photoArea}) => ({id, viewport, level, page, photoArea})),
       failedCount: failed.length,
       missingCoverage,
       failed,

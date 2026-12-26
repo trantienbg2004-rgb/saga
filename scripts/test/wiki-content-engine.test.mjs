@@ -271,8 +271,8 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  const prompt=buildBatchPrompt(source,'History & Geography',trimmed.evidence,[leadPhoto])
  assert.match(prompt,/factSheet/)
  assert.match(prompt,/outline/)
- assert.match(prompt,/205–235 characters/)
- assert.match(prompt,/5–7 thin-slice mobile pages/)
+ assert.match(prompt,/225–265 characters/)
+ assert.match(prompt,/4–8 thin-slice mobile pages/)
  assert.match(prompt,new RegExp(`${HEADLINE_WORD_BOUNDS.min} to ${HEADLINE_WORD_BOUNDS.max} words`))
  assert.match(prompt,new RegExp(`${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} PAGE OUTLINE`))
  assert.match(prompt,new RegExp(`${CAPTION_LIMITS.maxChars} chars`))
@@ -304,6 +304,11 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  const naturalHedgeCheck=validateFactualConsistency(naturalHedgeDraft,{source,evidence:trimmed.evidence})
  assert.equal(naturalHedgeCheck.errors.some(e=>/omits source uncertainty\/safety qualification|omits nuance\/caveat language/.test(e)),false,naturalHedgeCheck.errors.join(' | '))
 
+ const approximate=structuredClone(naturalHedgeDraft)
+ for(const v of Object.values(approximate.variants)){
+  for(const p of v.pages)p.text='The structure dates to approximately 1884.'
+ }
+ assert.ok(!validateFactualConsistency(approximate,{source,evidence:trimmed.evidence}).errors.some(e=>e.includes('omits source uncertainty')))
  // 1. Fabricated year & quantity not in source evidence
  const fabDraft=structuredClone(goodDraft)
  fabDraft.variants['B1-B2'].pages[0].text=fabDraft.variants['B1-B2'].pages[0].text.replace('1884','1749')+' Builders moved 950 tons of ore.'
@@ -715,4 +720,42 @@ test('regeneration, isolated pilot, retry-skipped-quality, and catalog snapshot 
   await fs.rm(prodDir,{recursive:true,force:true})
   await fs.rm(pilotDir,{recursive:true,force:true})
  }
+})
+
+test('paired batch sends image parts once per unavailable vision model with retries off',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'saga-vision-backoff-'))
+ t.after(()=>fs.rm(root,{recursive:true,force:true}))
+ const queueFile=path.join(root,'queue.json')
+ const source=makeRichSource('Stone Citadel',9103)
+ await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
+ const photos=Array.from({length:6},(_,i)=>makeVerifiedPhoto(source,{
+  fileTitle:'File:Stone_Citadel_'+i+'.jpg',caption:'Stone Citadel historic exterior '+i,imageId:'IMG_'+i,sectionIndex:i,
+ }))
+ const seen=[]
+ const env={SAGA_ROUTER_TRANSIENT_RETRY:'0',SAGA_VISION_FILTER:'1',SAGA_VISION_MODEL:'gemini-3.1-flash-lite',SAGA_VISION_FALLBACK_MODELS:'gemini-3.5-flash-lite'}
+ for(const [k,v] of Object.entries(env)){
+  const old=process.env[k]
+  t.after(()=>{if(old===undefined)delete process.env[k];else process.env[k]=old})
+  process.env[k]=v
+ }
+ const run=()=>runPublishWikiBatch({
+  root,queueFile,apiKey:'test-key',eventName:'workflow_dispatch',maxArticles:1,loreCardsV2:true,editorialMode:'paired',
+  githubOutputFile:'',githubStepSummaryFile:'',delayMs:0,waitImpl:async()=>{},
+  fetchPageImpl:async()=>source,collectPhotosImpl:async()=>({photos,leadPhotos:[photos[0]],bodyPhotos:photos.slice(1),hasLeadPhoto:true,rejected:[]}),
+  fetchImpl:async(url,init)=>{
+   if(!String(url).includes('generativelanguage.googleapis.com'))return new Response('thumbnail',{headers:{'Content-Type':'image/jpeg'}})
+   const parts=JSON.parse(init.body).contents[0].parts
+   seen.push([new URL(url).pathname.split('/').at(-1).split(':')[0],parts.filter(p=>p.inlineData).length])
+   return Response.json({error:{message:'Unavailable',code:503,status:'UNAVAILABLE'}},{status:503})
+  },
+ })
+ // Four specific passages cannot fill five cards: skipped before any AI call.
+ const thin=await run()
+ assert.match(thin.articleTelemetry[0].stopStage,/precheck/)
+ assert.deepEqual(seen,[])
+ await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
+ source.paragraphDetails.push({sectionIndex:3,heading:'Visitors',text:'In 1950 the town of Alder opened the gate to visitors. About 300 people came on the first day, and most of them walked 12 kilometers from the station.'})
+ const result=await run()
+ assert.deepEqual(result.articleTelemetry[0].callsByRole,{vision:2})
+ assert.deepEqual(seen,[['gemini-3.1-flash-lite',6],['gemini-3.5-flash-lite',6]])
 })

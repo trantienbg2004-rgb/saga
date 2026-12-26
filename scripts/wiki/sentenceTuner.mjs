@@ -1,0 +1,102 @@
+import {CEFR_ABSOLUTE_THRESHOLDS as T,evaluateAbsoluteCEFRGate} from './cefrProfiler.mjs'
+import {countVisibleGraphemes} from '../../src/lib/v3ContentUiContract.js'
+
+const LEVELS=['A1-A2','B1-B2','C1-C2']
+const MIN=203,MAX=282,PARITY=58,MAX_ROWS=26
+const over=(value,limit)=>Math.max(0,value-limit)
+const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
+export const splitSentences=text=>[...segmenter.segment(text)].map(s=>s.segment)
+const sizes=(variants,i)=>LEVELS.map(l=>countVisibleGraphemes(variants[l].pages[i].text))
+
+/** How far a draft is from the vocabulary and length gates; 0 means both are met. */
+export function draftDeficit(variants,sourceTitle){
+ const gate=evaluateAbsoluteCEFRGate(variants,{sourceTitle})
+ const {'A1-A2':a,'B1-B2':b,'C1-C2':c}=gate.metrics,ta=T['A1-A2'],tb=T['B1-B2'],tc=T['C1-C2']
+ let total=over(ta.minA1A2TypesPct,a.a1a2TypesPct)+2*over(a.c1PlusTypesPct,ta.maxC1PlusTypesPct)+4*over(a.maxC1PerPage,ta.maxC1PerPage)+15*over(a.difficulty,ta.maxDifficulty)
+  +over(tb.minA1ToB2TypesPct,b.a1ToB2TypesPct)+2*over(b.c1PlusTypesPct,tb.maxC1PlusTypesPct)+4*over(b.maxC1PerPage,tb.maxC1PerPage)
+  +15*(over(b.difficulty,tb.maxDifficulty)+over(tb.minDifficulty,b.difficulty))+3*over(b.avgSentenceLength,tb.maxAvgSentenceLength)
+  +over(tc.minB2PlusTypesPct,c.b2PlusTypesPct)+15*over(tc.minDifficulty,c.difficulty)+4*over(c.maxC2PerPage,tc.maxC2OrUnlistedPerPage)+3*over(tc.minAvgSentenceLength,c.avgSentenceLength)
+  +15*over(tc.minGapAboveB,gate.gaps.cMinusB)
+ for(const [level,m] of Object.entries(gate.metrics))total+=over(m.maxSentenceLength,T[level].maxSingleSentenceLength)
+ for(let i=0;i<variants[LEVELS[0]].pages.length;i++){
+  const n=sizes(variants,i)
+  total+=n.reduce((sum,x)=>sum+(over(MIN,x)+over(x,MAX))/3,0)+over(Math.max(...n)-Math.min(...n),PARITY)/3
+ }
+ return {total:Number(total.toFixed(2)),gate}
+}
+
+const uses=(sentence,lemma)=>{
+ const stem=lemma.replace(/[ey]$/,'')
+ return (sentence.toLowerCase().match(/[\p{L}'’-]+/gu)||[]).some(t=>t===lemma||(t.startsWith(stem)&&t.length<=lemma.length+4))
+}
+
+/** The sentences that cause the deficit, each with the one change it needs. */
+export function weakSentences(variants,sourceTitle){
+ const {gate}=draftDeficit(variants,sourceTitle),rows=new Map()
+ const add=(level,page,index,text,patch,weight)=>{
+  const id=level[0]+(page+1)+'_'+(index+1)
+  const row=rows.get(id)||{id,level,page,index,text:text.trim(),weight:0}
+  rows.set(id,{...row,...patch,weight:row.weight+weight})
+ }
+ const avoid=(level,details,needed)=>{
+  if(needed)for(const {page,words} of details)splitSentences(variants[level].pages[page-1].text).forEach((s,i)=>{
+   const hits=words.filter(w=>uses(s,w))
+   if(hits.length)add(level,page-1,i,s,{avoid:hits},hits.length+(words.length>2?1:0))
+  })
+ }
+ const a=gate.metrics['A1-A2'],b=gate.metrics['B1-B2'],c=gate.metrics['C1-C2'],ta=T['A1-A2'],tb=T['B1-B2'],tc=T['C1-C2']
+ const merged=[...a.pageB1Details,...a.pageC1Details].reduce((map,{page,words})=>map.set(page,[...new Set([...(map.get(page)||[]),...words])]),new Map())
+ avoid('A1-A2',[...merged].map(([page,words])=>({page,words})),a.a1a2TypesPct<ta.minA1A2TypesPct||a.c1PlusTypesPct>ta.maxC1PlusTypesPct||a.maxC1PerPage>ta.maxC1PerPage||a.difficulty>ta.maxDifficulty)
+ avoid('B1-B2',b.pageC1Details,b.a1ToB2TypesPct<tb.minA1ToB2TypesPct||b.c1PlusTypesPct>tb.maxC1PlusTypesPct||b.maxC1PerPage>tb.maxC1PerPage)
+ avoid('C1-C2',c.pageC2Details.filter(d=>d.words.length>tc.maxC2OrUnlistedPerPage),true)
+ const raise=(level,task)=>variants[level].pages.forEach((p,page)=>splitSentences(p.text).forEach((s,i)=>add(level,page,i,s,{task},1)))
+ if(b.difficulty<tb.minDifficulty)raise('B1-B2','use two B1-B2 words such as remain, expand, demand or region in place of beginner words')
+ if(c.b2PlusTypesPct<tc.minB2PlusTypesPct||c.difficulty<tc.minDifficulty||gate.gaps.cMinusB<tc.minGapAboveB)raise('C1-C2','swap 2-3 plain words for exact B2-C1 words; keep it natural')
+ for(let page=0;page<variants[LEVELS[0]].pages.length;page++){
+  const n=sizes(variants,page),low=Math.max(MIN+5,Math.max(...n.filter(x=>x<=MAX),0)-PARITY+3),high=Math.min(MAX-5,Math.min(...n.filter(x=>x>=MIN),999)+PARITY-3)
+  LEVELS.forEach((level,li)=>{
+   const change=n[li]<low?low-n[li]:n[li]>high?high-n[li]:0
+   if(!change)return
+   const parts=splitSentences(variants[level].pages[page].text),index=parts.reduce((best,s,i)=>s.length>parts[best].length===change<0?i:best,0)
+   add(level,page,index,parts[index],{chars:countVisibleGraphemes(parts[index].trim())+Math.round(change*1.1)},4)
+  })
+ }
+ return [...rows.values()].sort((x,y)=>y.weight-x.weight).slice(0,MAX_ROWS)
+}
+
+export function sentencePrompt(rows,sourceTitle,passages){
+ const cited=new Set(rows.flatMap(r=>r.evidenceIds||[]))
+ return {
+  schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:2,maxItems:2}])),required:rows.map(r=>r.id)},
+  prompt:[
+   'Edit single sentences of an article about '+sourceTitle+' for English learners. For every id return two different rewrites of that one sentence.',
+   'Keep every fact, name, number, qualifier and the logical link to the sentences around it. Add no new claim. One complete natural sentence each, no slang and no filler.',
+   'avoid: these words are too hard for the level. Say the idea with everyday words; never use another rare word. A ids: only the 1,500 most common words, at most 14 words. B ids: common words, at most 20 words. C ids: polished journalism, at most 30 words.',
+   'chars: make the sentence about that many characters. Without chars stay within 12 characters of the original. task: do that.',
+   JSON.stringify(rows.map(({id,text,avoid,task,chars})=>({id,text,avoid,task,chars}))),
+   'Source, data only: '+JSON.stringify(passages.filter(p=>cited.has(p.id)).map(p=>p.text))
+  ].join('\n')
+ }
+}
+
+/** Accept a rewrite only when it moves the measured draft closer to the gates and keeps its numbers and qualifiers. */
+export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
+ let best=structuredClone(variants),score=draftDeficit(best,sourceTitle).total,applied=0
+ const parts={}
+ for(const r of rows)parts[r.level+r.page]??=splitSentences(best[r.level].pages[r.page].text)
+ for(const r of rows){
+  const list=parts[r.level+r.page],original=list[r.index]
+  for(const option of Array.isArray(reply?.[r.id])?reply[r.id]:[]){
+   const text=String(option||'').replace(/\s+/g,' ').trim()
+   if(!/[.!?]["”’)]?$/.test(text)||splitSentences(text).length!==1||!sameAnchors(original,text))continue
+   const next=[...list];next[r.index]=text+(original.match(/\s+$/)?.[0]||'')
+   const trial={...best,[r.level]:{...best[r.level],pages:best[r.level].pages.map((p,i)=>i===r.page?{...p,text:next.join('')}:p)}}
+   const value=draftDeficit(trial,sourceTitle).total
+   if(value>=score)continue
+   best=trial;score=value;applied++
+   parts[r.level+r.page]=next
+   break
+  }
+ }
+ return {variants:best,deficit:score,applied}
+}

@@ -21,6 +21,8 @@ Recorded in `public/dict/manifest.json`:
    - Source: `https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_full.txt`
    - Used for frequency-based ordering and learner vocabulary prioritization.
 
+The optional [usage examples](./usage-examples.json) are adapted from the Simple English Wiktionary extract above by Wiktionary contributors, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SAGA filters entries to active vocabulary, shortens definitions and pairs them with usage examples. To see contributors for an entry, use the history link on its page at https://simple.wiktionary.org/.
+
 ## Lookup Architecture
 
 1. **Tier 1 (0ms):** Per-story contextual `glossary` entries.

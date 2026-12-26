@@ -118,6 +118,8 @@ test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate 
   assert.equal(passRes.ok, true, `Expected valid V3 candidate to pass staged layout gate at 390x844: ${JSON.stringify(passRes.failed)}`)
   assert.equal(passRes.missingCoverage.length, 0)
   assert.ok(passRes.totalChecks > 0)
+  assert.equal(passRes.photoAreas.length, passRes.totalChecks)
+  assert.ok(passRes.photoAreas.every(m => m.photoArea > 0))
   assert.ok(Number.isFinite(passRes.durationMs))
 
   // Now inject severe text overflow on C1-C2 page 1 -> real Chromium MUST reject on BOTH portrait (390x844) and 2-col landscape (844x390)
@@ -145,6 +147,29 @@ test('staging rejects empty and incomplete coverage even if renderer claims succ
       runLayoutGateImpl: async () => ({ ok: true, totalChecks: 0, passedChecks: 0 }),
     }), /Incomplete staged/)
   } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('legacy fresh-catalog CLI refuses direct replacement before reading drafts', () => {
+  assert.throws(() => execSync('node scripts/wiki/build-fresh-catalog.mjs --publish', {
+    cwd: ROOT, stdio: 'pipe',
+  }), /Direct replacement disabled/)
+})
+
+test('staging a linked benchmark build never writes candidates through to dist', async () => {
+  const root = makeTempRootWithDist()
+  const linked = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-linked-'))
+  try {
+    fs.symlinkSync(path.join(root, 'dist'), path.join(linked, 'dist'), 'junction')
+    const stage = await prepareIsolatedStaging({ root: linked, candidates: [loadSampleV3Candidate()] })
+    try {
+      assert.ok(fs.existsSync(path.join(stage.wikiDir, 'manifest.json')))
+      assert.equal(fs.lstatSync(stage.distDir).isSymbolicLink(), false)
+      assert.equal(fs.existsSync(path.join(root, 'dist', 'wiki-reader')), false)
+    } finally { stage.cleanup() }
+  } finally {
+    fs.rmSync(linked, { recursive: true, force: true })
     fs.rmSync(root, { recursive: true, force: true })
   }
 })

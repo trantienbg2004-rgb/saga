@@ -11,6 +11,8 @@
  * - Keeps preliminary 0-AI source probe reports strictly separate from full editorial staging.
  */
 import fsSync from 'node:fs'
+import { createBrowserPixelDecoder } from './lib/pixelDiagramDetector.mjs'
+import { WikiApiPause } from './wiki/source.mjs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -20,7 +22,7 @@ import { buildRoundRobinOrder, runPublishWikiBatch } from './publish_wiki_batch.
 import { prepareArticleCandidate, runPreparePool } from './wiki/preparePool.mjs'
 import { createEngineCache } from './wiki/engineCache.mjs'
 import { fetchOpenSourceCandidates } from './wiki/openSources.mjs'
-import { DEFAULT_GROQ_MODELS, FREE_TIER_ALLOWED_MODEL_RE, assertFreeTierGuard } from './lib/llmRouter.mjs'
+import { resolveProviderKeys, DEFAULT_GROQ_MODELS, FREE_TIER_ALLOWED_MODEL_RE, assertFreeTierGuard } from './lib/llmRouter.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_QUEUE = path.join(ROOT, 'data', 'wiki_queue.json')
@@ -51,13 +53,22 @@ function parseCliArgs(argv = process.argv.slice(2)) {
     else if (a.startsWith('--report=')) opts.reportFile = a.split('=')[1] || ''
     else if (a.startsWith('--artifact-dir=')) opts.artifactDir = a.split('=')[1] || ''
   }
+  if (!/^[a-z0-9-]+$/i.test(opts.mode)) throw Error('Invalid benchmark mode')
   return opts
 }
 
-export function createCountingFetch(baseFetch = fetch) {
+export function measuredYield(http, measured, tokens, published) {
+  return {
+    unmeasuredRequests: Math.max(0, http - measured),
+    tokensPerPublished: published && http > 0 && measured === http ? Math.round(tokens / published) : null,
+  }
+}
+
+export function createCountingFetch(baseFetch = fetch, checkpoint = null) {
   const stats = {
     totalHttpRequests: 0,
     httpErrors: 0,
+    aiResponses: [],
     byCategory: {
       wikipedia: 0,
       commons: 0,
@@ -86,18 +97,53 @@ export function createCountingFetch(baseFetch = fetch) {
     }
     return 'other'
   }
-  const wrapped = async (input, init) => {
+  const wrapped = async (input, init, role) => {
     const url = typeof input === 'string' ? input : (input?.url || '')
     const cat = classify(url)
     stats.totalHttpRequests++
     stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1
+    const ai = cat === 'gemini' || cat === 'groq'
+    const row = { provider: cat, status: null, limits: {} }
+    if (ai) {
+      if (typeof role === 'string' && /^[a-z_]+$/.test(role)) row.role = role
+      const model = url.split('?')[0].match(/\/models\/(gemini-[\d.]+-flash(?:-lite)?):generateContent$/)?.[1]
+      if (model) row.model = model
+      checkpoint?.(structuredClone(stats))
+    }
     try {
       const res = await baseFetch(input, init)
+      if (ai) {
+        const limits = {}
+        for (const name of ['limit-requests', 'remaining-requests', 'limit-tokens', 'remaining-tokens']) {
+          const raw = res.headers?.get?.('x-ratelimit-' + name)
+          if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) limits[name] = Number(raw)
+        }
+        // Count billable output even when the editor later rejects malformed or truncated JSON.
+        row.status = res.status
+        row.limits = limits
+        if (res.clone) {
+          const data = await res.clone().json().catch(() => null)
+          const usage = data?.usageMetadata || data?.usage
+          const total = usage?.totalTokenCount ?? usage?.total_tokens
+          if (Number.isSafeInteger(total) && total > 0) {
+            row.tokens = total
+            const input = usage.promptTokenCount ?? usage.prompt_tokens
+            const thinking = usage.thoughtsTokenCount ?? usage.completion_tokens_details?.reasoning_tokens
+            if (Number.isSafeInteger(input) && input >= 0) row.input = input
+            if (Number.isSafeInteger(thinking) && thinking >= 0) row.thinking = thinking
+          }
+        }
+      }
       if (!res?.ok) stats.httpErrors++
       return res
     } catch (err) {
       stats.httpErrors++
       throw err
+    } finally {
+      if (ai) {
+        stats.aiResponses.push(row)
+        checkpoint?.(structuredClone(stats))
+      }
     }
   }
   wrapped.isLiveFetch = true
@@ -106,10 +152,7 @@ export function createCountingFetch(baseFetch = fetch) {
 }
 
 export function verifyFreeTierRoutes(env = process.env) {
-  const geminiNames = ['GEMINI_API_KEY', 'GEMINI_API_KEYS', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'SAGA_IMAGE_TEST_API_KEY']
-  const groqNames = ['GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3']
-  const geminiPresent = geminiNames.filter(k => String(env[k] || '').trim().length > 0)
-  const groqPresent = groqNames.filter(k => String(env[k] || '').trim().length > 0)
+  const { gemini: geminiPresent, groq: groqPresent } = resolveProviderKeys(env)
 
   const configuredModels = [
     env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
@@ -174,6 +217,7 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
   const usedImages = new Set()
   const bufferCache = new Map()
   const details = []
+  const pixelDecoder = await createBrowserPixelDecoder()
   let ready = 0
   let skippedPhotos = 0
   let errors = 0
@@ -188,7 +232,8 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
           cache,
           bufferCache,
           minPhotos: 5,
-          targetPhotos: 7,
+          targetPhotos: 16,
+          pixelDecoder,
           skipPixel: false,
         })
         if (res.ok) {
@@ -228,18 +273,20 @@ async function runLiveSourceProbe({ limit = 10, offset = 0, includeOpenSources =
           reason: err.message,
           ms: Date.now() - t0,
         })
+        if (err instanceof WikiApiPause) break
       }
     }
   } finally {
+    await pixelDecoder.close()
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
   }
 
   return {
     reportType: 'preliminary-source-probe-0-ai',
     aiCalls: 0,
-    candidatesTested: candidates.length,
+    candidatesTested: details.length,
     readyCount: ready,
-    readyRate: candidates.length ? Number((ready / candidates.length).toFixed(3)) : 0,
+    readyRate: details.length ? Number((ready / details.length).toFixed(3)) : 0,
     skippedPhotos,
     errors,
     httpRequests: countingFetch.getStats(),
@@ -290,7 +337,13 @@ async function runRealStagingBenchmark({
   process.env.SAGA_PIXEL_FILTER = '1'
 
   const startedAt = Date.now()
-  const countingFetch = createCountingFetch(fetch)
+  if (artifactDir) await fs.mkdir(artifactDir, { recursive: true })
+  const countingFetch = createCountingFetch(fetch, artifactDir ? stats => {
+    // A process may stop before the final report. Never persist inputs, prompts, bodies or URLs.
+    const file = path.join(artifactDir, 'http-progress.json')
+    fsSync.writeFileSync(file + '.tmp', JSON.stringify(stats))
+    fsSync.renameSync(file + '.tmp', file)
+  } : null)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
   let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
   if (includeOpenSources) {
@@ -304,7 +357,9 @@ async function runRealStagingBenchmark({
   const outputRoot = path.join(tmpDir, 'out')
   const stagingQueueFile = path.join(tmpDir, 'staging_queue.json')
   const isolatedPoolFile = path.join(tmpDir, 'prepared_pool.json')
-  const cacheDir = path.join(tmpDir, 'cache')
+  const resume = process.env.SAGA_RESUME_STAGING === '1' && process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_TEMP
+  const stateDir = resume ? path.join(process.env.RUNNER_TEMP, 'saga-staging', mode) : tmpDir
+  const cacheDir = path.join(stateDir, 'cache')
 
   try {
     await prepareIsolatedOutputRoot(ROOT, outputRoot)
@@ -341,6 +396,9 @@ async function runRealStagingBenchmark({
       queueFile: stagingQueueFile,
       preparedPoolFile: isolatedPoolFile,
       engineCache: isolatedCache,
+      ...(resume ? { maxRuntimeMs: 15 * 60_000 } : {}),
+      checkpointDir: path.join(stateDir, 'checkpoints'),
+      providerStateFile: path.join(stateDir, 'provider_state.json'),
       fetchImpl: countingFetch,
       loreCardsV2: true,
       maxArticles: candidates.length,
@@ -390,6 +448,8 @@ async function runRealStagingBenchmark({
 
     if (artifactDir) {
       await fs.mkdir(artifactDir, { recursive: true })
+      const failures = path.join(outputRoot, 'data', 'failed-drafts')
+      if (fsSync.existsSync(failures)) await fs.cp(failures, path.join(artifactDir, 'failed-drafts'), { recursive: true })
       const stagedWikiDir = path.join(outputRoot, 'public', 'wiki-reader')
       if (fsSync.existsSync(stagedWikiDir)) {
         await fs.cp(stagedWikiDir, path.join(artifactDir, 'staged-wiki-reader'), { recursive: true })
@@ -411,10 +471,17 @@ async function runRealStagingBenchmark({
     const finalHttp = countingFetch.getStats()
     const httpAiRequests = Number(finalHttp.byCategory.gemini || 0) + Number(finalHttp.byCategory.groq || 0)
     const httpSourceRequests = finalHttp.totalHttpRequests - httpAiRequests
+    const measured = finalHttp.aiResponses.filter(row => row.tokens)
+    const measuredTokens = measured.reduce((n, row) => n + row.tokens, 0)
 
     return {
-      ok: true,
+      ok: published > 0,
       reportType: 'full-staging-benchmark',
+      aiCandidates: (res.articleTelemetry || []).filter(o => Object.values(o.callsByRole || {}).some(n => n > 0)).length,
+      firstPassThroughGates: (res.articleTelemetry || []).filter(o => o.outcome === 'published' && o.firstDraftClean && o.callsByRole?.single_pass === 1 && !Object.keys(o.callsByRole).some(k => /patch|repair|rewrite/.test(k))).length,
+      outcomes: (res.articleTelemetry || []).map(({ title, outcome, stopStage, errorCategory, reasons, callsByRole, callsByProvider, writers, reviewer, bands, firstDraftClean, failureCode }) =>
+        ({ title, outcome, stopStage, errorCategory, callsByRole, callsByProvider, writers, reviewer, bands, firstDraftClean, failureCode,
+          ...(['skipped_quality', 'skipped_no_lead_image', 'skipped_precheck'].includes(outcome) || stopStage === 'catalog' || stopStage === 'final_review' ? { reasons } : {}) })),
       productionConfigParity: {
         loreCardsV2: true,
         SAGA_EDITORIAL_LAYOUT: process.env.SAGA_EDITORIAL_LAYOUT,
@@ -424,6 +491,7 @@ async function runRealStagingBenchmark({
         renderedLayoutGateEnabled: true,
         isolatedOutputRoot: true,
         isolatedCache: true,
+        resumeEnabled: Boolean(resume),
       },
       billingGuard: {
         freeTierRoutesOnly: routeCheck.freeTierRoutesOnly,
@@ -432,7 +500,8 @@ async function runRealStagingBenchmark({
         keyCounts: { gemini: routeCheck.geminiKeyCount, groq: routeCheck.groqKeyCount },
       },
       editorialMode: mode,
-      candidatesAttempted: candidates.length,
+      candidateTitles: candidates.map(item => item.title),
+      candidatesAttempted: res.scannedCount,
       preparedPoolStage: {
         readyCount: prepRes.ready,
         eligibleRate: candidates.length ? Number((prepRes.ready / candidates.length).toFixed(3)) : 0,
@@ -457,17 +526,17 @@ async function runRealStagingBenchmark({
       routerCalls: routerTotalCalls,
       directAndVisionCalls: directCalls,
       directFailedCalls: Number(res.tokenStats?.directFailedCalls || 0),
-      aiRequestsPerPublished: published ? Number((totalAiRequests / published).toFixed(2)) : null,
+      aiRequestsPerPublished: published ? Number((httpAiRequests / published).toFixed(2)) : null,
       sourceHttpRequests: httpSourceRequests,
       sourceHttpRequestsPerPublished: published ? Number((httpSourceRequests / published).toFixed(2)) : null,
       inputTokens,
       outputTokens,
       totalTokens,
-      measuredCalls: Number(res.tokenStats?.measuredCalls || 0),
-      measuredTokens: Number(res.tokenStats?.measuredTokens || 0),
+      measuredCalls: measured.length,
+      measuredTokens,
       estimatedCalls: Number(res.tokenStats?.estimatedCalls || 0),
       estimatedTokens: Number(res.tokenStats?.estimatedTokens || 0),
-      tokensPerPublished: published ? Math.round(totalTokens / published) : null,
+      ...measuredYield(httpAiRequests, measured.length, measuredTokens, published),
       byRole: res.tokenStats?.byRole || {},
       httpRequests: finalHttp,
       httpRequestsPerPublished: published ? Number((finalHttp.totalHttpRequests / published).toFixed(2)) : null,
@@ -516,9 +585,9 @@ async function main() {
       console.log(`First-Pass By Level (pre-repair): ${fpSummary}`)
     }
     console.log(`Single-Pass: ${result.singlePassSuccess}/${result.singlePassAttempts} (${Math.round(result.singlePassSuccessRate * 100)}%) | Fallbacks: ${result.threeStepFallback} (${Math.round(result.fallbackRate * 100)}%)`)
-    console.log(`Total AI Requests (incl. Vision/retry/repair/failed): ${result.totalAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
+    console.log(`AI HTTP requests (incl. vision/retry/repair/failed): ${result.httpAiRequests} (avg/pub=${result.aiRequestsPerPublished ?? 'n/a'})`)
     console.log(`Real HTTP Requests: ${result.httpRequests.totalHttpRequests} (avg/pub=${result.httpRequestsPerPublished ?? 'n/a'}, errors=${result.httpRequests.httpErrors})`)
-    console.log(`Tokens: total=${result.totalTokens} (in=${result.inputTokens}, out=${result.outputTokens}, avg/pub=${result.tokensPerPublished ?? 'n/a'})`)
+    console.log(`Tokens: measured=${result.measuredTokens}, unknown requests=${result.unmeasuredRequests}, estimated=${result.estimatedTokens} (in=${result.inputTokens}, out=${result.outputTokens}, avg/pub=${result.tokensPerPublished ?? 'n/a'})`)
     console.log(`Elapsed: ${result.elapsedSeconds}s | StopReason: ${result.stopReason}`)
     console.log(`Billing Guard: ${result.billingGuard.billingNote}`)
   }

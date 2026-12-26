@@ -111,7 +111,7 @@ function createLocalDictFetch(dictRoot) {
   }
 }
 
-function isSimpleDefinition(lemma, en, sourceTitle) {
+export function isSimpleDefinition(lemma, en, sourceTitle) {
   const check = validateStoryGlossaryTier1(
     { 'A1-A2': { pages: [{ text: 'Simple check.' }] } },
     { glossary: { [lemma]: { lemma, en } }, inflections: {} },
@@ -167,6 +167,7 @@ export async function hydrateGlossaryDeterministic({
   variants,
   sourceTitle = '',
   existingGlossary = {},
+  reviewed = false,
   existingInflections = {},
   existingPhrases = [],
   rootDir = ROOT,
@@ -175,6 +176,16 @@ export async function hydrateGlossaryDeterministic({
   cache = null,
 } = {}) {
   const glossary = structuredClone(existingGlossary || {})
+  // A full sentence reused for unrelated lemmas is not a reliable contextual definition.
+  if (reviewed) {
+    const entries = Object.entries(glossary).filter(([, entry]) =>
+      typeof entry?.en === 'string' && entry.en.trim().length >= 45 && /[.!?]$/.test(entry.en.trim()))
+    for (const group of Map.groupBy(entries, ([, entry]) => entry.en.trim()).values()) {
+      if (new Set(group.map(([key, entry]) => entry.lemma || key)).size > 1) {
+        for (const [key] of group) delete glossary[key]
+      }
+    }
+  }
   const inflections = structuredClone(existingInflections || {})
   const phrases = Array.isArray(existingPhrases) ? [...existingPhrases] : []
 
@@ -208,7 +219,7 @@ export async function hydrateGlossaryDeterministic({
     const primarySentence = lemmaSentences[0] || ''
     const sentenceTerms = extractContentTerms(lemmaSentences.join(' '), lemma)
 
-    const cached = cache?.get?.('glossary', lemma)
+    const cached = cache?.get?.('glossary', reviewed ? 'reviewed-v1:' + lemma : lemma)
     if (cached && cached.en && isSimpleDefinition(lemma, cached.en, sourceTitle)) {
       const ctxMatch = scoreContextMatch(cached.en, {
         lemma,
@@ -301,7 +312,7 @@ export function buildMicroGlossaryDeltaPrompt({ sourceTitle, variants, missingLe
   ].filter(Boolean).join('\n')
 }
 
-export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '', variants = null, cache = null } = {}) {
+export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '', variants = null, cache = null, reviewed = false } = {}) {
   if (!cache?.set || !glossary || typeof glossary !== 'object') return 0
   const sentences = variants ? collectStorySentences(variants) : []
   let saved = 0
@@ -310,7 +321,7 @@ export function cacheValidatedGlossaryEntries(glossary = {}, { sourceTitle = '',
     if (!isSimpleDefinition(lemma, entry.en, sourceTitle)) continue
     const lemmaSentences = sentences.length ? findLemmaSentences(lemma, sentences) : []
     const ctxTerms = [...extractContentTerms(`${sourceTitle} ${lemmaSentences.join(' ')} ${entry.en}`, lemma)].slice(0, 16)
-    cache.set('glossary', lemma, {
+    cache.set('glossary', reviewed ? 'reviewed-v1:' + lemma : lemma, {
       lemma,
       ipa: String(entry.ipa || ''),
       pos: String(entry.pos || ''),

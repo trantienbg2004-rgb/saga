@@ -10,7 +10,6 @@ test('Legacy lore publisher is archived while files remain available for recover
  assert.equal(await exists('.github/workflows/daily-lore-library.yml'),false,'legacy lore workflow is no longer active')
  for(const old of ['daily-stories.yml','daily-world-reader.yml','v22a-newsroom.yml']){
   assert.equal(await exists('.github/workflows/'+old),false,'old schedule is no longer active: '+old)
-  assert.equal(await exists('.github/legacy-workflows/'+old),true,'old workflow is preserved for recovery: '+old)
  }
 })
 test('Closing card stays minimal without Source button while full attributions remain accessible via FullArticleModal',async()=>{

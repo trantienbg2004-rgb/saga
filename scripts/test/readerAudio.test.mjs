@@ -334,6 +334,13 @@ test('page.audioUrl plays via HTMLAudioElement first and falls back seamlessly t
   assert.equal(controller.getSentenceIndex(), null)
 })
 
+test('Accent buttons request the selected locale, not a recording with an unknown accent', async () => {
+  const { synth, spoken } = createMockSynth([{ name: 'Daniel', lang: 'en-GB' }, { name: 'Samantha', lang: 'en-US' }])
+  const controller = createArticleReaderController({ synth, UtteranceCtor: MockUtterance, fetchImpl: () => assert.fail() })
+  for (const locale of ['en-GB', 'en-US']) await controller.playWordPronunciation('take place', { locale })
+  assert.deepEqual(spoken.map(s => [s.voice,s.lang]), [['Daniel','en-GB'],['Samantha','en-US']])
+})
+
 test('playWordPronunciation stops active article narration, clears activeSentenceIndex, and prefers Wikimedia audio with TTS fallback', async () => {
   clearWordAudioCache()
   const { synth, spoken } = createMockSynth([{ name: 'Samantha (Enhanced)', lang: 'en-US' }])

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { canonicalStoryKey, readWikiCatalog } from './catalog.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
-import { fetchWikipediaParsePage, WikiApiPause } from './source.mjs'
+import { fetchWikipediaParsePage, WikiApiPause, deferWikimedia } from './source.mjs'
 import { collectTwoTierArticlePhotos } from './batch-media.mjs'
 import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources.mjs'
 import { createEngineCache } from './engineCache.mjs'
@@ -142,7 +142,7 @@ export async function prepareArticleCandidate(item, {
   cache = null,
   bufferCache = null,
   minPhotos = 5,
-  targetPhotos = 7,
+  targetPhotos = 16,
   skipPixel = false,
 } = {}) {
   const isOpen = Boolean(item?.sourceOrigin && item.sourceOrigin !== 'wikipedia')
@@ -306,13 +306,22 @@ export async function runPreparePool({
   let timedOut = false
   const bufferCache = new Map()
 
-  if (process.env.SAGA_PRECHECK_ENABLED !== '0' && candidates.length) {
-    await probePendingCandidatesBatch(candidates, { fetchImpl, maxItems: maxScan })
+  let paused = activeCache.get('media', 'wikiRetryAt') > Date.now()
+  if (!paused && process.env.SAGA_PRECHECK_ENABLED !== '0' && candidates.length) {
+    try {
+      const result = await probePendingCandidatesBatch(candidates, { fetchImpl, maxItems: maxScan })
+      queueDirty = result.probed > 0
+    } catch (err) {
+      if (!(err instanceof WikiApiPause)) throw err
+      deferWikimedia(activeCache, err)
+      paused = true
+    }
   }
 
   try {
     for (const item of candidates) {
       if (pool.items.length >= targetReady || scanned >= maxScan) break
+      if (paused && (!item.sourceOrigin || item.sourceOrigin === 'wikipedia')) continue
       if (Date.now() >= deadlineMs) {
         timedOut = true
         break
@@ -338,7 +347,7 @@ export async function runPreparePool({
           cache: activeCache,
           bufferCache,
           minPhotos,
-          targetPhotos: minPhotos + 2,
+          targetPhotos: 16,
           skipPixel,
         })
         if (!res.ok) {
@@ -360,15 +369,20 @@ export async function runPreparePool({
         pool.items.push(res.packet)
         added++
       } catch (err) {
-        if (err instanceof WikiApiPause) break
+        if (err instanceof WikiApiPause) {
+          item.retryAfter = deferWikimedia(activeCache, err)
+          paused = queueDirty = true
+        } else {
+          console.warn('[pool] Candidate deferred:', item.title, err.message)
+        }
       }
     }
   } finally {
     if (pixelDecoder) await pixelDecoder.close().catch(() => {})
-    await savePreparedPool(poolFile, pool).catch(() => {})
     activeCache.flush()
+    await savePreparedPool(poolFile, pool)
     if (queueDirty) {
-      await writeJsonAtomic(queueFile, queue).catch(() => {})
+      await writeJsonAtomic(queueFile, queue)
     }
   }
   return { ready: pool.items.length, added, skippedNoImage, skippedPrecheck, scanned, timedOut, poolFile }

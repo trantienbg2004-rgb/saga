@@ -112,7 +112,7 @@ jobs:
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED || '0' }}
-          SAGA_EDITORIAL_MODE: 'auto'
+          SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
@@ -305,6 +305,9 @@ jobs:
           if [ -z "$PUBLISHED_COUNT" ] || [ -z "$STOP_REASON" ] || [ -z "$HAS_VALID_CHANGES" ]; then
             echo "ERROR: Publish step failed to emit required outputs (published_count, stop_reason, has_valid_changes)."
             exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && [ "$PUBLISHED_COUNT" = "0" ]; then
+            echo "::warning title=No articles published::Check quota, source, photo and quality outcomes in the run summary."
           fi
           if [ "$VERIFY_OUTCOME" != "success" ]; then
             echo "ERROR: Catalog or queue verification failed."

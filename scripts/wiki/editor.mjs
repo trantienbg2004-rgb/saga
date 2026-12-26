@@ -1,6 +1,7 @@
-import { CONTRACT_PAGE_CHAR_BOUNDS as bounds } from '../lib/storyContract.mjs'
+import { CONTRACT_MAX_PAGES, CONTRACT_PAGE_CHAR_BOUNDS as bounds } from '../lib/storyContract.mjs'
 /** Source-grounded, bounded CEFR editing. Valid prose is never regenerated on a
  * network error; a failed candidate remains in the branch checkpoint. */
+import {validatePageEvidence} from '../../src/lib/v3ContentUiContract.js'
 import {createHash} from 'node:crypto'
 import {WIKI_TOPICS} from './discovery.mjs'
 
@@ -27,7 +28,7 @@ const GLOSSARY_ITEM_SCHEMA={type:'object',properties:{
  ipa:{type:'string'},vi_context:{type:'string'},en_def:{type:'string'},
  cefr:{type:'string',enum:['A1','A2','B1','B2','C1','C2']},
 },required:['surface','lemma','type','pos','ipa','vi_context','en_def','cefr']}
-const LEVEL_SCHEMA={type:'object',properties:{headline:{type:'string'},pages:{type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:7},
+const LEVEL_SCHEMA={type:'object',properties:{headline:{type:'string'},pages:{type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:CONTRACT_MAX_PAGES},
  glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA,minItems:15,maxItems:30}},
  required:['headline','pages']}
 const STORY_SCHEMA={anyOf:[
@@ -36,7 +37,7 @@ const STORY_SCHEMA={anyOf:[
   required:LEVELS}},required:['variants']}
 ]}
 const AUDIT_SCHEMA={type:'object',properties:{accepted:{type:'boolean'},issues:{type:'array',items:{type:'object',
- properties:{level:{type:'string',enum:LEVELS},page:{type:'integer',minimum:1,maximum:7},reason:{type:'string'}},
+ properties:{level:{type:'string',enum:LEVELS},page:{type:'integer',minimum:1,maximum:CONTRACT_MAX_PAGES},reason:{type:'string'}},
  required:['level','page','reason']}}},required:['accepted','issues']}
 const count=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
 const digest=text=>createHash('sha256').update(text).digest('hex')
@@ -87,7 +88,7 @@ export function selectWikiEvidence(source,{maxWords=4200}={}){
 
 export function wikiStoryPrompt(source,topic,evidence){
  const sourceText=evidence.map(row=>`${row.id} [${row.heading}] ${row.text}`).join('\n\n')
- return `Write one engaging, factual English world-knowledge story from this EXACT English Wikipedia revision. Return JSON only.\n\nTitle: ${source.sourceTitle}\nWikipedia page ID: ${source.pageId}\nRevision ID: ${source.sourceRevisionId}\nSAGA topic: ${topic}\n\nRules:\n- Read ALL provided sections of the Wikipedia article before drafting so the story covers the full arc across multiple sections rather than summarizing only the lead. Every page should stay tightly anchored to its cited section's facts so any embedded Wikipedia photograph from that section matches the page text across all three levels.\n- This is narrative nonfiction for English learners, neither a news brief nor a copied encyclopedia entry. Open with a grounded hook, explain context, develop concrete details across the article's major sections, close naturally. Do not invent dialogue, inner thoughts, motives, scenes, quotations, people, dates or numbers.\n- Preserve uncertainty precisely: a proposed or debated feature must remain proposed or debated in EVERY level. "Could" alone does not turn a debated capability into an established one. Do not transfer limitations of a modern reconstruction or simulation to the historical original. If a claim lacks direct support in the cited passages, omit it.\n- Produce independent A1-A2, B1-B2 and C1-C2 versions of the SAME core facts. A1-A2 uses everyday words and mostly simple sentences; B1-B2 uses clear natural prose and explains any unavoidable topic term right in the sentence; C1-C2 adds analytic precision without rare words for their own sake. Distinct curiosity-driven headlines in Title Case (no "[Topic]: [A, B, and C]" textbook colons), each at most 44 characters.\n- Prefer 5 to 6 complete pages PER level (valid exception range 4 to 8 only when Wikipedia evidence warrants it). Target ${bounds.targetMin}–${bounds.targetMax} characters per page across ALL three levels (hard bounds ${bounds.min}–${bounds.max} characters on EVERY page including the last page; max ${bounds.maxLevelDiff} characters difference between the longest and shortest level on the same page). Distinguish levels by vocabulary, grammar, and phrasing rather than making A1-A2 shorter. Never use generic closing filler sentences. Every page must cite one or more evidence IDs whose exact source passages support its substantive claims.\n- Also include an optional "glossary" array of 15-30 key words, phrasal verbs, collocations, or idioms PER level, each with: {"surface":"exact substring in that level's text","lemma":"base form","type":"word|phrasal_verb|collocation|idiom","pos":"noun|verb|adj|adv|prep|phrase","ipa":"/ipa/","vi_context":"short natural Vietnamese meaning matching that exact sentence","en_def":"Cambridge Learner's Dictionary style simple English definition (A1-B1 words only, max 15 words)","cefr":"A1|A2|B1|B2|C1|C2"}.\n- Cite only the numbered source passages below. If the evidence cannot support a complete, interesting story, return {"rejectReason":"insufficient source evidence"} instead.\n- JSON shape: {"variants":{"A1-A2":{"headline":"...","pages":[{"text":"...","evidenceIds":["P1"]}],"glossary":[...]},"B1-B2":{...},"C1-C2":{...}}}. Do not include an outline, image URLs, invented citations, or HTML. Count characters on every page before returning; complete short pages using only cited facts or reduce card count (min 4).\n\nSOURCE PASSAGES:\n${sourceText}`
+ return `Write one engaging, factual English world-knowledge story from this EXACT English Wikipedia revision. Return JSON only.\n\nTitle: ${source.sourceTitle}\nWikipedia page ID: ${source.pageId}\nRevision ID: ${source.sourceRevisionId}\nSAGA topic: ${topic}\n\nRules:\n- Read ALL provided sections of the Wikipedia article before drafting so the story covers the full arc across multiple sections rather than summarizing only the lead. Keep equal page counts. At each index explain the same new fact with the same cited supporting passage across all levels, simplifying language but not omitting qualifications. Every page should stay tightly anchored to its cited section's facts so any embedded Wikipedia photograph from that section matches the page text across all three levels.\n- This is narrative nonfiction for English learners, neither a news brief nor a copied encyclopedia entry. Open with a grounded hook, explain context, develop concrete details across the article's major sections, close naturally. Do not invent dialogue, inner thoughts, motives, scenes, quotations, people, dates or numbers.\n- Preserve uncertainty precisely: a proposed or debated feature must remain proposed or debated in EVERY level. "Could" alone does not turn a debated capability into an established one. Do not transfer limitations of a modern reconstruction or simulation to the historical original. If a claim lacks direct support in the cited passages, omit it.\n- Produce independent A1-A2, B1-B2 and C1-C2 versions of the SAME core facts. A1-A2 uses everyday words and mostly simple sentences; B1-B2 uses clear natural prose and explains any unavoidable topic term right in the sentence; C1-C2 adds analytic precision without rare words for their own sake. Distinct curiosity-driven headlines in Title Case (no "[Topic]: [A, B, and C]" textbook colons), each at most 44 characters.\n- Choose 4 to 8 complete pages by distinct supported ideas and matching photographs, not a target count. Target ${bounds.targetMin}–${bounds.targetMax} characters per page across ALL three levels (hard bounds ${bounds.min}–${bounds.max} characters on EVERY page including the last page; max ${bounds.maxLevelDiff} characters difference between the longest and shortest level on the same page). Distinguish levels by vocabulary, grammar, and phrasing rather than making A1-A2 shorter. Never use generic closing filler sentences. Every page must cite one or more evidence IDs whose exact source passages support its substantive claims.\n- Also include an optional "glossary" array of 15-30 key words, phrasal verbs, collocations, or idioms PER level, each with: {"surface":"exact substring in that level's text","lemma":"base form","type":"word|phrasal_verb|collocation|idiom","pos":"noun|verb|adj|adv|prep|phrase","ipa":"/ipa/","vi_context":"short natural Vietnamese meaning matching that exact sentence","en_def":"Cambridge Learner's Dictionary style simple English definition (A1-B1 words only, max 15 words)","cefr":"A1|A2|B1|B2|C1|C2"}.\n- Cite only the numbered source passages below. If the evidence cannot support a complete, interesting story, return {"rejectReason":"insufficient source evidence"} instead.\n- JSON shape: {"variants":{"A1-A2":{"headline":"...","pages":[{"text":"...","evidenceIds":["P1"]}],"glossary":[...]},"B1-B2":{...},"C1-C2":{...}}}. Do not include an outline, image URLs, invented citations, or HTML. Count characters on every page before returning; complete short pages using only cited facts or reduce card count (min 4).\n\nSOURCE PASSAGES:\n${sourceText}`
 }
 
 export class GeminiWikiPause extends Error{
@@ -162,12 +163,13 @@ export function validateWikiDraft(result,{source,topic,evidence}={}){
  const sourceText=evidence.map(row=>row.text).join(' ')+' '+source.sourceTitle
  const byId=new Map(evidence.map(row=>[row.id,row.text]))
  const variants=result?.variants||{}
+ errors.push(...validatePageEvidence(variants,evidence))
  const allSourceTerms=significant(sourceText)
  for(const level of LEVELS){
   const variant=variants[level]
   if(!variant||typeof variant.headline!=='string'||variant.headline.length<10||variant.headline.length>60)errors.push(`${level}:headline`)
   const pages=variant?.pages
-  if(!Array.isArray(pages)||pages.length<5||pages.length>7){errors.push(`${level}:page-count`);continue}
+  if(!Array.isArray(pages)||pages.length<5||pages.length>CONTRACT_MAX_PAGES){errors.push(`${level}:page-count`);continue}
   for(const [index,page] of pages.entries()){
    const label=`${level}:page-${index+1}`
    const words=count(page?.text)
@@ -198,7 +200,7 @@ export function validateWikiDraft(result,{source,topic,evidence}={}){
 export function wikiAuditPrompt(source,evidence,result){
  const cited=evidence.map(row=>`${row.id} [${row.heading}] ${row.text}`).join('\n\n')
  return `Audit this English-learning adaptation against ONLY the pinned Wikipedia passages below. Return JSON only.
-Check factual claims in all three levels, including dates, names, numbers, causal claims and uncertainty. A claim must be supported by that page's cited evidence IDs; do not reject a concise or simply written page merely for style. Treat debated reconstructions as uncertain in every level. Reject claims that transfer a modern simulation's limits to a historical original. Reject material repetition or invented filler. Do not repair the story.
+Check factual claims in all three levels, including dates, names, numbers, causal claims and uncertainty. A claim must be supported by that page's cited evidence IDs; do not reject a concise or simply written page merely for style. Treat debated reconstructions as uncertain in every level. Reject claims that transfer a modern simulation's limits to a historical original. Reject different core facts at the same page index, material repetition or invented filler. Do not repair the story.
 Return {"accepted":true,"issues":[]} only if all pages are supported. Otherwise return {"accepted":false,"issues":[{"level":"A1-A2","page":1,"reason":"short concrete explanation"}]}.
 Title: ${source.sourceTitle}; revision: ${source.sourceRevisionId}
 PASSAGES:\n${cited}
@@ -206,8 +208,8 @@ STORY:\n${JSON.stringify(result.variants)}`
 }
 
 export function validateWikiAudit(result){
- if(typeof result?.accepted!=='boolean'||!Array.isArray(result.issues)||result.issues.length>30||
-  result.issues.some(issue=>!LEVELS.includes(issue?.level)||!Number.isSafeInteger(issue.page)||issue.page<1||issue.page>7||
+ if(typeof result?.accepted!=='boolean'||!Array.isArray(result.issues)||result.issues.length>3*CONTRACT_MAX_PAGES||
+  result.issues.some(issue=>!LEVELS.includes(issue?.level)||!Number.isSafeInteger(issue.page)||issue.page<1||issue.page>CONTRACT_MAX_PAGES||
    typeof issue.reason!=='string'||issue.reason.length<8||issue.reason.length>250))
   throw new GeminiWikiPause('Gemini returned invalid editorial audit; preserve candidate')
  return {accepted:result.accepted&&result.issues.length===0,
@@ -230,7 +232,7 @@ export function wikiRepairSchema(errors){
  for(const [level,items] of Object.entries(targets)){
   const properties={}
   if(items.includes('headline'))properties.headline={type:'string'}
-  if(items.includes('page-count'))properties.pages={type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:7}
+  if(items.includes('page-count'))properties.pages={type:'array',items:PAGE_SCHEMA,minItems:5,maxItems:CONTRACT_MAX_PAGES}
   else{
    const pages=items.filter(Number.isInteger)
    if(pages.length)properties.pages={type:'object',properties:Object.fromEntries(pages.map(page=>[page,PAGE_SCHEMA])),
@@ -298,7 +300,7 @@ export function wikiRepairPrompt(source,evidence,draft,errors){
   }
   return [level,content]
  }))
- return `Repair ONLY the named English-learning pages or headlines. Return one JSON object with variants containing exactly the named levels and page keys in Targets. For a single-page error, return that page as a 1-based key, not the whole level. For a page-count error, return a complete 5-7 page array for that one level. Rewrite the named page as needed for clear, sourced prose. Do not change any other level or page. Remove unsupported facts; never add a fact absent from the cited passages. Keep the opening page at 40-58 words and later pages at 48-88 words; count words before returning. If a factual claim cannot be supported, rewrite that sentence using only direct evidence.
+ return `Repair ONLY the named English-learning pages or headlines. Return one JSON object with variants containing exactly the named levels and page keys in Targets. For a single-page error, return that page as a 1-based key, not the whole level. For a page-count error, return a complete 5-${CONTRACT_MAX_PAGES} page array for that one level. Rewrite the named page as needed for clear, sourced prose. Do not change any other level or page. Remove unsupported facts; never add a fact absent from the cited passages. Keep the opening page at 40-58 words and later pages at 48-88 words; count words before returning. If a factual claim cannot be supported, rewrite that sentence using only direct evidence.
 Title: ${source.sourceTitle}; revision: ${source.sourceRevisionId}
 Errors: ${JSON.stringify(errors)}
 Targets: ${JSON.stringify(targets)}

@@ -11,7 +11,7 @@ import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
-import { refreshCatalog, refillCatalog, hasUnfetchedShards, REFRESH_INTERVAL_MS } from './lib/continuousReader.js'
+import { refreshCatalog, refillCatalog, newestEntries, hasUnfetchedShards, REFRESH_INTERVAL_MS } from './lib/continuousReader.js'
 import { QUEUE_TARGET, queuedUnread, lowOnStories, refreshDue } from './lib/loreStockPolicy.js'
 import { createEdgeNavigation } from './lib/edgeNavigation.js'
 import { photoCaption, photoLabel, photoSourceLink } from './lib/photoPresentation.js'
@@ -27,15 +27,14 @@ function getAppHeight() {
   return Math.round(window.visualViewport?.height || window.innerHeight || 0)
 }
 import { loadRecommendationProfile, rememberReading, rankRecommendations } from './lib/recommendationEngine.js'
-import { handleReaderArrowKey } from './lib/readerKeyboard.js'
+import { handleReaderArrowKey, handleReaderDialogKey } from './lib/readerKeyboard.js'
 import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel} from './lib/newsLevels.js'
 import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
 import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
-import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
+import { buildCambridgeUrl, dictionaryForms, loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
 import {
   createDictionaryCache,
-  detectPhraseAroundTap,
   formatDefinition,
   mergeDictionarySenses,
   resolveTier1Contextual,
@@ -137,13 +136,12 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
 
   const onLevelKeyDown = event => {
     event.stopPropagation()
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      onChange(LEVEL_SEGMENTS[(activeLevelIndex + 1) % LEVEL_SEGMENTS.length].level)
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      onChange(LEVEL_SEGMENTS[(activeLevelIndex - 1 + LEVEL_SEGMENTS.length) % LEVEL_SEGMENTS.length].level)
-    }
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+    if (!delta || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const next = (activeLevelIndex + delta + LEVEL_SEGMENTS.length) % LEVEL_SEGMENTS.length
+    event.currentTarget.querySelectorAll('[role="radio"]')[next].focus()
+    onChange(LEVEL_SEGMENTS[next].level)
   }
 
   return (
@@ -313,7 +311,9 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const figureRef = useRef(null)
   const imgRef = useRef(null)
   const label = photoCaption({ image, caption: fullCaption }) || shortLabel
-  const openLightbox = () => {
+  const photoTrigger = useRef(null)
+  const openLightbox = event => {
+    photoTrigger.current = event.currentTarget
     clearTimeout(lightboxTimerRef.current)
     lightboxTimerRef.current = null
     setLightboxClosing(false)
@@ -439,10 +439,9 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   }, [asset?.url, asset?.width, asset?.height])
   useEffect(() => {
     if (!zoomed) return
-    const closeOnEscape = event => { if (event.key === 'Escape') closeLightbox() }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [zoomed, lightboxClosing])
+    const trigger = photoTrigger.current
+    return () => trigger?.focus({ preventScroll: true })
+  }, [zoomed])
   const handleImgError = () => {
     if (background || !image) return
     const badUrl = asset?.url || ''
@@ -489,7 +488,7 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
         width={heroWidth} height={heroHeight} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
-        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
+        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox(event) } }}
         onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
         onError={handleImgError} />
       <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
@@ -501,8 +500,8 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
         </svg>
       </button>
     </div>
-    {zoomed && createPortal(<div className={'lore-lightbox' + (lightboxClosing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label="Enlarged article photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>
-      <button type="button" className="lore-lightbox-close" aria-label="Close enlarged photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>×</button>
+    {zoomed && createPortal(<div className={'lore-lightbox' + (lightboxClosing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label="Enlarged article photograph" onKeyDown={event => handleReaderDialogKey(event, closeLightbox)} onClick={event => { event.stopPropagation(); closeLightbox() }}>
+      <button type="button" autoFocus className="lore-lightbox-close" aria-label="Close enlarged photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>×</button>
       <img src={asset.url} alt={label} decoding="async" loading="eager" width={heroWidth} height={heroHeight} onClick={event => event.stopPropagation()} />
       {fullCaption && <p className="lore-lightbox-caption" onClick={event => event.stopPropagation()}>{fullCaption}</p>}
     </div>, document.body)}
@@ -903,7 +902,7 @@ function Icon({ name, size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-const dictLookupCache = createDictionaryCache()
+const dictLookupCache = createDictionaryCache({ storage: null })
 
 function maskEmail(email) {
   const raw = String(email || '').trim()
@@ -997,7 +996,17 @@ function App() {
       fonts.removeEventListener?.('loadingdone', bump)
     }
   }, [])
+  const newestDialog = useRef(null)
+  const [newest, setNewest] = useState([])
+  const [openingNewest, setOpeningNewest] = useState(false)
+  const [newestError, setNewestError] = useState(false)
   const [showCredits, setShowCredits] = useState(false)
+  const creditsTrigger = useRef(null)
+  useEffect(() => {
+    if (!showCredits) return
+    const trigger = creditsTrigger.current
+    return () => trigger?.focus({ preventScroll: true })
+  }, [showCredits])
   const [fullArticleStory, setFullArticleStory] = useState(null)
   const fullArticleOpen = Boolean(fullArticleStory)
   const markBrokenImage = image => {
@@ -1049,6 +1058,11 @@ function App() {
   const [words, setWords] = useState(initialWords)
   const vocabStoreRef = useRef(null)
   const vocabReadyRef = useRef(false)
+  const [vocabError, setVocabError] = useState('')
+  const persistSenses = senses => vocabStoreRef.current.replaceAllSenses(senses).then(
+    () => setVocabError(''),
+    () => setVocabError('Word changes could not be saved on this device. Check available storage before leaving.')
+  )
   const [prefs, setPrefs] = useState(() => {
     let savedTheme = DEFAULT_PREFERENCES.readingTheme
     try {
@@ -1830,7 +1844,9 @@ function App() {
         }
       }
       setVocabReady(true)
-    }).catch(() => { vocabReadyRef.current = true; setVocabReady(true) })
+    }).catch(() => {
+      if (active) setVocabError('Could not load saved words. Saving and sync are paused to protect your collection.')
+    })
     return () => { active = false }
   }, [])
 
@@ -1865,7 +1881,7 @@ function App() {
               wordsRef.current = next.senses
               setWords(next.senses)
               setReviewDeck(buildDueReviewQueue(next.senses))
-              vocabStoreRef.current?.replaceAllSenses(next.senses).catch(() => {})
+              persistSenses(next.senses)
             }
             if (next.preferences) {
               const mergedPrefs = partial ? { ...prefsRef.current, ...next.preferences } : next.preferences
@@ -2152,7 +2168,7 @@ function App() {
       return
     }
     if (!canMutateActiveOwner()) return
-    vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
+    persistSenses(words)
     const nextIds = new Set(words.map(w => w.id).filter(Boolean))
     const prevSigs = prevWordSigsRef.current
     const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
@@ -2264,14 +2280,14 @@ function App() {
     // Tier 1 (0ms synchronous): build-time contextual glossary + inflections + morphological lemmatizer
     const tier1 = resolveTier1Contextual(rawTerm, activeStoryObj)
       || resolveTier1Glossary(rawTerm, activeGlossary, selectedGlossaryEntry)
-    const cacheKey = tier1?.lemma || rawTerm
+    const cacheKey = [activeStoryObj?.id, rawTerm, tier1?.lemma, selectedSentence].join('|')
     const cachedTier2 = dictLookupCache.get(cacheKey)
 
     if (tier1) {
       setLookup({ status: 'success', ...(cachedTier2 ? mergeDictionarySenses(tier1, cachedTier2) : tier1) })
       if (cachedTier2) return
       let active = true
-      lookupDictionaryTerm(tier1.lemma || rawTerm, {
+      lookupDictionaryTerm(tier1.isPhrase ? tier1.lemma : rawTerm, {
         sentence: selectedSentence,
         glossary: null,
         glossaryEntry: null,
@@ -2318,7 +2334,7 @@ function App() {
     })
       .then(result => {
         const cleaned = mergeDictionarySenses(null, result)
-        if (cleaned?.options?.length) dictLookupCache.set(cleaned.lemma || rawTerm, cleaned)
+        if (cleaned?.options?.length) dictLookupCache.set(cacheKey, cleaned)
         if (active) setLookup({ status: 'success', ...cleaned })
       })
       .catch(() => { if (active) setLookup({ status: 'error', options: [] }) })
@@ -2346,7 +2362,7 @@ function App() {
       surface: selectedSurface || selected,
       isPhrase: Boolean(lookup.isPhrase || /\s/.test(canonicalWord)),
       definition: def,
-      vietnamese: meaning?.vi || '',
+      vietnamese: '',
       cefr: resolveWordCefr(selected, meaning?.cefr || lookup.cefr || ''),
       phonetic: cleanIpa,
       partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
@@ -2474,8 +2490,8 @@ function App() {
     })
   }, [selected, lookup])
 
-  const speak = value => {
-    articleReaderRef.current?.playWordPronunciation(value, { speechRate: prefs.speechRate })
+  const speak = (value, locale) => {
+    articleReaderRef.current?.playWordPronunciation(value, { speechRate: prefs.speechRate, locale })
   }
   const toggleArticleAudio = () => {
     if (articlePlaying) {
@@ -2917,6 +2933,31 @@ function App() {
     }
   }
 
+  const openNewest = async entry => {
+    const pool = poolsRef.current[0]
+    setOpeningNewest(true)
+    setNewestError(false)
+    try {
+      if (!newestEntries(pool).includes(entry)) throw Error('Catalog changed')
+      const { items } = await refillCatalog({ fetchImpl: fetch, baseUrl: import.meta.env.BASE_URL,
+        pools: [{ ...pool, index: [entry] }], target: 1 })
+      if (!newestDialog.current?.open) return
+      if (!items.length || poolsRef.current[0]?.manifest !== pool.manifest) throw Error('Story unavailable')
+      const prepared = paginateStory(applyNewsLevel(items[0], readingLevelRef.current))
+      catalogByIdRef.current.set(entry.id, prepared)
+      loadedRef.current.add(entry.id)
+      setStories(old => [prepared, ...old.filter(item => storyId(item) !== entry.id)])
+      setStoryIndex(0)
+      setPage(0)
+      setPageMotion(null)
+      newestDialog.current.close()
+    } catch {
+      setNewestError(true)
+    } finally {
+      setOpeningNewest(false)
+    }
+  }
+
   const openStoryFromReview = async (targetStoryId, targetTitle) => {
     const matchStory = s =>
       (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
@@ -3067,43 +3108,19 @@ function App() {
     const cleanSentence = String(sentenceText || '').trim()
       || event?.currentTarget?.closest?.('.saga-sentence')?.textContent?.trim()
       || ''
-    const rawSurface = surfaceText || word
-    let targetWord = word
-    let targetSurface = rawSurface
-    let nextPhraseCtx = null
-
-    if (String(word || '').includes(' ')) {
-      nextPhraseCtx = { phrase: word, phraseSurface: rawSurface, word: '', wordSurface: '', mode: 'phrase' }
-    } else if (cleanSentence) {
-      const phraseHit = detectPhraseAroundTap(cleanSentence, rawSurface, {
-        storyPhrases: activeStory?.phrases,
-        staticPhrases,
-      })
-      if (phraseHit) {
-        targetWord = phraseHit.phrase
-        targetSurface = phraseHit.surface
-        nextPhraseCtx = {
-          phrase: phraseHit.phrase,
-          phraseSurface: phraseHit.surface,
-          word,
-          wordSurface: rawSurface,
-          mode: 'phrase',
-        }
-      }
-    }
-
-    setSelectedGlossaryEntry(nextPhraseCtx?.mode === 'phrase' && targetWord !== word ? null : (glossaryEntry || null))
-    setSelectedSurface(targetSurface)
+    const rawSurface = glossaryEntry?.isStaticPhrase ? glossaryEntry.surface : surfaceText || word
+    setSelectedGlossaryEntry(glossaryEntry || null)
+    setSelectedSurface(rawSurface)
     setSelectedSentenceOverride(cleanSentence)
-    setSelectedPhraseContext(nextPhraseCtx)
-    setSelected(targetWord)
-    if (activeStory && targetWord) {
+    setSelectedPhraseContext(word.includes(' ') ? { phrase: word, phraseSurface: rawSurface, mode: 'phrase' } : null)
+    setSelected(word)
+    if (activeStory && word) {
       persistTelemetry(prev =>
         recordTelemetrySession(prev, {
           storyId: storyId(activeStory),
           level: readingLevelRef.current,
           totalWords: countStoryWords(activeStory),
-          tappedWord: targetWord,
+          tappedWord: word,
           completed: false,
         })
       )
@@ -3152,7 +3169,7 @@ function App() {
   // page index (often page 0) and could not progress beyond page 2.
   useEffect(() => {
     const onKey = event => handleReaderArrowKey(event, {
-      enabled: tab === 'read' && !selected && !showCredits && !fullArticleOpen && !!story,
+      enabled: tab === 'read' && !selected && !newestDialog.current?.open && !showCredits && !fullArticleOpen && !!story,
       onNextPage: () => changePage(1),
       onPrevPage: () => changePage(-1),
       onNextStory: () => changeStory(1),
@@ -3244,7 +3261,7 @@ function App() {
         return <p key={pIdx} className="article-paragraph">{blockSentences.map((seg, localIdx) => {
           const sIdx = runningSentenceIdx++
           const [, leading, core, trailing] = seg.match(/^(\s*)([\s\S]*?)(\s*)$/) || ['', '', seg, '']
-          const tokens = core ? tokenizeWithGlossary(core, item.glossary, staticPhrases, lemmaMap) : []
+          const tokens = core ? tokenizeWithGlossary(core, item.glossary, staticPhrases, lemmaMap, item.phrases) : []
           const clustered = groupTokenClusters(tokens)
           const isCurrentSentence = highlightActive && activeSentenceIndex === sIdx
           const isDimmedSentence = highlightActive && activeSentenceIndex !== sIdx
@@ -3252,7 +3269,7 @@ function App() {
           const renderWordButton = (token, key) => {
             const saved = isTokenSaved(token, savedTokenSet, lemmaMap)
             const newlySaved = Boolean(saved && justSavedWord && (String(token.lookupKey || '').toLowerCase() === justSavedWord || String(token.text || '').toLowerCase() === justSavedWord))
-            return <button key={key} type="button" disabled={!interactive} className={'word-token ' + (token.kind === 'glossary' ? 'glossary-token ' : token.kind === 'phrase' ? 'phrase-token' : '') + (saved ? 'known ' : '') + (newlySaved ? 'just-saved' : '')} onClick={event => onWordClick(event, token.lookupKey, token.entry, token.text)}>{token.text}</button>
+            return <button key={key} type="button" disabled={!interactive} className={'word-token ' + (token.kind === 'glossary' ? 'glossary-token ' : token.kind === 'phrase' ? 'phrase-token ' : '') + (saved ? 'known ' : '') + (newlySaved ? 'just-saved' : '')} onClick={event => onWordClick(event, token.lookupKey, token.entry, token.text)}>{token.text}</button>
           }
           return <Fragment key={localIdx}>{leading}{core && <span className={sentenceClass} data-sentence-index={sIdx}>{clustered.map((piece, i) => {
             if (piece.kind === 'text') return piece.text
@@ -3272,7 +3289,15 @@ function App() {
             <LevelSegmentedControl readingLevel={indicatorLevel} onChange={changeReadingLevel} />
           )}
         </div>
-        <span className="saga-toolbar-story" title={topicLabel}>{topicLabel}</span>
+        <button className="saga-toolbar-story newest-trigger" type="button" disabled={!interactive}
+          aria-haspopup="dialog" aria-label="Newest" onClick={() => {
+            stopSpeech()
+            setNewest(newestEntries(poolsRef.current[0]))
+            setNewestError(false)
+            newestDialog.current.showModal()
+          }}>
+          <span className="saga-toolbar-story" title={topicLabel}>{topicLabel}</span>Newest ▾
+        </button>
         <div className="saga-topbar-slot saga-topbar-right">
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
@@ -3281,7 +3306,11 @@ function App() {
       {closing ? <section className="story-end" aria-label="Article completed">
         <div className="story-end-center"><Icon name="book" size={56}/><h2>That's the short version.</h2>
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
-        </div><div className="story-end-next">Swipe up for the next story</div>
+        </div>
+        <div className="story-end-actions">
+          <div className="story-end-next">Swipe up for the next story</div>
+          <button type="button" className="story-credits" onClick={event => { creditsTrigger.current = event.currentTarget; setShowCredits(true) }}>Credits</button>
+        </div>
       </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
         <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{displayHeadline(item)}</h1>
@@ -3335,6 +3364,7 @@ function App() {
       data-reader-mode={readerMode}
       data-active-tab={tab}
     >
+      {vocabError && <div className="vocab-error" role="alert">{vocabError}</div>}
       <main className="app-content">
         {tab === 'read' && <div ref={storyViewportRef} className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {
@@ -3569,7 +3599,6 @@ function App() {
                             {(item.definition || offlineMeaning(group.word)) && (
                               <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
                             )}
-                            {item.vietnamese && <p className="saved-item-vi">{item.vietnamese}</p>}
                             {item.sentence && (
                               <blockquote className="saved-item-quote">
                                 <HighlightedContext sentence={item.sentence} word={group.word} />
@@ -3607,7 +3636,6 @@ function App() {
                                     </div>
                                   </div>
                                   {defText && <p className="saved-item-def">{defText}</p>}
-                                  {sense.vietnamese && <p className="saved-item-vi">{sense.vietnamese}</p>}
                                   {sense.sentence && (
                                     <blockquote className="saved-item-quote">
                                       <HighlightedContext sentence={sense.sentence} word={group.word} />
@@ -4028,6 +4056,17 @@ function App() {
           </div>
         )}
       </main>
+      <dialog ref={newestDialog} className="newest-list" aria-labelledby="newest-title">
+        <div className="sheet-header"><strong id="newest-title">Newest</strong>
+          <button type="button" aria-label="Close newest" onClick={() => newestDialog.current.close()}>×</button>
+        </div>
+        {newestError && <p role="alert">Could not load this story. Reopen Newest to retry.</p>}
+        {!newest.length && <p>No recent stories available.</p>}
+        {newest.map(entry => <button key={entry.id} type="button" disabled={openingNewest} onClick={() => openNewest(entry)}>
+          <time dateTime={entry.publishedAt}>{new Date(entry.publishedAt).toLocaleDateString('en-GB')}</time>
+          {entry.title}
+        </button>)}
+      </dialog>
       <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => (
         <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}>
           <Icon name={icon} size={23}/><span>{label}</span>
@@ -4055,12 +4094,14 @@ function App() {
               className="definition-sheet sources-sheet"
               role="dialog"
               aria-label="Sources and licenses"
+              aria-modal="true"
+              onKeyDown={event => handleReaderDialogKey(event, () => setShowCredits(false))}
               initial={{ transform: 'translate3d(0, 100%, 0)' }}
               animate={{ transform: 'translate3d(0, 0, 0)', transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
               exit={{ transform: 'translate3d(0, 100%, 0)', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
               onClick={event => event.stopPropagation()}
             >
-          <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>
+          <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button autoFocus aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>
           <h2>Sources &amp; credits</h2>
           <p><strong>Article:</strong> {story.attribution || story.sourceTitle || story.title}</p>
           <p><strong>Text license:</strong> {story.license || 'See original article for terms'} {safeStoryUrl(story.licenseUrl) && <a href={safeStoryUrl(story.licenseUrl)} target="_blank" rel="noopener noreferrer">License terms ↗</a>}</p>
@@ -4070,7 +4111,7 @@ function App() {
           <div className="source-credit-list"><strong>Image attributions</strong>{(() => {
             const pages = story._sourcePages || story.pages
             const distinct = [...new Map(pages.filter(p => p.image).map(p => [p.image,p])).values()]
-            return distinct.length ? distinct.map((p,i) => <p key={i}>{p.imageProvenance?.credit || p.caption || photoLabel(p)} {p.imageProvenance?.license || ''} {safeStoryUrl(p.imageProvenance?.licenseUrl) && <a href={safeStoryUrl(p.imageProvenance.licenseUrl)} target="_blank" rel="noopener noreferrer">Image license ↗</a>} {safeStoryUrl(p.imageProvenance?.imagePageUrl) && <a href={safeStoryUrl(p.imageProvenance.imagePageUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance?.originType === 'wikimedia-commons' ? 'Wikimedia Commons file ↗' : p.imageProvenance?.originType === 'openverse' ? 'Openverse photograph ↗' : 'Original image ↗'}</a>} {p.imageProvenance?.originType === 'wikipedia-embedded' && safeStoryUrl(p.imageProvenance?.sourceImageUrl) && <a href={safeStoryUrl(p.imageProvenance.sourceImageUrl)} target="_blank" rel="noopener noreferrer">Image in original article ↗</a>}</p>) : <p>No verified reusable images in this article.</p>
+            return distinct.length ? distinct.map((p,i) => <p key={i}>{safeStoryUrl(p.imageProvenance?.creditUrl) && p.imageProvenance.credit ? <a href={safeStoryUrl(p.imageProvenance.creditUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance.credit}</a> : p.imageProvenance?.credit || p.caption || photoLabel(p)} {p.imageProvenance?.license || ''} {safeStoryUrl(p.imageProvenance?.licenseUrl) && <a href={safeStoryUrl(p.imageProvenance.licenseUrl)} target="_blank" rel="noopener noreferrer">Image license ↗</a>} {safeStoryUrl(p.imageProvenance?.imagePageUrl) && <a href={safeStoryUrl(p.imageProvenance.imagePageUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance?.originType === 'wikimedia-commons' ? 'Wikimedia Commons file ↗' : p.imageProvenance?.originType === 'openverse' ? 'Openverse photograph ↗' : 'Original image ↗'}</a>} {p.imageProvenance?.originType === 'wikipedia-embedded' && safeStoryUrl(p.imageProvenance?.sourceImageUrl) && <a href={safeStoryUrl(p.imageProvenance.sourceImageUrl)} target="_blank" rel="noopener noreferrer">Image in original article ↗</a>}</p>) : <p>No verified reusable images in this article.</p>
           })()}</div>
           <button className="primary" onClick={() => setShowCredits(false)}>Back to reading</button>
             </m.section>
@@ -4127,6 +4168,7 @@ function App() {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
             const posBadge = lookup.pos || activeMeaning?.partOfSpeech || ''
+            const forms = dictionaryForms(headingWord, posBadge, lemmaMap)
             const ipaText = sanitizeIpaForHeadword(lookup.ipa || activeMeaning?.phonetic || '', headingWord)
             const POS_ABBR = {
               noun: 'n.',
@@ -4154,7 +4196,6 @@ function App() {
               seenDefs.add(normalizeSenseDef(tier1Def))
               displayOptions.push({
                 definition: tier1Def,
-                vi: String(lookup.vi || activeMeaning?.vi || '').trim(),
                 cefr: String(lookup.cefr || activeMeaning?.cefr || '').trim(),
                 contextual: Boolean(lookup.contextual || lookup.tier === 1),
                 phonetic: ipaText,
@@ -4169,7 +4210,6 @@ function App() {
               seenDefs.add(key)
               displayOptions.push({
                 definition: optDef,
-                vi: String(opt.vi || '').trim(),
                 cefr: String(opt.cefr || '').trim(),
                 contextual: Boolean(opt.contextual),
                 phonetic: opt.phonetic || ipaText,
@@ -4178,21 +4218,24 @@ function App() {
               })
             }
             const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
-            const cefrBadge = String(lookup.cefr || activeMeaning?.cefr || displayOptions[0]?.cefr || '').trim().toUpperCase()
+            const cefrBadge = String(activeMeaning?.cefr || lookup.cefr || displayOptions[0]?.cefr || '').trim().toUpperCase()
             return <>
               <div className="dict-sheet-header">
                 <div className="dict-head-row">
                   <div className="dict-head-title-wrap">
                     <h2>{displayWord}</h2>
                     {cefrBadge && (
-                      <span className="dict-cefr-badge" aria-label={`CEFR level ${cefrBadge}`}>
+                      <span className="dict-cefr-badge saved-item-cefr" aria-label={`CEFR level ${cefrBadge}`}>
                         {cefrBadge}
                       </span>
                     )}
                     {ipaText && <span className="dict-ipa">{ipaText}</span>}
-                    <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
-                      <Icon name="volume" size={16}/>
-                    </button>
+                    <span className="dict-accents">{['GB','US'].map(region => (
+                      <button key={region} type="button" className="dict-speak-btn" onClick={() => speak(headingWord, 'en-' + region)}
+                        aria-label={'Listen to ' + headingWord + (region === 'GB' ? ' in British English' : ' in American English')}>
+                        {region === 'GB' ? 'UK' : 'US'}
+                      </button>
+                    ))}</span>
                   </div>
                   <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
                     <Icon name="close" size={20}/>
@@ -4221,6 +4264,7 @@ function App() {
                 )}
               </div>
               <div ref={sheetScrollRef} className="lookup-details">
+                {selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase() && <p className="dict-surface">In the text: {selectedSurface}</p>}
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
                 {lookup.status === 'success' && <>
                   {displayOptions.length > 0 ? (
@@ -4240,6 +4284,7 @@ function App() {
                                 )}
                                 <span className="dict-sense-def">{opt.definition}</span>
                               </div>
+                              {(opt.example || (idx === 0 && selectedSentence)) && <p className="dict-sense-example">{opt.example || selectedSentence}</p>}
                             </div>
                             <button
                               type="button"
@@ -4273,6 +4318,8 @@ function App() {
                     </div>
                   )}
                 </>}
+                {forms.length > 0 && <p className="dict-sense-example" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
+                <a className="dict-phrase-toggle" href={buildCambridgeUrl(headingWord)} target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>
             </>

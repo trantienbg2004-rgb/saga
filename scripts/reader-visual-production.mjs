@@ -1,5 +1,6 @@
 // Read-only production audit. Select real public catalog entries; never
 // replace article text, JavaScript, styles, or image responses.
+import { V3_PAGE_COUNT_BOUNDS, minimumReaderPages } from '../src/lib/v3ContentUiContract.js'
 import { chromium } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 const base='https://saga.id.vn/'
@@ -60,7 +61,10 @@ try{
         const get=s=>root.querySelector(s)?.getBoundingClientRect()
         const surface=get('.page-surface'),text=get('.article-text'),pager=get('.page-control')
         const nav=document.querySelector('.bottom-nav').getBoundingClientRect()
-        return {photo:Boolean(root.querySelector('.article-media:not(.article-media-empty)')),fill:(text.bottom-surface.top)/Math.max(1,pager.top-surface.top),bodyFill:text.height/Math.max(1,pager.top-12-text.top),bottomGap:pager.top-text.bottom,navOverlap:Math.max(0,text.bottom-nav.top),fontSize:parseFloat(getComputedStyle(root.querySelector('.article-text')).fontSize),dense:root.querySelector('.page-surface').classList.contains('saga-page--dense')}
+        const img=root.querySelector('img.hero-photo')
+        const box=img.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight
+        const photoArea=Math.round(Math.min(box.width/ratio,box.height)**2*ratio)
+        return {photoArea,photo:Boolean(root.querySelector('.article-media:not(.article-media-empty)')),fill:(text.bottom-surface.top)/Math.max(1,pager.top-surface.top),bodyFill:text.height/Math.max(1,pager.top-12-text.top),bottomGap:pager.top-text.bottom,navOverlap:Math.max(0,text.bottom-nav.top),fontSize:parseFloat(getComputedStyle(root.querySelector('.article-text')).fontSize),dense:root.querySelector('.page-surface').classList.contains('saga-page--dense')}
        })
        metrics.push(m)
        texts.push((await active.locator('.article-text > .article-paragraph').allTextContents()).join(' '))
@@ -70,7 +74,7 @@ try{
       const sameText=norm(texts.join(' '))===norm(source.levelVariants[level].pages.map(p=>p.text).join(' '))
       const v3=source.readerLayoutVersion===3
       if(v3&&(!sameText||total!==source.levelVariants[level].pages.length||total<4||total>(level==='A1-A2'?6:8)||metrics.some(m=>m.dense||m.bodyFill<.80||m.bottomGap<0||m.navOverlap>0)))report.errors.push(name+' '+level+' '+vp.width+'x'+vp.height+' failed approved layout')
-      if(!v3&&(!sameText||total!==source.levelVariants[level].pages.length||total<4||total>8||metrics.some(m=>!m.photo||m.bottomGap<0||m.navOverlap>0)))report.errors.push(id+' '+level+' '+vp.width+' failed live layout')
+      if(!v3&&(!sameText||total!==source.levelVariants[level].pages.length||total<minimumReaderPages(source)||total>V3_PAGE_COUNT_BOUNDS.max||metrics.some(m=>!m.photoArea||!m.photo||m.bottomGap<0||m.navOverlap>0)))report.errors.push(id+' '+level+' '+vp.width+' failed live layout')
       article.levels.push({level,total,sameText,pages:metrics})
       for(let i=total;i>1;i--){
        await active.getByRole('button',{name:'Previous page',exact:true}).click()

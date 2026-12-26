@@ -87,6 +87,17 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
       changed.push(`sound:${word}`)
     }
   }
+  for (const [word, patterns] of Object.entries(corrections.excludeSenses || {})) {
+    const s = shard(word)
+    const senses = s.data[word]?.m
+    if (!senses) continue
+    const kept = senses.filter(sense => !patterns.some(re => new RegExp(re).test(sense.d)))
+    if (!kept.length) throw Error('No valid senses remain for ' + word)
+    if (kept.length === senses.length) continue
+    s.data[word].m = kept
+    s.dirty = true
+    changed.push('sense:' + word)
+  }
   for (const [word, patterns] of Object.entries(corrections.first || {})) {
     const s = shard(word)
     const senses = s.data[word]?.m
@@ -115,6 +126,18 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     lemmas[form] = lemma
     lemmasDirty = true
     changed.push(`lemma:${form}`)
+  }
+  for (const [form, wrong] of Object.entries(corrections.removeLemmaLinks || {})) {
+    if (lemmas[form] !== wrong) continue
+    delete lemmas[form]
+    lemmasDirty = true
+    changed.push('-lemma:' + form)
+  }
+  for (const [form, lemma] of Object.entries(corrections.overrideLemmas || {})) {
+    if (lemmas[form] === lemma) continue
+    lemmas[form] = lemma
+    lemmasDirty = true
+    changed.push('lemma:' + form)
   }
   if (lemmasDirty) fs.writeFileSync(lemmaFile, JSON.stringify(lemmas))
   const phraseFile = path.join(dictDir, 'phrases.json')

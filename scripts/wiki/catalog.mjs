@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {WIKI_TOPICS} from './discovery.mjs'
+import {minimumReaderPages,V3_PAGE_COUNT_BOUNDS} from '../../src/lib/v3ContentUiContract.js'
 import {isApprovedPhotoOrigin} from '../lib/storyContract.mjs'
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -157,8 +158,8 @@ export function validateWikiStory(story){
  const levelImageLists=[]
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
-  const minAllowed=story?.photoCoShrunk?3:(isV4&&story?.cardFloorVersion>=2?5:4)
-  const maxAllowed=isV4?8:(story.readerLayoutVersion===3?8:7)
+  const minAllowed=story?.photoCoShrunk?3:minimumReaderPages(isV4?story:null)
+  const maxAllowed=isV4?V3_PAGE_COUNT_BOUNDS.max:(story.readerLayoutVersion===3?8:7)
   if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minAllowed||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){
    if(!nonempty(page?.text)||!Array.isArray(page.evidenceIds)||!page.evidenceIds.length||
@@ -580,6 +581,9 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
  const verifiedImageCount=usedImages.size
  const contentHash=catalogHash(entries,verified)
  const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
+ // Stale monthly shards would keep serving removed stories.
+ await fs.rm(path.join(dir,'archive'),{recursive:true,force:true})
+ const archives=await writeMonthlyArchiveShards(dir,verified)
 
  await fs.writeFile(path.join(dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
  const manifest={
@@ -594,6 +598,7 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
   withVerifiedPhoto:entries.length,
   verifiedImageCount,
   byTopic:counts,
+  archives,
   contentHash,
   catalogIndex:indexName,
   catalogIndexVersion:3,

@@ -492,7 +492,7 @@ export default function FullArticleModal({
                             const [, leading, core, trailing] =
                               seg.match(/^(\s*)([\s\S]*?)(\s*)$/) || ['', '', seg, '']
                             const tokens = core
-                              ? tokenizeWithGlossary(core, story?.glossary, staticPhrases, lemmaMap)
+                              ? tokenizeWithGlossary(core, story?.glossary, staticPhrases, lemmaMap, story?.phrases)
                               : []
                             const clustered = groupTokenClusters(tokens)
                             const isCurrentSentence = isParaPlaying && activeSentenceIndex === sIdx

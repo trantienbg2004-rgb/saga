@@ -90,7 +90,9 @@ export async function prepareIsolatedStaging({ root, candidates }) {
 
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-layout-stage-'))
   const stagedDist = path.join(stagingDir, 'dist')
-  fs.cpSync(srcDist, stagedDist, { recursive: true, filter: src => src !== path.join(srcDist, 'wiki-reader') })
+  // Benchmark roots link to dist. Copy the directory, never the link back to the live build.
+  const build = fs.realpathSync(srcDist)
+  fs.cpSync(build, stagedDist, { recursive: true, filter: src => src !== path.join(build, 'wiki-reader') })
 
   // Replace wiki-reader inside isolated staging dist with ONLY the candidate stories
   const stagedWiki = path.join(stagingDir, 'public', 'wiki-reader')

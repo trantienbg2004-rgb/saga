@@ -1,7 +1,7 @@
 /** Fetch one English Wikipedia revision and parse section-bound embedded media strictly from its HTML. */
 import {load} from 'cheerio'
 
-const UA='SAGA-Wiki/0.1 (https://saga.id.vn; https://github.com/trantienbg2004-rgb/daily-lore-english)'
+const UA='SAGA-Wiki/0.1 (https://saga.id.vn; https://github.com/trantienbg2004-rgb/saga)'
 const API='https://commons.wikimedia.org/w/api.php'
 const WIKI='https://en.wikipedia.org'
 const WIKI_API='https://en.wikipedia.org/w/api.php'
@@ -17,18 +17,34 @@ const waitFromHeader=value=>{
  const date=Date.parse(value||'')
  return Number.isFinite(date)?Math.max(0,date-Date.now()):0
 }
-export async function wikiJson(url,{fetchImpl=fetch,waitImpl=sleep,spacingMs=1500}={}){
- if(fetchImpl===fetch){const delay=nextRequestAt-Date.now();if(delay>0)await waitImpl(delay);nextRequestAt=Date.now()+spacingMs}
- let response
- try{response=await fetchImpl(url,{headers:{'User-Agent':UA,Accept:'application/json'},signal:AbortSignal.timeout(20000)})}
- catch(error){throw new WikiApiPause('network',0,{cause:error})}
+export function deferWikimedia(cache,error){
+ const until=Math.max(cache?.get('media','wikiRetryAt')||0,Date.now()+Math.max(15000,error.retryAfterMs||0))
+ cache?.set('media','wikiRetryAt',until)
+ return new Date(until).toISOString()
+}
+
+export function checkWikiResponse(response){
  if(response.status===429||response.status===503){
   const delay=waitFromHeader(response.headers?.get?.('retry-after'))
   nextRequestAt=Math.max(nextRequestAt,Date.now()+Math.max(delay,15000))
   throw new WikiApiPause(response.status,delay)
  }
+}
+
+export async function wikiJson(url,{fetchImpl=fetch,waitImpl=sleep,spacingMs=1500}={}){
+ if(fetchImpl===fetch||fetchImpl?.isLiveFetch){
+  const slot=Math.max(Date.now(),nextRequestAt)
+  nextRequestAt=slot+spacingMs
+  const delay=slot-Date.now()
+  if(delay>0)await waitImpl(delay)
+ }
+ let response
+ try{response=await fetchImpl(url,{headers:{'User-Agent':UA,Accept:'application/json'},signal:AbortSignal.timeout(20000)})}
+ catch(error){throw new WikiApiPause('network',0,{cause:error})}
+ checkWikiResponse(response)
  if(!response.ok)throw Error(`Wikimedia HTTP ${response.status}`)
  const data=await response.json()
+ if(data?.error?.code==='maxlag'||data?.error?.code==='ratelimited')throw new WikiApiPause(data.error.code,15000)
  if(data?.error)throw Error(`Wikimedia API ${data.error.code||'error'}`)
  return data
 }

@@ -60,7 +60,7 @@ try{
     const bodyLen=countVisibleGraphemes(String(p?.text||'').replace(/\s+/g,' ').trim())
     const minLen=idx===pages.length-1?CONTRACT_PAGE_CHAR_BOUNDS.lastMin:CONTRACT_PAGE_CHAR_BOUNDS.min
     // Legacy published catalog preserves existing 14 stories up to legacyMax (285);
-    // all new-article publish/import gates strictly enforce 200-265 chars and <=35 diff.
+    // all new-article publish/import gates strictly enforce 200-285 chars and <=60 diff.
     const catalogMax=CONTRACT_PAGE_CHAR_BOUNDS.legacyMax||285
     if(bodyLen<minLen||bodyLen>catalogMax){
      throw Error(`lore-cards-v3 char contract failed (${story.id} ${lvl} p${idx+1}): ${bodyLen} chars (expected ${minLen}-${catalogMax})`)

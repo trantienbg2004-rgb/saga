@@ -48,11 +48,13 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
     const text = [obj.title, obj.headline, extractPages(obj.pages), obj.text, obj.body].filter(Boolean).join('\n')
     for (const sent of text.split(/(?<=[.!?])\s+/)) {
       const trimmedSent = sent.trim()
-      for (const tok of trimmedSent.match(TOKEN_RE) || []) {
+      // Reader renders alphanumeric dates and ordinals as text, never as "s" or "th".
+      const prose = trimmedSent.replace(/\b\d+(?:st|nd|rd|th|s)\b/gi, ' ')
+      for (const tok of prose.match(TOKEN_RE) || []) {
         const norm = normalizeLookupTerm(tok)
         if (!norm || !/[a-z]/.test(norm)) continue
         if (!targetMap.has(norm)) {
-          targetMap.set(norm, { raw: tok, sentence: trimmedSent.slice(0, 200) })
+          targetMap.set(norm, { raw: tok, sentence: trimmedSent })
         }
       }
     }
@@ -66,7 +68,11 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
  */
 export async function resolveReaderTerm(raw, { story = null, sentence = '', fetchImpl } = {}) {
   const tier1 = resolveTier1Contextual(raw, story)
-  if (!tier1) return lookupDictionaryTerm(raw, { sentence, fetchImpl })
+  if (!tier1) {
+    const result = await lookupDictionaryTerm(raw, { sentence, fetchImpl })
+    const merged = mergeDictionarySenses(null, result)
+    return { ...merged, found: Boolean(result.found && merged.options.length) }
+  }
   const tier2 = await lookupDictionaryTerm(tier1.lemma || raw, { sentence, fetchImpl })
   const merged = mergeDictionarySenses(tier1, tier2?.found ? tier2 : null)
   return { ...merged, found: merged.options.length > 0 }
@@ -96,6 +102,7 @@ export async function validateStoryDictionaryPreflight(
   const missingWords = []
   const stubWords = []
   const missingMalformedIpaWords = []
+  const missingIpaWords = []
 
   for (const [norm, info] of words.entries()) {
     const res = await resolveReaderTerm(info.raw, { story, sentence: info.sentence, fetchImpl: activeFetch })
@@ -109,9 +116,9 @@ export async function validateStoryDictionaryPreflight(
     }
     if (requireIpaForCommonWords && !norm.includes('-') && !isMidSentenceProperNoun(info.raw, info.sentence)) {
       const ipa = String(res.ipa || '').trim()
-      if (!ipa || !/^\/.*\/$/.test(ipa)) {
-        missingMalformedIpaWords.push(norm)
-      }
+      // The Reader shows the meaning and simply omits an absent transcription; a broken one misleads.
+      if (!ipa) missingIpaWords.push(norm)
+      else if (!/^\/.*\/$/.test(ipa)) missingMalformedIpaWords.push(norm)
     }
   }
 
@@ -133,6 +140,7 @@ export async function validateStoryDictionaryPreflight(
     missingWords,
     stubWords,
     missingMalformedIpaWords,
+    missingIpaWords,
   }
 }
 

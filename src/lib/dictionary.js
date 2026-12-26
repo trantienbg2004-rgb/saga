@@ -1,9 +1,10 @@
+import { tokenizeWithGlossary, storyPhraseEntries } from '../utils/dictionaryTokenizer.js'
 import { safeLocalStorage } from './safeStorage.js'
 
 // SAGA 2-Tier Static Dictionary Engine (Tier 1: 0ms build-time contextual glossary,
 // Tier 2: lemmatized fallback with 500-entry localStorage LRU cache).
 
-const DEFAULT_CACHE_KEY = 'sagaDictCacheV1'
+const DEFAULT_CACHE_KEY = 'sagaDictCacheV2'
 const DEFAULT_MAX_ENTRIES = 500
 
 export function normalizeToken(raw) {
@@ -229,6 +230,36 @@ function isNearDuplicateDef(aDef, bDef, headword = '') {
 
 const RARE_SENSE_RE = /\b(archaic|obsolete|dialect|in grammar|slang|heraldry|dated)\b/i
 
+// Some legacy glosses contain a sentence from another story. Match the bad text too,
+// so a valid article-specific sense of the same word still wins.
+const legacyGlossFixes = new Map([
+  ['subatomic', [/^A tiny thing smaller than an atom that has a negative charge/, 'Smaller than an atom, or relating to the parts of an atom.']],
+  ['predator', [/^This smart skill/, 'An animal that hunts and eats other animals.']],
+  ['routinely', [/^Animals often use/, 'Regularly, as part of what usually happens.']],
+  ['mimesis', [/^Animals often use/, 'Looking or acting like something else, for example to avoid being seen.']],
+  ['defensive', [/^These strong defensive/, 'Used to protect someone or something from an attack.']],
+  ['framework', [/^(?:This agent checks|His teaching plan)/, 'A basic set of rules or ideas used to organize something.']],
+  ['intricate', [/^This agent checks/, 'Made of many small parts that fit together in a complicated way.']],
+  ['tang', [/^This part is called/, 'The part of a blade that fits inside the handle.']],
+  ['prominence', [/^These hard rules/, 'The state of being important or well known.']],
+  ['align', [/^This day was maybe/, 'To make things match or agree with each other.']],
+  ['restrictive', [/^These hard rules/, 'Limiting what someone can do.']],
+  ['pivotal', [/^This key change/, 'Important enough to change what happens next.']],
+  ['proton', [/^A tiny thing that is much heavier/, 'A tiny part of the centre of an atom that has a positive electric charge.']],
+  ['neutron', [/^A tiny thing that is much heavier/, 'A tiny part of the centre of an atom that has no electric charge.']],
+  ['regulatory', [/^(?:These special rules|Medical workers say)/, 'Related to making or enforcing rules for an activity.']],
+  ['stimulant', [/^Dried plants naturally/, 'A substance that makes your body or mind more active.']],
+  ['alkaloid', [/^Dried plants naturally/, 'One of a group of natural chemicals that contain nitrogen and often affect the body.']],
+  ['condemn', [/^Medical workers say/, 'To say strongly that something is wrong.']],
+  ['nightshade', [/^These natural plants/, 'A plant in the same family as tomatoes, potatoes and tobacco.']],
+  ['incorporate', [/^This team setup/, 'To include something as part of a larger whole.']],
+  ['accelerate', [/^Working as a hard/, 'To move faster or make something move faster.']],
+  ['swiftly', [/^Working as a hard/, 'Quickly.']],
+  ['marsupial', [/^This fierce animal/, 'An animal whose young develop after birth, usually in a pouch on the mother.']],
+  ['standing', [/^This change lets/, 'Kept ready for use all the time, even in peace.', 'adjective']],
+  ['escalate', [/^This bad body/, 'To become more serious or intense.']],
+])
+
 /**
  * Tier 1 (0ms synchronous): Resolve a tapped token against story.glossary + story.inflections
  * with morphological lemmatization fallback.
@@ -247,6 +278,8 @@ export function resolveTier1Contextual(rawToken, story) {
   if (!map) return null
 
   const formatHit = hit => {
+    const fix = legacyGlossFixes.get(hit.lemma)
+    if (fix?.[0].test(hit.en)) hit = { ...hit, en: fix[1], pos: fix[2] || hit.pos, vi: '' }
     const cleanEn = formatDefinition(hit.en)
     const cleanIpa = sanitizeIpaForHeadword(normalizeGlossaryIpa(hit.ipa), hit.lemma)
     return {
@@ -344,82 +377,17 @@ export function resolveTier1Phrase(rawPhrase, story) {
  * Longest-match-first (4 -> 3 -> 2 words) phrase detector around a tapped word in a sentence.
  * Checks story.phrases (Tier 1) then staticPhrases (Tier 2).
  */
-export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases = null, staticPhrases = null } = {}) {
-  const cleanSent = String(sentence || '').trim()
+export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases, staticPhrases, lemmaMap, offset } = {}) {
+  const entries = storyPhraseEntries(storyPhrases)
   const tapped = normalizeToken(tappedWord)
-  if (!cleanSent || !tapped || tapped.includes(' ')) return null
-
-  const wordMatches = [...cleanSent.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/gu)].map(m => ({
-    raw: m[0],
-    norm: normalizeToken(m[0]),
-    start: m.index,
-    end: m.index + m[0].length,
-  }))
-  if (wordMatches.length < 2) return null
-
-  // Build lookup index for story.phrases
-  const storyPhraseMap = new Map()
-  if (Array.isArray(storyPhrases)) {
-    for (const item of storyPhrases) {
-      if (!item || typeof item !== 'object') continue
-      const base = normalizeToken(item.phrase || item.lemma)
-      if (!base || !base.includes(' ')) continue
-      storyPhraseMap.set(base, item)
-      if (Array.isArray(item.variants)) {
-        for (const v of item.variants) {
-          const nv = normalizeToken(v)
-          if (nv && nv.includes(' ')) storyPhraseMap.set(nv, item)
-        }
-      }
+  let start = 0
+  for (const token of tokenizeWithGlossary(sentence, entries, staticPhrases, lemmaMap)) {
+    const end = start + token.text.length
+    const atTap = offset == null || (offset >= start && offset < end)
+    if (atTap && token.lookupKey.includes(' ') && normalizeToken(token.text).split(/\s+/).includes(tapped)) {
+      return { phrase: token.lookupKey, surface: token.entry.surface, tier: token.kind === 'glossary' ? 1 : 2, entry: token.entry }
     }
-  }
-
-  const tappedIndices = []
-  for (let i = 0; i < wordMatches.length; i++) {
-    if (wordMatches[i].norm === tapped) tappedIndices.push(i)
-  }
-  if (!tappedIndices.length) return null
-
-  for (let len = 4; len >= 2; len--) {
-    for (const idx of tappedIndices) {
-      const minStart = Math.max(0, idx - len + 1)
-      const maxStart = Math.min(idx, wordMatches.length - len)
-      for (let s = minStart; s <= maxStart; s++) {
-        const slice = wordMatches.slice(s, s + len)
-        const candNorm = slice.map(w => w.norm).join(' ')
-        const rawSpan = cleanSent.slice(slice[0].start, slice[slice.length - 1].end)
-
-        if (storyPhraseMap.has(candNorm)) {
-          const entry = storyPhraseMap.get(candNorm)
-          return {
-            phrase: normalizeToken(entry.phrase || candNorm),
-            surface: rawSpan,
-            tier: 1,
-            entry,
-          }
-        }
-        if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, candNorm)) {
-          return {
-            phrase: candNorm,
-            surface: rawSpan,
-            tier: 2,
-            entry: staticPhrases[candNorm],
-          }
-        }
-        // Inflected first-word phrasal verb fallback (e.g. "relied on" -> "rely on")
-        const rest = slice.slice(1).map(w => w.norm).join(' ')
-        for (const stem of lemmatizeCandidates(slice[0].norm)) {
-          const infCand = `${stem} ${rest}`
-          if (storyPhraseMap.has(infCand)) {
-            const entry = storyPhraseMap.get(infCand)
-            return { phrase: normalizeToken(entry.phrase || infCand), surface: rawSpan, tier: 1, entry }
-          }
-          if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, infCand)) {
-            return { phrase: infCand, surface: rawSpan, tier: 2, entry: staticPhrases[infCand] }
-          }
-        }
-      }
-    }
+    start = end
   }
   return null
 }
@@ -429,6 +397,10 @@ export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases = nul
  * Caps at top 4 sharpest distinct meanings and demotes archaic/rare/grammar-meta senses.
  */
 export function mergeDictionarySenses(tier1Entry, tier2Result, { maxSenses = 4 } = {}) {
+  // Story glosses are lemma-wide; a noun gloss cannot explain a finite verb in this sentence.
+  const primary = tier2Result?.options?.[0]
+  if (tier1Entry?.pos === 'noun' && !tier1Entry.isPhrase && primary?.grammaticalPos === 'verb' &&
+      normalizeToken(tier1Entry.lemma) === normalizeToken(tier2Result.lemma)) tier1Entry = null
   const headword = tier1Entry?.lemma || tier2Result?.lemma || tier1Entry?.surface || tier2Result?.surface || ''
   const cleanIpa = sanitizeIpaForHeadword(tier1Entry?.ipa || tier2Result?.ipa || '', headword)
   const options = []

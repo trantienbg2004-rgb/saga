@@ -48,6 +48,7 @@ function hasUnmatchedParens(text) {
 
 function collectCatalogSentenceOccurrences() {
   const files = fs.readdirSync(WIKI_DIR).filter(f => /^\d{4}\.json$/.test(f)).sort()
+  let articleCount = 0
   const occurrences = []
   const seenKey = new Set()
 
@@ -59,6 +60,7 @@ function collectCatalogSentenceOccurrences() {
   for (const f of files) {
     const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, f), 'utf8'))
     const arts = Array.isArray(parsed) ? parsed : [parsed]
+    articleCount += arts.length
     for (const art of arts) {
       const lv = art.levelVariants || {}
       const levels = [
@@ -94,12 +96,12 @@ function collectCatalogSentenceOccurrences() {
       }
     }
   }
-  return { files, occurrences }
+  return { articleCount, occurrences }
 }
 
 export async function runFullCatalogSweep() {
   clearDictionaryCache()
-  const { files, occurrences } = collectCatalogSentenceOccurrences()
+  const { articleCount, occurrences } = collectCatalogSentenceOccurrences()
   const phrases = JSON.parse(fs.readFileSync(path.join(DICT_DIR, 'phrases.json'), 'utf8'))
 
   const buckets = {
@@ -258,15 +260,16 @@ export async function runFullCatalogSweep() {
   }
 
   return {
-    articleCount: files.length,
+    articleCount,
     totalLookups,
     uniquePhraseMatches: matchedPhrases.size,
     buckets,
   }
 }
 
-test('full-catalog 19-article in-context sweep has 0 red-flag violations', async () => {
+test('full-catalog in-context sweep has 0 red-flag violations', async () => {
   const report = await runFullCatalogSweep()
+  assert.equal(report.articleCount, JSON.parse(fs.readFileSync(path.join(WIKI_DIR, 'manifest.json'), 'utf8')).total)
   const counts = Object.fromEntries(
     Object.entries(report.buckets).map(([k, v]) => [k, v.length])
   )

@@ -1,3 +1,4 @@
+import {WikiApiPause,checkWikiResponse} from '../wiki/source.mjs'
 /**
  * Mathematical Pixel-Level Diagram, Dark-Chart, & Multi-Panel Collage Detector.
  *
@@ -106,6 +107,27 @@ function detectSolidDividerLine(rgba,width,height){
 /**
  * Mathematical pixel analysis on an RGBA buffer.
  */
+// Average colour by region so a re-encoded or resized photo can be recognised before vision.
+function colourGrid(rgba,width,height){
+ const sums=new Uint32Array(8*8*3),counts=new Uint32Array(8*8)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const tile=Math.floor(y*8/height)*8+Math.floor(x*8/width)
+  counts[tile]++
+  for(let c=0;c<3;c++)sums[tile*3+c]+=rgba[(y*width+x)*4+c]
+ }
+ return Array.from(sums,(n,i)=>Math.round(n/(counts[Math.floor(i/3)]||1)))
+}
+
+function similarGrid(a,b){
+ if(!a||!b||a.length!==192||b.length!==192)return false
+ let squared=0
+ for(let i=0;i<a.length;i++){
+  squared+=(a[i]-b[i])**2
+  if(squared>25*a.length)return false
+ }
+ return true
+}
+
 export function analyzeRgbaPixels(rgba,width,height){
  if(!rgba||width<=0||height<=0)return {ok:false,reason:'pixel:empty-image'}
  const total=width*height
@@ -195,6 +217,7 @@ export function analyzeRgbaPixels(rgba,width,height){
  return {
   ok,
   reason,
+  colourGrid:colourGrid(rgba,width,height),
   metrics:{
    whiteBorderRatio:Number(whiteBorderRatio.toFixed(3)),
    whiteTotalRatio:Number(whiteTotalRatio.toFixed(3)),
@@ -210,7 +233,7 @@ export function analyzeRgbaPixels(rgba,width,height){
 }
 
 /** Bump when a threshold or the list of ambiguous verdicts changes: cached verdicts are tied to it. */
-export const PIXEL_POLICY_VERSION='px2'
+export const PIXEL_POLICY_VERSION='px3'
 /**
  * A plain dark or uniform background fits a chart, but just as well an eclipse, a
  * planet, a sea lion under water or a studio portrait. Pixels cannot tell these
@@ -225,7 +248,7 @@ export const isAmbiguousPixelVerdict=reason=>AMBIGUOUS_VERDICT.test(String(reaso
  * `deferAmbiguous` must only be true when the image check runs afterwards; without
  * it an ambiguous image is refused, as before. Ambiguous images are placed last.
  */
-export async function filterPhotosByPixels(photos,{fetchImpl=fetch,browserDecoder=null,cache=null,bufferCache=null,deferAmbiguous=false,onReject=null}={}){
+export async function filterPhotosByPixels(photos,{fetchImpl=fetch,browserDecoder=null,cache=null,bufferCache=null,deferAmbiguous=false,onReject=null,compareWith=[]}={}){
  const clean=[],ambiguous=[]
  for(const photo of photos||[]){
   const key=`${PIXEL_POLICY_VERSION}:${photo.url}`
@@ -233,13 +256,19 @@ export async function filterPhotosByPixels(photos,{fetchImpl=fetch,browserDecode
   if(!verdict){
    verdict=await inspectImageUrlPixels(photo.url,{fetchImpl,browserDecoder,bufferCache})
    // A failed download says nothing about the image, so it is not remembered.
-   if(!TRANSIENT_VERDICT.test(verdict.reason))cache?.set?.('media',key,{ok:verdict.ok,reason:verdict.reason})
+   if(!TRANSIENT_VERDICT.test(verdict.reason))cache?.set?.('media',key,{ok:verdict.ok,reason:verdict.reason,colourGrid:verdict.colourGrid})
   }
-  if(verdict.ok)clean.push(photo)
-  else if(deferAmbiguous&&isAmbiguousPixelVerdict(verdict.reason))ambiguous.push({...photo,pixelSuspect:verdict.reason})
+  if(verdict.ok)clean.push({...photo,colourGrid:verdict.colourGrid})
+  else if(deferAmbiguous&&isAmbiguousPixelVerdict(verdict.reason))ambiguous.push({...photo,colourGrid:verdict.colourGrid,pixelSuspect:verdict.reason})
   else onReject?.(photo,verdict.reason)
  }
- return [...clean,...ambiguous].map((photo,i)=>({...photo,imageId:`IMG_${i}`}))
+ const kept=[]
+ for(const photo of [...clean,...ambiguous]){
+  if([...compareWith,...kept].some(p=>similarGrid(p.colourGrid,photo.colourGrid))){
+   onReject?.(photo,'pixel:near-duplicate')
+  }else kept.push({...photo,imageId:'IMG_'+kept.length})
+ }
+ return kept
 }
 
 function resolveChromeExec(){
@@ -258,6 +287,33 @@ export async function createBrowserPixelDecoder(){
  const page=await browser.newPage()
  await page.setContent('<!doctype html><canvas id="c"></canvas>')
  return {
+  async contactSheets(parts){
+   return page.evaluate(async images=>{
+    const sheets=[]
+    for(let start=0;start<images.length;start+=4){
+     const canvas=document.createElement('canvas')
+     canvas.width=1024
+     canvas.height=images.length-start>2?1024:512
+     const ctx=canvas.getContext('2d')
+     ctx.fillStyle='white'
+     ctx.fillRect(0,0,canvas.width,canvas.height)
+     ctx.font='bold 22px sans-serif'
+     ctx.fillStyle='black'
+     for(const [i,{inlineData}] of images.slice(start,start+4).entries()){
+      const photo=new Image()
+      photo.src='data:'+inlineData.mimeType+';base64,'+inlineData.data
+      await photo.decode()
+      const scale=Math.min(504/photo.naturalWidth,476/photo.naturalHeight,1)
+      const w=photo.naturalWidth*scale,h=photo.naturalHeight*scale
+      const x=i%2*512,y=Math.floor(i/2)*512
+      ctx.fillText('Image #'+(start+i+1),x+8,y+24)
+      ctx.drawImage(photo,x+(512-w)/2,y+30+(480-h)/2,w,h)
+     }
+     sheets.push({inlineData:{mimeType:'image/jpeg',data:canvas.toDataURL('image/jpeg',0.94).split(',')[1]}})
+    }
+    return sheets
+   },parts)
+  },
   async decode(buffer,mime='image/jpeg'){
    const dataUrl=`data:${mime};base64,${Buffer.from(buffer).toString('base64')}`
    const res=await page.evaluate(async url=>{
@@ -291,11 +347,8 @@ export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=
    mime=cached.mime||mime
   }else{
    const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
-   let res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   if(res?.status===429){
-    await new Promise(r=>setTimeout(r,1200))
-    res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
-   }
+   const res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429)checkWikiResponse(res)
    if(!res?.ok)return {ok:false,reason:`pixel:http-${res?.status||0}`}
    mime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()||'image/jpeg'
    if(mime.includes('svg'))return {ok:false,reason:'pixel:svg-disallowed'}
@@ -309,8 +362,9 @@ export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=
    const decoded=await browserDecoder.decode(buf,mime)
    return analyzeRgbaPixels(decoded.rgba,decoded.width,decoded.height)
   }
-  return {ok:true,reason:'pixel:skipped-no-decoder'}
+  return {ok:false,reason:'pixel:skipped-no-decoder'}
  }catch(err){
+  if(err instanceof WikiApiPause)throw err
   return {ok:false,reason:`pixel:error:${err?.message||'unknown'}`}
  }
 }

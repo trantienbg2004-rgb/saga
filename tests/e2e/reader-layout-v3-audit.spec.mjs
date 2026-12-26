@@ -17,9 +17,7 @@ const LEVELS = [
   { key: 'C1-C2', ariaLabel: 'Level C (C1-C2 Advanced)' },
 ]
 
-const EVIDENCE_DIR = process.env.CI
-  ? path.resolve('test-results/reader_audit')
-  : 'C:/Users/fpt/.gemini/antigravity/brain/1fa435b0-3538-4ee6-be9b-49566878b08b/reader_audit'
+const EVIDENCE_DIR = path.resolve('test-results/reader_audit')
 
 async function measureCurrentPage(page) {
   return page.evaluate(() => {
@@ -182,11 +180,10 @@ for (const vp of [...MOBILE_VIEWPORTS, DESKTOP_VIEWPORT]) {
   })
 }
 
-test('Test-only V3 boundary fixture (285 chars, 44-char title/caption, long words, landscape+portrait) holds layout contract on 320x568 and 390x844', async ({ browser }) => {
-  const makeSvgDataUri = (w, h, color) =>
-    `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${color}"/></svg>`)}`
-  const landscapeImg = makeSvgDataUri(900, 500, '#5a6b5c')
-  const portraitImg = makeSvgDataUri(700, 1000, '#7c5d4e')
+for (const orientation of ['landscape', 'portrait']) test(`Test-only V3 boundary fixture: ${orientation} photo across all levels at 320, 360 and 390px`, async ({ browser }) => {
+  const landscapeImg = 'https://fixtures.invalid/landscape.jpg'
+  const portraitImg = 'https://fixtures.invalid/portrait.jpg'
+  const svg = (w, h, color) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${color}"/></svg>`
 
   const makeLevel = (label, imgUrl) => ({
     headline: 'Longitudinal Microelectronics Beyond Limits', // 44 chars
@@ -207,17 +204,18 @@ test('Test-only V3 boundary fixture (285 chars, 44-char title/caption, long word
         text: 'Electroencephalography recordings revealed clear rhythmic patterns while operators adjusted sensitive frequency filters. Every instrument maintained consistent accuracy across cold desert nights, alpine valleys, and humid maritime mornings.',
         image: landscapeImg,
         caption: 'Frequency Filter Oscilloscope Trace',
-        imageProvenance: { credit: 'Test Lab 3', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test3.svg', originType: 'wikimedia-commons' },
+        imageProvenance: { credit: 'Test Lab 3', creditUrl: 'https://fixtures.invalid/credit', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test3.svg', originType: 'wikimedia-commons' },
       },
       {
         text: 'Microelectronics packaging protected fragile circuits from intense vibration during high-altitude atmospheric flights. Final laboratory reports confirmed that long-term durability far exceeded all initial engineering design expectations.',
         image: portraitImg,
         caption: 'Circuit Housing After Flight Testing',
-        imageProvenance: { credit: 'Test Lab 4', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test4.svg', originType: 'wikimedia-commons' },
+        imageProvenance: { credit: 'Test Lab 4', creditUrl: 'javascript:alert(1)', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceImageUrl: 'https://commons.wikimedia.org/wiki/File:Test4.svg', originType: 'wikimedia-commons' },
       },
     ],
   })
 
+  const cover = orientation === 'landscape' ? landscapeImg : portraitImg
   const fixtureStory = {
     id: 'saga-wiki:9999991',
     title: 'Longitudinal Microelectronics Beyond Limits',
@@ -229,17 +227,21 @@ test('Test-only V3 boundary fixture (285 chars, 44-char title/caption, long word
     category: 'Science & Technology',
     sourceUrl: 'https://en.wikipedia.org/wiki/Microelectronics',
     publishedAt: '2026-12-09T00:00:00.000Z',
-    pages: makeLevel('B1-B2', landscapeImg).pages,
+    pages: makeLevel('B1-B2', cover).pages,
     levelVariants: {
-      'A1-A2': makeLevel('A1-A2', landscapeImg),
-      'B1-B2': makeLevel('B1-B2', portraitImg),
-      'C1-C2': makeLevel('C1-C2', landscapeImg),
+      'A1-A2': makeLevel('A1-A2', cover),
+      'B1-B2': makeLevel('B1-B2', cover),
+      'C1-C2': makeLevel('C1-C2', cover),
     },
   }
 
-  for (const vp of [MOBILE_VIEWPORTS[1], MOBILE_VIEWPORTS[2]]) {
+  for (const vp of MOBILE_VIEWPORTS.slice(0, 3)) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
     const page = await context.newPage()
+    await page.route('https://fixtures.invalid/**', route => route.fulfill({
+      contentType: 'image/svg+xml',
+      body: route.request().url() === portraitImg ? svg(700, 1000, '#7c5d4e') : svg(900, 500, '#5a6b5c'),
+    }))
     await page.route('**/wiki-reader/**', async route => {
       const url = route.request().url()
       if (url.includes('manifest.json')) {
@@ -287,14 +289,21 @@ test('Test-only V3 boundary fixture (285 chars, 44-char title/caption, long word
       for (const lv of LEVELS) {
         await page.getByRole('radio', { name: lv.ariaLabel }).click()
         await waitPageReady(page)
+        await expect(page.locator('[data-story-slot="0"] img.hero-photo')).toBeVisible()
         const m = await measureCurrentPage(page)
         expect(m.docOverflowX, `fixture ${vp.name} ${lv.key} overflowX`).toBeLessThanOrEqual(1)
         expect(m.frameScrollOverflowY, `fixture ${vp.name} ${lv.key} frameScrollY`).toBeLessThanOrEqual(2)
         expect(m.lastLineBottom, `fixture ${vp.name} ${lv.key} pager clearance`).toBeLessThanOrEqual(m.pagerTop + 2)
-        if (m.hasImage) {
-          expect(m.aspectDelta, `fixture ${vp.name} ${lv.key} aspectDelta`).toBeLessThanOrEqual(0.08)
-        }
+        expect(m.imgLoaded).toBe(true)
+        expect(m.aspectDelta, `fixture ${vp.name} ${lv.key} aspectDelta`).toBeLessThanOrEqual(0.08)
       }
+      for (let i = 0; i < 4; i++) await page.locator('[data-story-slot="0"] .page-arrow-next').click()
+      await page.getByRole('button', { name: 'Credits', exact: true }).click()
+      const credits = page.getByRole('dialog', { name: 'Sources and licenses' })
+      await expect(credits.getByRole('link', { name: 'Test Lab 3' })).toHaveAttribute('href', 'https://fixtures.invalid/credit')
+      await expect(credits.getByRole('link', { name: 'Test Lab 4' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Close sources' }).click()
+      await expect(credits).toBeHidden()
     } finally {
       await context.close()
     }

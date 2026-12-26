@@ -1,3 +1,4 @@
+import { learnerSenses } from './learnerSenses.js'
 /**
  * Standalone Multi-Tier $0-Runtime Dictionary Service.
  *
@@ -271,6 +272,32 @@ const PLURAL_WITHOUT_S = new Set(['people', 'men', 'women', 'children', 'police'
 const PLURAL_MODIFIERS = new Set(['sports', 'news', 'arms', 'sales', 'savings', 'goods', 'politics', 'physics', 'mathematics', 'economics', 'series', 'species', 'always', 'perhaps', 'sometimes', 'across', 'besides', 'towards', 'afterwards', 'overseas', 'united', 'states', 'nations'])
 const isVerbFormWord = word => Boolean(word) && (IRREGULAR_VERB_FORMS.has(word) || (/ed$/u.test(word) && word.length >= 5))
 
+// Only display attested modern forms. The raw lemma index also contains obsolete spellings.
+export function dictionaryForms(headword, pos, lemmaMap) {
+  const [word, ...tail] = normalizeLookupTerm(headword).split(' ')
+  if (!word || !lemmaMap) return []
+  const verb = /^(?:phrasal verb|verb|v\.?)$/i.test(pos) || ['make a decision','pay attention to','break the ice'].includes(headword)
+  const noun = !tail.length && /^noun$/i.test(pos)
+  const adj = !tail.length && /^adj(?:ective)?$/i.test(pos)
+  if (!verb && !noun && !adj) return []
+  const irregular = Object.keys(IRREGULAR_LEMMAS).filter(form =>
+    IRREGULAR_LEMMAS[form] === word && IRREGULAR_VERB_FORMS.has(form) === verb)
+  const stem = word.replace(/([^aeiou])y$/, '$1i')
+  const suffix = stem !== word || /(?:s|x|z|ch|sh)$/.test(word) ? 'es' : 's'
+  const base = word.replace(/([^e])e$/, '$1')
+  const stems = [base, word + word.slice(-1)]
+  const forms = [...irregular]
+  if (verb || (noun && !irregular.length)) forms.push(stem + suffix)
+  if (verb) {
+    if (!irregular.length) forms.push(stem + (stem.endsWith('e') ? 'd' : 'ed'), stems[1] + 'ed')
+    forms.push(...stems.map(s => s + 'ing'), word.replace(/ie$/, 'y') + 'ing')
+  }
+  if (adj && !irregular.length) {
+    for (const s of [stem === word ? base : stem, stems[1]]) forms.push(s + 'er', s + 'est')
+  }
+  return [...new Set(forms)].filter(s => s !== word && lemmaMap[s] === word).map(s => [s, ...tail].join(' '))
+}
+
 export function suffixLemmaCandidates(word) {
   const w = normalizeLookupTerm(word)
   if (!w || w.includes(' ') || FUNCTION_WORD_GUARD.has(w)) return []
@@ -525,7 +552,23 @@ export function rerankSensesByContext(
   const lemma = resolvedLemma || norm
   let certainPos = ''
 
-  if (STRICT_FUNCTION_POS_WORDS.has(norm)) {
+  if (availablePos.has('noun') && norm !== lemma && norm.endsWith('s') && MODALS_AUX.has(nextWord)) certainPos = 'noun'
+  else if (availablePos.has('adj') && ['stay','stays','stayed','staying'].includes(prevWord) && !nextWordIsNoun) certainPos = 'adj'
+  else if (norm === 'across' && nextWord && (DETERMINERS.has(nextWord) || !FUNCTION_STOP_WORDS.has(nextWord))) certainPos = 'prep'
+  else if (norm === 'everyone') certainPos = 'pron'
+  else if (norm === 'now' || (norm === 'together' && nextWord !== 'with')) certainPos = 'adv'
+  else if (norm === 'one' && nextWord === 'of') certainPos = 'num'
+  else if (norm === 'onto' && nextWord && !['function','map','mapping'].includes(nextWord)) certainPos = 'prep'
+  else if (lemma === 'consist' && nextWord === 'of') certainPos = 'verb'
+  else if (norm === 'down' && DETERMINERS.has(nextWord) && availablePos.has('prep')) {
+    certainPos = 'prep'
+  } else if (norm === 'overall' && availablePos.has('adv') &&
+      ((!nextWord && prevWord && !DETERMINERS.has(prevWord)) || /^overall,/i.test(sentence.trim()))) {
+    certainPos = 'adv'
+  } else if (norm === 'overall' && nextWord && availablePos.has('adj') &&
+      !FUNCTION_STOP_WORDS.has(nextWord) && !COPULA_OR_AUX_FOLLOWERS.has(nextWord)) {
+    certainPos = 'adj'
+  } else if (STRICT_FUNCTION_POS_WORDS.has(norm)) {
     certainPos = normalizePosCategory(options[0]?.partOfSpeech)
   }
 
@@ -565,7 +608,67 @@ export function rerankSensesByContext(
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       (PLURAL_WITHOUT_S.has(prevWord) || (/[^su]s$/u.test(prevWord) && prevWord.length >= 4 && !/(?:ous|is)$/u.test(prevWord)))
 
-    if (
+    // A plural noun and a third-person verb often share the same spelling.
+    const thirdPerson = isPluralOr3pS && !prevIsDet && !prevIsAdjCue &&
+      (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
+      prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
+    const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
+    const relativeClause = prevWord === 'that' && /[^su]s$/.test(prevPrevWord) &&
+      !prevPrevWord.endsWith('ous') && ['into','over','through','from','with','to'].includes(nextWord)
+    const gerundSubject = isPluralOr3pS && prevWord.endsWith('ing') && nextWord.endsWith('ing') && !prevPrevIsDet
+    if (availablePos.has('verb') && (relativeClause || gerundSubject)) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (availablePos.has('adj') && nextWordIsNoun && norm === lemma &&
+      !SUBJECT_PRONOUNS.has(prevWord) && !MODALS_AUX.has(prevWord) && prevWord !== 'to' &&
+      ((prevIsAdjCue && !prevWordIsVerb) || (isMidSentenceCap && /(?:an|ese|ish)$/.test(norm)) ||
+        /(?:ent|ous)$/.test(norm) || ['in','from','across'].includes(prevWord))) {
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (prevWord === 'into' && !nextWord && availablePos.has('noun')) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (isPluralOr3pS && prevIsDet && availablePos.has('noun')) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (availablePos.has('adj') && /(?:al|ive|ous|ful|ic)$/.test(norm) &&
+      ((prevWord === 'both' && nextWord === 'and') || ((prevIsAdjCue || (prevPrevIsDet && prevWord.endsWith('al'))) && nextWordIsNoun))) {
+      addBoost('adj', 85)
+    } else if (availablePos.has('noun') && prevWordIsVerb && ['and','or'].includes(nextWord)) {
+      addBoost('noun', 100)
+      certainPos = 'noun'
+    } else if (nextWordIsNoun && availablePos.has('adj') && ['in','on','through','across','during','of'].includes(prevWord)) {
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (availablePos.has('verb') && norm.endsWith('ed') && afterAdverb &&
+        (['have','has','had'].includes(prevPrevWord) || prevPrevWord.endsWith('s'))) {
+      addBoost('verb', 110)
+      certainPos = 'verb'
+    } else if (nextWordIsNoun && availablePos.has('adj') && norm === lemma &&
+               (prevWordIsVerb || prevWord === 'and') && !isMidSentenceCap) {
+      addBoost('adj', 80)
+    } else if (availablePos.has('verb') && (thirdPerson ||
+        (COPULAS.has(lemma) && !prevIsDet && (!prevIsAdjCue || prevWord.endsWith('ics')) && !!nextWord && nextWord !== 'of') ||
+        (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) && !availablePos.has('adj') && !availablePos.has('adv') && !isSentenceStart))) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (availablePos.has('verb') && ['still','often','sometimes','always'].includes(prevWord) &&
+               !prevPrevIsDet && ['up','down','at','into','away','out','back'].includes(nextWord)) {
+      addBoost('verb', 100)
+      certainPos = 'verb'
+    } else if (prevIsDet && norm.endsWith('est') && norm !== lemma && nextWord && nextWord !== 'of' && availablePos.has('adj')) {
+      addBoost('adj', 100)
+      certainPos = 'adj'
+    } else if (norm === 'long' && nextWord === 'ago' && availablePos.has('adv')) {
+      addBoost('adv', 100)
+      certainPos = 'adv'
+    } else if (prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord) &&
+      norm.endsWith('s') && norm !== lemma && availablePos.has('verb')) {
+      addBoost('verb', 90)
+    } else if (nextWordIsNoun && availablePos.has('adj') && norm === lemma && !isMidSentenceCap &&
+      (leadPos === 'intj' || /(?:able|ible|ous|ful|ive|ical)$/.test(norm))) {
+      addBoost('adj', 85)
+    } else if (
       COPULAS.has(prevWord) &&
       leadPos !== 'prep' &&
       !nextWordIsNoun &&
@@ -593,7 +696,7 @@ export function rerankSensesByContext(
       // Subject noun before a past verb: "The wind blew"
       addBoost('noun', 100)
       certainPos = 'noun'
-    } else if ((prevIsDet || isSentenceStart) && nextWordIsNoun && availablePos.has('adj')) {
+    } else if ((prevIsDet || isSentenceStart) && !isPluralOr3pS && nextWordIsNoun && availablePos.has('adj')) {
       // Determiner or sentence-start before noun: "a right decision", "Personal freedom"
       addBoost('adj', 85)
       if (prevIsDet || norm.endsWith('al') || norm.endsWith('ous') || norm.endsWith('ic') || norm.endsWith('ive')) {
@@ -681,7 +784,7 @@ export function rerankSensesByContext(
     const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
     if (
-      !isAuxBeIng &&
+      !isAuxBeIng && certainPos !== 'verb' &&
       (norm.endsWith('ed') || norm.endsWith('ing') || norm === 'known') &&
       nextWordIsNoun &&
       availablePos.has('adj')
@@ -723,6 +826,7 @@ export function rerankSensesByContext(
       availablePos.has('verb') &&
       !prevIsDet &&
       !prevPrevIsDet &&
+      !(norm.endsWith('ing') && prevWord === 'and' && availablePos.has('noun') && !nextWord && !prevPrevWord.endsWith('ing')) &&
       !NON_ING_VERB_LEMMAS.has(norm) &&
       /(?:ed|ing)$/u.test(norm) &&
       norm.length >= 5
@@ -737,7 +841,7 @@ export function rerankSensesByContext(
       !prevIsPreposition &&
       !COPULA_OR_AUX_FOLLOWERS.has(nextWord) &&
       certainPos !== 'noun' &&
-      (nextIsObjectCue || prevLooksPluralSubject)
+      (nextIsObjectCue || (prevLooksPluralSubject && !prevWordIsVerb))
     ) {
       addBoost('verb', nextIsObjectCue && prevLooksPluralSubject ? 95 : 80)
     } else if (
@@ -762,7 +866,7 @@ export function rerankSensesByContext(
       !prevIsDet &&
       !prevPrevIsDet &&
       !(norm !== lemma && /(?:s|es|ies)$/u.test(norm)) &&
-      (prevWordIsVerb || DEGREE_ADVERBS.has(prevWord))
+      certainPos !== 'adj' && (prevWordIsVerb || DEGREE_ADVERBS.has(prevWord))
     ) {
       // Verb + adverb: "she speaks well", "very well"
       addBoost('adv', 85)
@@ -778,11 +882,14 @@ export function rerankSensesByContext(
 
   // Lightweight lexical overlap tie-break within same POS tier (0 to +14).
   // When no grammatical POS cue fired, keep the primary POS tier above secondary POS tiers.
-  const primaryPos = normalizePosCategory(options[0]?.partOfSpeech)
+  const firstPos = normalizePosCategory(options[0]?.partOfSpeech)
+  const learnerPos = new Set(options.filter(o => o.learnerRank === 0).map(o => normalizePosCategory(o.partOfSpeech)))
+  const primaryPos = firstPos === 'verb' && norm === lemma && learnerPos.size === 1 && learnerPos.has('noun') ? 'noun' : firstPos
   const noPosCue = posBoosts.size === 0
   const sentWords = contentWordsOf(sentence, lemma)
   const sentStems = sentWords.map(w => (w.length >= 5 ? w.slice(0, 5) : w))
 
+  const context = new Set(String(sentence || '').toLowerCase().match(/[a-z]+/g))
   const scored = options.map((opt, idx) => {
     const posCat = normalizePosCategory(opt.partOfSpeech)
     const pBoost = posBoosts.get(posCat) || (noPosCue && posCat === primaryPos ? 15 : 0)
@@ -805,7 +912,12 @@ export function rerankSensesByContext(
 
     // Preserve build-time commonality order strictly inside the same POS boost bucket
     // except when lexical overlap clearly identifies a specific sense in the winning POS.
-    const total = pBoost + (pBoost > 0 || posBoosts.size === 0 ? lexBoost : 0)
+    const usageHits = opt.example ? contentWordsOf(opt.example, lemma).filter(w => context.has(w)).length : 0
+    if (opt.learnerRank != null && (norm === lemma || usageHits || !Object.hasOwn(IRREGULAR_LEMMAS,norm))) {
+      lexBoost += (opt.learnerRank === 0 ? 8 : 1) + Math.min(16, usageHits * 8)
+    }
+    const cueHits = opt.cues?.filter(w => lemma === 'who' ? prevWord === w : context.has(w)).length || 0
+    const total = pBoost + (pBoost > 0 || posBoosts.size === 0 ? lexBoost + Math.min(40, cueHits * 20) : 0)
     return { opt, idx, total }
   })
 
@@ -814,7 +926,7 @@ export function rerankSensesByContext(
   if (certainPos) {
     const strict = ordered.filter(opt => normalizePosCategory(opt.partOfSpeech) === certainPos)
     if (strict.length) {
-      return strict.slice(0, 3)
+      return strict.slice(0, 3).map(opt => ({...opt, grammaticalPos: certainPos}))
     }
   }
   return ordered
@@ -843,19 +955,41 @@ export async function loadLemmaMap({ baseUrl = defaultBaseUrl(), fetchImpl = fet
   const key = `${baseUrl}dict/lemmas.json`
   if (lemmasPromise && lemmasCacheKey === key) return lemmasPromise
   lemmasCacheKey = key
-  lemmasPromise = fetchJsonSafe(key, fetchImpl).then(data =>
-    data && typeof data === 'object' ? data : {}
-  )
+  lemmasPromise = fetchJsonSafe(key, fetchImpl).then(data => {
+    if (!data || typeof data !== 'object') return {}
+    // The shared editorial map still conflates pottery ware with the verb wear.
+    if (data.ware === 'wear') delete data.ware
+    return data
+  })
   return lemmasPromise
+}
+
+// Original learner notes. Levels are SAGA estimates for the whole expression, not its easiest word.
+const phraseNotes = {
+  'high school': ['noun', 'A2', '/ˈhaɪ skuːl/', 'A school for older children and teenagers.', 'I met her in high school.'],
+  'carry out': ['phrasal verb', 'B1', '/ˌkæri ˈaʊt/', 'To do a task or perform a planned activity.', 'Scientists carried out three tests.'],
+  'take place': ['verb', 'B1', '/teɪk ˈpleɪs/', 'To happen, often at a particular time or in a particular place.', 'The race took place in May.'],
+  'look forward to': ['phrasal verb', 'B1', '/lʊk ˈfɔːwəd tə/', 'To feel happy about something that will happen.', 'We look forward to meeting you.'],
+  'look up': ['phrasal verb', 'A2', '/lʊk ˈʌp/', 'To search for information in a book or online.', 'I looked the word up in a dictionary.'],
+  'turn on': ['phrasal verb', 'A2', '/tɜːn ˈɒn/', 'To make a light or machine start working.', 'Please turn the fan on.'],
+  'turn off': ['phrasal verb', 'A2', '/tɜːn ˈɒf/', 'To make a light or machine stop working.', 'I turned it off before I left.'],
+  'make a decision': ['collocation', 'B1', '/meɪk ə dɪˈsɪʒən/', 'To choose what to do after thinking about the options.', 'We made a decision to move.'],
+  'break the ice': ['idiom', 'B2', '/breɪk ði ˈaɪs/', 'To help people feel relaxed when they first meet.', 'A joke broke the ice at dinner.'],
+  'pay attention to': ['collocation', 'A2', '/peɪ əˈtenʃən tə/', 'To watch, listen to or think carefully about something.', 'Pay attention to the signs.'],
 }
 
 export async function loadPhraseMap({ baseUrl = defaultBaseUrl(), fetchImpl = fetch } = {}) {
   const key = `${baseUrl}dict/phrases.json`
   if (phrasesPromise && phrasesCacheKey === key) return phrasesPromise
   phrasesCacheKey = key
-  phrasesPromise = fetchJsonSafe(key, fetchImpl).then(data =>
-    data && typeof data === 'object' ? data : {}
-  )
+  phrasesPromise = fetchJsonSafe(key, fetchImpl).then(data => {
+    const phrases = { ...data }
+    for (const [lemma, [p,c,ipa,d,e]] of Object.entries(phraseNotes)) {
+      const senses = phrases[lemma]?.m || []
+      phrases[lemma] = { p, c, ipa, m: [{ p, d, e }, ...senses] }
+    }
+    return phrases
+  })
   return phrasesPromise
 }
 
@@ -949,11 +1083,14 @@ function formatShardRecord(word, record, fromLemma = '') {
   const ipa = record?.ipa || ''
   const cefr = String(record?.c || '').trim().toUpperCase()
   const rawMeanings = Array.isArray(record?.m) ? record.m : []
-  return rawMeanings
-    .filter(item => item && item.d)
+  const notes = Object.hasOwn(learnerSenses, word) ? learnerSenses[word] : []
+  const supplemental = notes.map(([terms,d,e,p='noun']) => ({p,d,e,cues:terms.split(' ')}))
+  return [...rawMeanings, ...supplemental]
+    .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.' && !/^This short (?:entry|section)\b/i.test(item.d))
     .map(item => ({
       definition: item.d,
       en_def: item.d,
+      cues: item.cues,
       vi_context: '',
       example: item.e || '',
       partOfSpeech: item.p || record?.p || '',
@@ -1010,9 +1147,18 @@ export function resolveStaticPhrase(
     resolvedLemma: matchedKey,
     sentence,
   })
+  const cue = {
+    'carry out': /\b(orders?|instructions?|command)\b/i.test(sentence) ? /order|fulfill/i : /activity|task|perform/i,
+    'take off': /\b(plane|flight|aircraft|jet|runway|pilot|rocket|helicopter)\b/i.test(sentence) ? /flight|ground/i : /remove/i,
+    'pick up': /\b(station|airport|school|collect|passengers?)\b/i.test(sentence) ? /collect/i : /lift/i,
+    'bring up': /\b(topic|question|issue|meeting|discussion)\b/i.test(sentence) ? /mention/i : null,
+    'look up': /\b(prospects|things|economy)\b/i.test(sentence) ? /prospects/i : /search/i,
+  }[matchedKey]
+  const preferred = cue ? ranked.findIndex(o => cue.test(o.definition)) : phraseNotes[matchedKey] ? ranked.findIndex(o => o.example === phraseNotes[matchedKey][4]) : -1
+  if (preferred > 0) ranked.unshift(...ranked.splice(preferred, 1))
   const primary = ranked[0]
   const pos = String(record.p || primary.partOfSpeech || 'phrase').trim()
-  const phraseCefr = lookupCefr(matchedKey, lemmaMap, record?.c || primary.cefr || '')
+  const phraseCefr = record.c || effectiveCefrWordlist[matchedKey] || ''
 
   return {
     tier: 2,
@@ -1038,10 +1184,13 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
       ? lemmaMap[termKey]
       : ''
   // Guard against backwards lemma entries like "decide" -> "decided"
-  const mappedLemma =
+  // Some participles point to another participle instead of their base verb.
+  const verbBase = termKey.endsWith('ed') && rawMapped.endsWith('ing') &&
+    suffixLemmaCandidates(termKey).find(base => lemmaMap[base + 's'] === base)
+  const mappedLemma = verbBase || (
     rawMapped && !(rawMapped.length > termKey.length && rawMapped.startsWith(termKey) && /^(?:d|ed|s|es|ing)$/.test(rawMapped.slice(termKey.length)))
       ? rawMapped
-      : ''
+      : '')
   const exactShard = await loadDictionaryShard(shardKeyFor(termKey), { baseUrl, fetchImpl })
   const exactRec = exactShard[termKey] || null
 
@@ -1143,6 +1292,7 @@ async function inspectNeighborPos(word, lemmaMap, { baseUrl, fetchImpl }) {
   const isIngModifier = word.endsWith('ing') && hasAdj
 
   return {
+    isProper: topPos === 'proper noun',
     isNoun:
       !isInflectedVerbForm &&
       !isIngModifier &&
@@ -1165,6 +1315,12 @@ function isPastRead(sentence, ctx) {
   if (['he', 'she', 'it', 'have', 'has', 'had', 'was', 'were', 'been', 'is', 'are', 'be', 'being'].includes(ctx.prevWord)) return true
   return /\b(?:yesterday|ago|last (?:year|week|month|night)|in 1\d{3})\b/i.test(String(sentence || ''))
 }
+
+// Case matters: mg is a unit, Mg is an element, MG can be a car.
+const metricUnits = new Map([
+  ['mg', 'milligram'], ['kg', 'kilogram'], ['km', 'kilometre'],
+  ['cm', 'centimetre'], ['mm', 'millimetre'],
+])
 
 export async function lookupDictionaryTerm(
   term,
@@ -1194,7 +1350,10 @@ export async function lookupDictionaryTerm(
   }
 
   const normalizedKeepApostrophe = normalizeLookupTerm(rawSurface, { stripPossessive: false })
-  const normalized = normalizeLookupTerm(rawSurface, { stripPossessive: true })
+  const unit = metricUnits.get(rawSurface)
+  const normalized = rawSurface === 'Mg' ? 'magnesium'
+    : unit && new RegExp(`\\d\\s*${rawSurface}\\b`).test(sentence) ? unit
+      : normalizeLookupTerm(rawSurface, { stripPossessive: true })
 
   if (!normalized || !/[a-z]/u.test(normalized)) {
     return {
@@ -1236,7 +1395,7 @@ export async function lookupDictionaryTerm(
               : []
         if (rawOptions.length) {
           const ordered = rerankSensesByContext(rawOptions, {
-            term: rawSurface,
+            rawSurface,
             sentence,
             prevWord,
             nextWord,
@@ -1343,6 +1502,24 @@ export async function lookupDictionaryTerm(
   }
 
   if (resolved && resolved.options.length) {
+    const usage = await loadDictionaryShard('usage-examples', {baseUrl, fetchImpl})
+    const notes = usage[resolved.resolvedLemma]
+    if (Array.isArray(notes) && !STRICT_FUNCTION_POS_WORDS.has(normalized)) {
+      const base = resolved.options
+      const ranks = new Map()
+      for (const note of notes) {
+        if (!Array.isArray(note) || note.length !== 3 || !note.every(v => typeof v === 'string')) continue
+        const [pos,definition,example] = note
+        if (/^This short (?:entry|section)\b/i.test(definition)) continue
+        const samePos = base.filter(o => o.partOfSpeech === pos && o.fromLemma === resolved.resolvedLemma)
+        if (!samePos.length) continue
+        const learnerRank = ranks.get(pos) || 0
+        ranks.set(pos, learnerRank+1)
+        const hit = samePos.find(o => o.definition === definition)
+        if (hit) Object.assign(hit, {example,learnerRank})
+        else base.push({...samePos[0],definition,en_def:definition,example,learnerRank,cues:undefined})
+      }
+    }
     const ctx = extractSentenceContext(sentence, rawSurface, {
       prevWord,
       nextWord,
@@ -1361,15 +1538,18 @@ export async function lookupDictionaryTerm(
         (DETERMINERS.has(ctx.prevWord) ||
           DETERMINERS.has(ctx.prevPrevWord) ||
           (posSet.has('noun') && /^[A-Z]/u.test(ctx.matchedSurface || rawSurface) && !ctx.isSentenceStart) ||
-          (posSet.has('adj') && (ctx.isSentenceStart || /(?:ed|ing)$/u.test(normalized) || normalized === 'known')))
+          posSet.has('adj'))
       ) {
         const nextInfo = await inspectNeighborPos(ctx.nextWord, lemmaMap, { baseUrl, fetchImpl })
-        nextWordIsNoun = nextInfo.isNoun
+        nextWordIsNoun = nextInfo.isNoun ||
+          (nextInfo.isProper && ['in','from','across'].includes(ctx.prevWord)) ||
+          (nextInfo.isAdj && DETERMINERS.has(ctx.prevWord) && posSet.has('adj')) ||
+          (normalizePosCategory(resolved.options[0].partOfSpeech) === 'adj' && ctx.nextWord.endsWith('s'))
       }
       if (
         ctx.prevWord &&
         !DETERMINERS.has(ctx.prevWord) &&
-        (posSet.has('adv') || (posSet.has('noun') && posSet.has('verb')))
+        (posSet.has('adv') || (posSet.has('noun') && (posSet.has('verb') || posSet.has('adj'))))
       ) {
         const prevInfo = await inspectNeighborPos(ctx.prevWord, lemmaMap, { baseUrl, fetchImpl })
         prevWordIsVerb = prevInfo.isVerb

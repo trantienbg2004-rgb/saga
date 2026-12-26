@@ -1,3 +1,5 @@
+import { minimumReaderPages, V3_PAGE_COUNT_BOUNDS } from './v3ContentUiContract.js'
+
 // DAILY NEWS V17: feed scanning is separate from React so it can be tested
 // against thousands of articles without rendering or calling external APIs.
 export const storyId = item => item.sourceUrl || item.sourceTitle || `${item.category}:${item.title}`
@@ -12,11 +14,11 @@ export const readableStory = item => {
     const isV4 = item.readerLayoutVersion === 4 || item.editorialProfile === 'lore-cards-v2' || item.editorialProfile === 'lore-cards-v3'
     if (isV4) {
       return item.editorialVersion === 2 && item.readingKind === 'full' &&
-        item.pages.length >= 4 && item.pages.length <= 8 && words >= 100 &&
+        item.pages.length >= minimumReaderPages(item) && item.pages.length <= V3_PAGE_COUNT_BOUNDS.max && words >= 100 &&
         item.pages.every(p => Boolean(p?.image)) && ['A1-A2','B1-B2','C1-C2'].every(level =>
           Array.isArray(item.levelVariants?.[level]?.pages) &&
           item.levelVariants[level].pages.length === item.pages.length &&
-          item.levelVariants[level].pages.every(p => Boolean(p?.image)))
+          item.levelVariants[level].pages.every((p, i) => p?.image === item.pages[i].image && Boolean(p.caption?.trim())))
     }
     return item.editorialVersion === 2 && item.readingKind === 'full' &&
       item.pages.length >= 4 && item.pages.length <= 7 && words >= 120 &&

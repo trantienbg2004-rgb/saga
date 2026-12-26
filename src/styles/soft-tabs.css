@@ -182,6 +182,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
   color: var(--ink-secondary);
 }
 
+.app-shell .dictionary-sheet .saved-item-cefr,
 .app-shell .saga-tab-panel--words .saved-item-cefr {
   padding: 0;
   border: 0;

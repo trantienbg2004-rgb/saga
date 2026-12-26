@@ -158,16 +158,19 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
       }),
       /503/
     )
-    assert.equal(run1Calls, 3)
+    assert.equal(run1Calls, 4)
 
     // Checkpoint should exist with blueprint + A1-A2 cached
     const saved = await readArticleCheckpoint(tmpDir, '7771', { sourceVersionToken: '9001', photoSig: 'abc123' })
     assert.ok(saved?.blueprint)
+    assert.ok(saved.modelsUsed.includes('gemini-3.5-flash-lite'))
     assert.ok(saved?.variants?.['A1-A2'])
     assert.equal(saved?.variants?.['B1-B2'], undefined)
 
     // Second run should NOT call blueprint or A1-A2 again; only B1-B2 + C1-C2 (plus any repair)
     const rolesCalled = []
+    let activeLevelCalls = 0
+    let maxActiveLevelCalls = 0
     const res2 = await generateLoreCardsV2ThreeStep({
       source,
       topic: 'History',
@@ -180,12 +183,21 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
       maxRepairsPerLevel: 0,
       invokeGemini: async (_prompt, opts) => {
         rolesCalled.push(opts.role)
-        const lvl = rolesCalled.length === 1 ? 'B1-B2' : 'C1-C2'
-        return { model: 'gemini-3.5-flash-lite', draft: { headline: 'Why Builders Carved Steep Hills', pages: makeLevelPages(lvl), glossary: [] } }
+        activeLevelCalls++
+        maxActiveLevelCalls = Math.max(maxActiveLevelCalls, activeLevelCalls)
+        try {
+          await new Promise(resolve => setTimeout(resolve, 10))
+          const lvl = opts.role === 'single_level' && rolesCalled.length === 1 ? 'B1-B2' : 'C1-C2'
+          return { model: 'gemini-3.1-flash-lite', draft: { headline: 'Why Builders Carved Steep Hills', pages: makeLevelPages(lvl), glossary: [] } }
+        } finally {
+          activeLevelCalls--
+        }
       },
     })
     assert.equal(rolesCalled.includes('blueprint'), false)
     assert.equal(res2.geminiCalls, 2)
+    assert.equal(maxActiveLevelCalls, 2)
+    assert.ok(res2.modelsUsed.includes('gemini-3.5-flash-lite'))
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
@@ -217,13 +229,15 @@ test('buildSingleLevelPrompt includes explicit fact citation mapping and A1-A2 c
 
   const promptOn = buildSingleLevelPrompt(source, 'History', evidence, bp, bp.outline, 'A1-A2')
   assert.match(promptOn, /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
-  assert.match(promptOn, /never under 205 chars/)
+  assert.match(promptOn, /ensure every card reaches at least 225 characters/)
+  const live = { ...bp, factSheet: { coreFacts: bp.factSheet } }
+  assert.match(buildSingleLevelPrompt(source, 'History', evidence, live, bp.outline, 'A1-A2'), /REQUIRED FACT CITATIONS.*F1->\[P1\], F2->\[P2\]/)
 
   process.env.SAGA_PROMPT_YIELD_FIXES = '0'
   try {
     const promptOff = buildSingleLevelPrompt(source, 'History', evidence, bp, bp.outline, 'A1-A2')
     assert.doesNotMatch(promptOff, /REQUIRED FACT CITATIONS/)
-    assert.doesNotMatch(promptOff, /never under 205 chars/)
+    assert.doesNotMatch(promptOff, /ensure every card reaches at least 225 characters/)
   } finally {
     delete process.env.SAGA_PROMPT_YIELD_FIXES
   }

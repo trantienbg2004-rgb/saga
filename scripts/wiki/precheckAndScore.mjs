@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import {wikiJson, WikiApiPause} from './source.mjs'
 
 export const WIKI_PROBE_BATCH_SIZE = 50
 export const WIKI_PROBE_DELAY_MS = 250
@@ -62,7 +63,6 @@ export async function probePendingCandidatesBatch(items = [], {
     .slice(0, maxItems)
   if (!targets.length) return { probed: 0 }
 
-  const headers = { 'User-Agent': WIKI_USER_AGENT }
   const candidateImagesByTitle = new Map()
   const allCandidateFiles = new Set()
 
@@ -71,9 +71,7 @@ export async function probePendingCandidatesBatch(items = [], {
     const titlesParam = chunk.map(it => it.title).join('|')
     const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=info|images|pageprops|categories&cllimit=20&imlimit=50&redirects=1&maxlag=5&titles=${encodeURIComponent(titlesParam)}`
     try {
-      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(12_000) })
-      if (!res?.ok) continue
-      const data = await res.json()
+      const data = await wikiJson(url, { fetchImpl, spacingMs })
       const pagesByTitle = new Map()
       const redirectMap = new Map()
       for (const rd of data?.query?.redirects || []) {
@@ -91,11 +89,12 @@ export async function probePendingCandidatesBatch(items = [], {
         const cats = (page.categories || []).map(c => String(c.title || '')).join(' ')
         item.isDisambigOrStub = Boolean(page.pageprops?.disambiguation !== undefined || DISAMBIG_OR_STUB_CAT_RE.test(cats))
         const files = (page.images || []).map(im => String(im.title || '')).filter(f => !isBlockedPrecheckImageName(f))
-        candidateImagesByTitle.set(item.title, files)
+        if (!data.continue) candidateImagesByTitle.set(item.title, files)
         for (const f of files.slice(0, 15)) allCandidateFiles.add(f)
         item.precheckedAt = new Date().toISOString()
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof WikiApiPause) throw err
       // Non-fatal probe failure: item keeps pending without precheck fields
     }
     if (i + WIKI_PROBE_BATCH_SIZE < targets.length && spacingMs > 0) await sleep(spacingMs)
@@ -108,15 +107,14 @@ export async function probePendingCandidatesBatch(items = [], {
     const chunk = fileList.slice(i, i + WIKI_PROBE_BATCH_SIZE)
     const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|size|mime&maxlag=5&titles=${encodeURIComponent(chunk.join('|'))}`
     try {
-      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(12_000) })
-      if (!res?.ok) continue
-      const data = await res.json()
+      const data = await wikiJson(url, { fetchImpl, spacingMs })
       for (const p of data?.query?.pages || []) {
         const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null
         if (info && isUsableImageInfo(info)) usableSet.add(p.title)
       }
-    } catch {
-      // Non-fatal imageinfo probe error
+    } catch (err) {
+      if (err instanceof WikiApiPause) throw err
+      return { probed: 0 }
     }
     if (i + WIKI_PROBE_BATCH_SIZE < fileList.length && spacingMs > 0) await sleep(spacingMs)
   }

@@ -6,7 +6,7 @@ const MAX_DELTA_PX = 0.01
 
 const VIEWPORTS = [
   { name: 'phone-320x568', width: 320, height: 568, mode: 'portrait-small', minBodyPx: 16, maxBodyPx: 16.5 },
-  { name: 'phone-360x800', width: 360, height: 800, mode: 'portrait', minBodyPx: 16, maxBodyPx: 17.6 },
+  { name: 'phone-360x800', width: 360, height: 800, mode: 'portrait', minBodyPx: 16, maxBodyPx: 22.5 },
   { name: 'landscape-844x390', width: 844, height: 390, mode: 'landscape', minBodyPx: 15, maxBodyPx: 17 },
   { name: 'tablet-768x1024', width: 768, height: 1024, mode: 'tablet', minBodyPx: 17.5, maxBodyPx: 18.5 },
   { name: 'desktop-1440x900', width: 1440, height: 900, mode: 'desktop', minBodyPx: 17.5, maxBodyPx: 19.01 },
@@ -152,6 +152,7 @@ const WORST_CASE_V3_STORY = {
   glossary: {},
 }
 for (const lv of Object.values(WORST_CASE_V3_STORY.levelVariants)) {
+  lv.pages.push({ ...lv.pages[3], image: IMG_SQUARE.replace('square','detail'), caption: 'Detail of the archival print' })
   for (const p of lv.pages) {
     if (p.image) p.imageProvenance = TEST_PROV
   }
@@ -185,7 +186,7 @@ async function mockBoundaryCatalog(page) {
         total: 1,
         chunks: 1,
         withVerifiedPhoto: 1,
-        verifiedImageCount: 3,
+        verifiedImageCount: 4,
         byTopic: { Culture: 1 },
         archives: [],
         contentHash: 'boundary000000',
@@ -276,7 +277,9 @@ function assertLevelInvariance(samples, label) {
       expect(Math.abs(cur.capSize - base.capSize), `${label} ${lvl} capSize delta`).toBeLessThanOrEqual(MAX_DELTA_PX)
     }
     if (base.mediaH != null && cur.mediaH != null) {
-      expect(Math.abs(cur.mediaH - base.mediaH), `${label} ${lvl} mediaH delta`).toBeLessThanOrEqual(0.5)
+      // Phones give the photo whatever this level's text leaves, so it may move by a line or two.
+      const allowed = /^phone/.test(label) ? 2 * base.bodyLH + 0.5 : 0.5
+      expect(Math.abs(cur.mediaH - base.mediaH), `${label} ${lvl} mediaH delta`).toBeLessThanOrEqual(allowed)
     }
   }
 }

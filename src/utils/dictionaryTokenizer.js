@@ -3,7 +3,7 @@
  * and Tier-1.5 static multi-word phrases (phrasal verbs, expressions, idioms).
  *
  * Priority order:
- *   1. article.glossary (Tier 1, highest priority, longest match first)
+ *   1. Multi-word glossary entries, then static phrases before single glossary words
  *   2. staticPhrases from /dict/phrases.json (Tier 1.5, greedy 4 -> 3 -> 2 words,
  *      with inflection-aware phrasal verb matching: "relied on" -> "rely on",
  *      "grew out of" -> "grow out of", "broke down" -> "break down", etc.)
@@ -199,8 +199,8 @@ export function matchStaticPhraseWords(words, staticPhrases, lemmaMap = null) {
     const candidateKey = `${base} ${tail}`
     if (hasOwn(staticPhrases, candidateKey)) {
       const rec = staticPhrases[candidateKey]
-      const pos = String(rec?.p || '').toLowerCase()
-      if (pos === 'phrasal verb' || pos === 'verb') {
+      const pos = String(rec?.p || rec?.pos || '').toLowerCase()
+      if (['phrasal verb','verb','idiom','collocation'].includes(pos)) {
         return { key: candidateKey, record: rec }
       }
     }
@@ -242,6 +242,32 @@ function splitPlainSegment(segment) {
   return tokens
 }
 
+const separable = new Set([
+  'bring up', 'call off', 'carry out', 'cut down', 'fill in', 'fill out', 'find out',
+  'give up', 'hand in', 'look up', 'pick up', 'put off', 'put on', 'set up',
+  'switch off', 'switch on', 'take off', 'throw away', 'turn down', 'turn off', 'turn on',
+])
+
+function phraseInContext(words, phrases, lemmas, next) {
+  const direct = matchStaticPhraseWords(words, phrases, lemmas)
+  if (direct) {
+    if (direct.key === 'break the ice' && /^(on|with|covering|around)$/.test(next)) return null
+    if (direct.key === 'carry out' && next === 'of') return null
+    if (direct.key === 'look forward to' && /^(see|watch|look|check|find|spot)$/.test(next)) return null
+    if (direct.key === 'look up' && /^(at|into|towards?|from)$/.test(next)) return null
+    return direct
+  }
+  if (words.length < 3) return null
+  const object = words.slice(1, -1).join(' ')
+  if (!/^(?:it|them|him|her|us|me|you|this|that|(?:the|a|an|my|his|her|our|your|their|these|those) [a-z-]+)$/.test(object)) return null
+  const hit = matchStaticPhraseWords([words[0], words.at(-1)], phrases, lemmas)
+  if (!hit || !separable.has(hit.key)) return null
+  if (hit.key === 'carry out' && (next === 'of' || /(?:box|bags?|chair|baby|child|table|trash|suitcase)$/.test(object))) return null
+  return { ...hit, separated: true }
+}
+
+const phrasePart = token => token?.kind === 'word' || (token?.kind === 'glossary' && !/\s/.test(token.text))
+
 function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
   if (!staticPhrases || typeof staticPhrases !== 'object' || plainTokens.length < 3) {
     return plainTokens
@@ -250,7 +276,7 @@ function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
   const out = []
   let i = 0
   while (i < plainTokens.length) {
-    if (plainTokens[i].kind !== 'word') {
+    if (!phrasePart(plainTokens[i])) {
       out.push(plainTokens[i])
       i++
       continue
@@ -268,11 +294,11 @@ function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
       const words = []
       for (let k = 0; k < n; k++) {
         const wordTok = plainTokens[i + 2 * k]
-        if (!wordTok || wordTok.kind !== 'word') {
+        if (!phrasePart(wordTok)) {
           contiguous = false
           break
         }
-        words.push(wordTok.lookupKey)
+        words.push(cleanWord(wordTok.text))
         if (k < n - 1) {
           const sepTok = plainTokens[i + 2 * k + 1]
           if (!sepTok || sepTok.kind !== 'text' || !HORIZONTAL_SPACE_RE.test(sepTok.text)) {
@@ -284,7 +310,7 @@ function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
 
       if (!contiguous) continue
 
-      const hit = matchStaticPhraseWords(words, staticPhrases, lemmaMap)
+      const hit = phraseInContext(words, staticPhrases, lemmaMap, plainTokens[lastTokenIdx + 2]?.lookupKey)
       if (hit) {
         matched = hit
         matchedWordCount = n
@@ -299,11 +325,13 @@ function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
         surfaceText += plainTokens[j].text
       }
       const pos = String(matched.record?.p || 'phrase').trim()
-      out.push({
+      const phrase = {
         kind: 'phrase',
         text: surfaceText,
         lookupKey: matched.key,
         entry: {
+          p: pos,
+          c: matched.record?.c,
           lemma: matched.key,
           surface: surfaceText,
           type: pos === 'phrasal verb' ? 'phrasal_verb' : 'phrase',
@@ -312,7 +340,12 @@ function mergeStaticPhrases(plainTokens, staticPhrases, lemmaMap = null) {
           m: Array.isArray(matched.record?.m) ? matched.record.m : [],
           isStaticPhrase: true,
         },
-      })
+      }
+      if (matched.separated) {
+        // Only the verb and particle open the phrase; the object keeps its own lookup.
+        out.push({ ...phrase, text: plainTokens[i].text }, ...plainTokens.slice(i + 1, spanEnd),
+          { ...phrase, text: plainTokens[spanEnd].text })
+      } else out.push(phrase)
       i = spanEnd + 1
     } else {
       out.push(plainTokens[i])
@@ -333,6 +366,13 @@ function tokenizePlainWithPhrases(segment, staticPhrases = null, lemmaMap = null
  * Prepare deduplicated glossary entries sorted by surface length descending
  * so greedy longest-match always prefers multi-word phrases/idioms over sub-words.
  */
+export function storyPhraseEntries(storyPhrases) {
+  return (Array.isArray(storyPhrases) ? storyPhrases : []).flatMap(item =>
+    [item?.phrase || item?.lemma, ...(Array.isArray(item?.variants) ? item.variants : [])]
+      .filter(surface => typeof surface === 'string' && surface.includes(' '))
+      .map(surface => ({ ...item, lemma: item.phrase || item.lemma, surface })))
+}
+
 export function prepareGlossaryEntries(glossary) {
   if (!Array.isArray(glossary) || !glossary.length) return []
   const bySurface = new Map()
@@ -361,12 +401,13 @@ export function tokenizeWithGlossary(
   text,
   glossary = null,
   staticPhrases = null,
-  lemmaMap = null
+  lemmaMap = null,
+  storyPhrases = null
 ) {
   const source = String(text || '')
   if (!source) return []
 
-  const entries = prepareGlossaryEntries(glossary)
+  const entries = prepareGlossaryEntries(storyPhrases?.length ? [...(Array.isArray(glossary) ? glossary : []), ...storyPhraseEntries(storyPhrases)] : glossary)
   if (!entries.length) return tokenizePlainWithPhrases(source, staticPhrases, lemmaMap)
 
   // Compile each unique surface pattern with flexible internal whitespace.
@@ -410,7 +451,7 @@ export function tokenizeWithGlossary(
 
   for (const span of spans) {
     if (span.start > cursor) {
-      tokens.push(...tokenizePlainWithPhrases(source.slice(cursor, span.start), staticPhrases, lemmaMap))
+      tokens.push(...splitPlainSegment(source.slice(cursor, span.start)))
     }
     const lookupKey = normalizeSurface(span.entry.lemma || span.entry.surface).toLowerCase()
     tokens.push({
@@ -423,10 +464,10 @@ export function tokenizeWithGlossary(
   }
 
   if (cursor < source.length) {
-    tokens.push(...tokenizePlainWithPhrases(source.slice(cursor), staticPhrases, lemmaMap))
+    tokens.push(...splitPlainSegment(source.slice(cursor)))
   }
 
-  return tokens
+  return mergeStaticPhrases(tokens, staticPhrases, lemmaMap)
 }
 
 export { cleanWord }

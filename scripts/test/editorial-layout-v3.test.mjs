@@ -46,12 +46,12 @@ test('permit independent authored maps but reject divergent covers',()=>{
  assert.equal(planEditorialWikiPages({pages,levelVariants:mismatch},()=>true),null)
 })
 
-test('layout budget uses unified 200-265 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
+test('layout budget uses unified 200-285 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
  const q=validateArticleQuality({variants},'Magna Carta',{editorialRhythm:true})
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('200-265')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('200-285')))
  assert.ok(!validateArticleQuality({variants},'Magna Carta').errors.some(e=>e.includes('editorial card body')))
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[200,265])
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[200,265])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[200,285])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[200,285])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.photo,[1,2])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,2])
 
@@ -144,9 +144,9 @@ test('adaptive prompt removes shared visual map conflict and uses mixed photo/te
  )
  assert.ok(!prompt.includes('Use the shared visual page map only for page order and image alignment'))
  assert.match(prompt,/UNIFIED CARD LENGTH/)
- assert.match(prompt,/205–235 characters/)
- assert.match(prompt,/200–265 characters/)
- assert.match(prompt,/35 characters difference/)
+ assert.match(prompt,/225–265 characters/)
+ assert.match(prompt,/200–285 characters/)
+ assert.match(prompt,/60 characters difference/)
  assert.match(prompt,/5–6 thin single-idea/)
 })
 
@@ -227,16 +227,61 @@ test('editorial-meter enforces compact micro-fit floor, 35%-94% breathable range
 test('final reviewer must be independent and cover all cited cells of the actual final text', async () => {
  const {reviewFinalCards}=await import('../publish_wiki_batch.mjs')
  const levels=['A1-A2','B1-B2','C1-C2']
- const story={levelVariants:Object.fromEntries(levels.map(level=>[level,{pages:[{text:'Final revision',evidenceIds:['P1']}]}]))}
- const check=(model,draft)=>reviewFinalCards(story,[{id:'P1',text:'Primary passage'}],new Set(['gemini:writer']),['writer','reviewer'],async(prompt,options)=>{
+ const story={levelVariants:Object.fromEntries(levels.map(level=>[level,{headline:'One headline for '+level,pages:[{text:'Final revision',evidenceIds:['P1']}]}]))}
+ const check=(model,draft)=>reviewFinalCards(story,[{id:'P1',text:'Primary passage about the first windmill'}],new Set(['gemini:writer']),['writer','reviewer'],async(prompt,options)=>{
   assert.deepEqual(options.modelChainOverride,['reviewer'])
   assert.match(prompt,/Final revision/)
+  const payload=JSON.parse(prompt.split('\n').at(-1))
+  assert.equal(payload.articleHeadlines['B1-B2'],'One headline for B1-B2')
+  assert.ok(payload.cells.every(c=>!('headline' in c)))
   assert.match(prompt,/Primary passage/)
   return {model,draft}
  })
- const ok={approved:levels.map(l=>l+':1'),issues:[]}
+ const ok={anchors:['Primary passage about the first windmill'],approved:levels.map(l=>l+':1'),issues:[],bands:{'A1-A2':'A2','B1-B2':'B1','C1-C2':'C1'}}
  await check('gemini:reviewer',ok)
+ await assert.rejects(check('reviewer',{...ok,anchors:['Made up text not in the source']}),/source anchors/)
+ await assert.rejects(check('reviewer',{...ok,bands:{}}),/incomplete/)
+ await assert.rejects(check('reviewer',{...ok,bands:{...ok.bands,'C1-C2':'B2'}}),e=>e.reviewRejected&&e.message.includes('C1-C2 rated B2'))
  await assert.rejects(check('writer',ok),/not independent/)
  await assert.rejects(check('reviewer',{...ok,approved:ok.approved.slice(1)}),/incomplete/)
+ await assert.rejects(check('reviewer',{...ok,issues:['B1-B2:1: unsupported date']}),e=>e.reviewRejected&&e.missing.join()==='B1-B2:1')
  await assert.rejects(check('reviewer',{...ok,issues:['unsupported date']}),/rejected/)
+ await assert.rejects(check('reviewer',{approved:ok.approved.slice(1),issues:['unsupported date']}),e=>e.reviewRejected&&e.message.includes('A1-A2:1'))
+ await assert.rejects(check('reviewer',{approved:[],issues:[null]}),e=>!e.reviewRejected&&e.message.includes('incomplete'))
+})
+
+test('Reviewer repair is limited to rejected cells, never an unscoped rewrite', async () => {
+ const {reviewPatchTargets}=await import('../publish_wiki_batch.mjs')
+ assert.deepEqual(reviewPatchTargets(['B1-B2:2','C1-C2:2']),{'B1-B2':{fixHeadline:false,failingPageIndexes:[1]},'C1-C2':{fixHeadline:false,failingPageIndexes:[1]}})
+ for(const rows of [undefined,[],['C1-C2:0']])assert.equal(reviewPatchTargets(rows),null)
+})
+
+test('Review edits count distinct pages and isolate wrong senses from prose',async()=>{
+ const {planReviewEdit,applyReviewMeanings}=await import('../publish_wiki_batch.mjs')
+ const bundle={glossary:{chamber:{en:'A bedroom.',ipa:'/test/',cefr:'C1',pos:'noun'}}}
+ const missing=['C1-C2:1','A1-A2:2','B1-B2:2','C1-C2:2']
+ const issues=missing.map((id,i)=>id+': '+(i?'missing qualification':'GLOSSARY[chamber] wrong sense'))
+ const {targets,terms}=planReviewEdit(missing,issues,bundle.glossary)
+ assert.deepEqual(terms,['chamber'])
+ assert.deepEqual(targets['C1-C2'].failingPageIndexes,[1])
+ assert.equal(planReviewEdit(missing,issues.slice(1),bundle.glossary),null)
+ assert.equal(planReviewEdit(missing,issues,{}),null)
+ const spread=['C1-C2:1','B1-B2:2','B1-B2:3','B1-B2:4']
+ assert.equal(planReviewEdit(spread,spread.map(id=>id+': missing qualification'),{}),null)
+ assert.deepEqual(planReviewEdit(spread,spread.map(id=>id+': GLOSSARY[chamber] wrong sense'),bundle.glossary).terms,['chamber'])
+ const corrected={en:'One part of a group that makes laws.',vi:'Một viện của quốc hội.',pos:'noun',ipa:'/bad/'}
+ const next=applyReviewMeanings(bundle,terms,{sense_0:corrected,sense_1:corrected})
+ assert.deepEqual(next.glossary.chamber,{...bundle.glossary.chamber,en:corrected.en,vi:corrected.vi})
+ assert.equal(bundle.glossary.chamber.en,'A bedroom.')
+ assert.equal(applyReviewMeanings(bundle,terms,{}),null)
+ assert.equal(applyReviewMeanings(bundle,terms,{sense_0:{...corrected,pos:'invalid'}}),null)
+})
+
+test('A review veto needs a real quote from the card, and from the source when it claims a contradiction',async()=>{
+ const {verifiedReviewIssues}=await import('../publish_wiki_batch.mjs')
+ const ctx={cells:[{id:'B1-B2:1',text:'London has 30 boroughs today.',caption:'City hall'}],passages:[{text:'London has 33 local authorities.'}],glossary:{hull:{en:'A shell.'}},headlines:{'B1-B2':'How London Grew'}}
+ const issue={cell:'B1-B2:1',type:'contradicts_source',cardQuote:'30 boroughs',sourceQuote:'33 local authorities',reason:'wrong number'}
+ assert.match(verifiedReviewIssues([issue],ctx)[0],/^B1-B2:1: contradicts source "30 boroughs"/)
+ assert.deepEqual(verifiedReviewIssues([{...issue,cardQuote:'40 boroughs'},{...issue,sourceQuote:'35 local authorities'},{...issue,cell:'C1-C2:9'},{...issue,type:'wrong_word_sense',cardQuote:'mast'}],ctx),[])
+ assert.deepEqual(verifiedReviewIssues([{...issue,type:'wrong_word_sense',cardQuote:'hull'},'B1-B2:1: plain text'],ctx),['B1-B2:1: GLOSSARY[hull] wrong number','B1-B2:1: plain text'])
 })

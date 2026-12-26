@@ -122,8 +122,8 @@ test('createDictionaryCache persists to storage and enforces LRU cap', () => {
   assert.equal(cache2.get('gamma').lemma, 'gamma')
 })
 
-test('pipeline enforces 4-8 cards for new v4.1+ stories while keeping legacy 4-card stories valid', () => {
-  assert.deepEqual(LORE_CARDS_PAGE_BOUNDS, { min: 4, max: 8 })
+test('pipeline enforces 5-10 cards for new v4.1+ stories while keeping legacy 4-card stories valid', () => {
+  assert.deepEqual(LORE_CARDS_PAGE_BOUNDS, { min: 4, max: 10 })
 
   const normalized = normalizeStoryGlossary({
     entries: [

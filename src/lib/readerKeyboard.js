@@ -17,9 +17,26 @@ export function handleReaderArrowKey(event, navigation = {}) {
   const target = event.target
   if (target?.isContentEditable ||
       /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '') ||
-      target?.closest?.('[contenteditable="true"], [role="textbox"]')) return false
+      target?.closest?.('[contenteditable="true"], [role="textbox"], [role="dialog"], [role="slider"], [role="radiogroup"]')) return false
 
   event.preventDefault()
   navigation[action]()
   return true
+}
+
+export function handleReaderDialogKey(event, close) {
+  event.stopPropagation()
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    close()
+  } else if (event.key === 'Tab') {
+    const controls = event.currentTarget.querySelectorAll('button:not(:disabled), a[href]')
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (first && event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault()
+      const destination = event.shiftKey ? last : first
+      destination.focus()
+    }
+  }
 }
