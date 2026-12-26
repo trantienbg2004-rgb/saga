@@ -58,7 +58,7 @@ export function hardSourceWords(texts,sourceTitle='',limit=45){
 
 export function editorialBrief(sourceTitle){
  return [
-  'STORY. Choose ONE question about the subject that a curious adult would ask and these passages can answer. Card 1 raises it through its opening. Every later card must follow from an earlier one because of it, in spite of it, or as a result of it; a card that could be moved or deleted without loss does not belong. Follow cause and effect or time, not the order of the encyclopedia. A summary says what exists; this feature explains why and how. Leave out facts that do not serve the question, however odd they are: they push out what the reader should remember.',
+  'STORY. One question carries the whole feature, and every card follows from an earlier one because of it, in spite of it, or as a result of it. A summary says what exists; this feature explains why and how. Leave out facts that do not serve the question, however odd they are: they push out what the reader should remember.',
   'EVERY CARD teaches one new thing in two steps: a specific fact (who, where, when, how much), then WHY or HOW it happens, or what followed. If the passage gives no reason, compare two of its details instead. Never invent a cause.',
   'ENDING. The last card answers the question of card 1 in plain words, with a true detail not used before, so the reader could now explain it to a friend. No slogan, no list of what came earlier, no "today it still matters".',
   'DETAIL. Each card carries at least one thing the reader can picture: a named person or place, an object, an action, a measured number, and that detail must prove the point of the card.',

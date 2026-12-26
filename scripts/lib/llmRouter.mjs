@@ -746,7 +746,7 @@ export function createLLMRouter({
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
     // A writer call that fits one Groq minute window takes the strong text model first.
     const groqWriter = writerTokens > 0 && writerTokens + GROQ_WRITER_MIN_OUTPUT <= GROQ_WRITER_TOTAL_CAP
-    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review', 'glossary', 'substance'].includes(role)
+    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review', 'glossary', 'substance', 'plan'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
