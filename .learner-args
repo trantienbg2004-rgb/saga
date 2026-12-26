@@ -1,1 +1,1 @@
-scripts/probe_models.mjs
+npm ci --no-audit --no-fund >/dev/null 2>&1; npx playwright install --with-deps chromium >/dev/null 2>&1; node scripts/prepare_wiki_pool.mjs --target=15 --max-scan=40 --max-runtime-ms=400000 --pool-file=$RUNNER_TEMP/pool.json; node scripts/probe_plans.mjs $RUNNER_TEMP/pool.json
