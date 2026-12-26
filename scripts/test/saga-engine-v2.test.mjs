@@ -1166,9 +1166,9 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   assert.match((await run()).quality.errors[0], /Substance: the last page does not answer/)
   assert.equal(calls,2,'a loose draft is rewritten once before it is given up')
   verdict.answerQuote=words.at(-1).text.split(/(?<=[.!?]) /)[0]
-  verdict.wrongPhotos=[2]
+  verdict.wrongPhotos=[2,3]
   calls=0
-  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2 show another subject/)
+  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2, 3 are missing or show another subject/)
   assert.equal(calls,2,'no spare photo: one rewrite, then the topic is dropped')
   const spare={...verifiedPhotos[0],imageId:'IMG_9',url:'https://upload.wikimedia.org/spare.jpg',provenance:{...verifiedPhotos[0].provenance,imagePageUrl:'https://commons.wikimedia.org/wiki/File:Spare.jpg'}}
   const asked=[]
@@ -1178,8 +1178,22 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     if(opts.role==='substance'){asked.push(prompt.includes('Spare')||asked.includes('swap')?'again':'judge');return {model:'judge',draft:{...verdict,wrongPhotos:asked.includes('swap')?[]:[2]}}}
     throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
   }}).catch(e=>assert.match(e.message,/quota/))
-  assert.deepEqual(asked,['write','judge','swap','again'],'a wrong photo is changed without another draft')
+  assert.deepEqual(asked,['write','judge','swap'],'a wrong photo is changed without another draft or verdict')
+  // A step without a photo is written anyway; its photo is searched, checked and joins the caller's list.
+  const own=[...verifiedPhotos],searched=[]
+  plan.steps.forEach(s=>{s.photoSearch='rain on hill'})
+  plan.steps[1].imageId='none'
   delete verdict.wrongPhotos
+  const {imageId:_id,...bare}=spare
+  await run({verifiedPhotos:own,findPhotos:async cards=>{searched.push(...cards);return [{...bare,forPage:1}]},invokeGemini:async(prompt,opts)=>{
+    if(opts.role==='single_pass'){assert.ok(opts.schema.properties.steps.items.properties.imageId.enum.includes('none'));return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.schema.properties.card_2)return {model:'judge',draft:{card_2:{imageId:'IMG_100',caption:'A better mountain view'}}}
+    if(opts.role==='substance')return {model:'judge',draft:verdict}
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).catch(e=>assert.match(e.message,/quota/))
+  assert.deepEqual(searched.map(c=>[c.page,c.query]),[[1,'rain on hill']])
+  assert.equal(own.at(-1).imageId,'IMG_100')
+  plan.steps[1].imageId='IMG_1'
   cards[1]['A1-A2']='Too short.'
   const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
   try {
@@ -1213,6 +1227,23 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   } finally {
     await fs.rm(cacheDir,{recursive:true,force:true})
   }
+})
+
+test('A card photo search waits for a busy Commons, drops words without hits and keeps the rights rules', async () => {
+  const { searchCardPhotos } = await import('../wiki/batch-media.mjs')
+  const asked=[],waits=[]
+  const page=(title,license,url)=>({title,imageinfo:[{mime:'image/jpeg',width:1200,height:800,thumburl:'https://upload.wikimedia.org/'+encodeURIComponent(title)+'.jpg',descriptionurl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(title).replace('%3A',':'),extmetadata:{LicenseShortName:{value:license},LicenseUrl:{value:url},Artist:{value:'Ann Lee'},ImageDescription:{value:'A coin'}}}]})
+  const fetchImpl=async url=>{
+    const q=new URL(url).searchParams,search=q.get('srsearch')
+    if(!search)return Response.json({query:{pages:q.get('titles').split('|').map(t=>t.includes('Free')?page(t,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):page(t,'All rights reserved','https://example.org'))}})
+    asked.push(search)
+    if(asked.length===1)return Response.json({error:{code:'cirrussearch-too-busy-error'}})
+    return Response.json({query:{search:search.startsWith('Lydian coin lion')?[]:[{title:'File:Free coin.jpg'},{title:'File:Closed coin.jpg'},{title:'File:Free map.svg'}]}})
+  }
+  const photos=await searchCardPhotos({sourceUrl:'https://en.wikipedia.org/wiki/Coin'},[{page:4,query:'Lydian coin lion',text:'Kings stamped coins.'}],{fetchImpl,spacingMs:0,waitImpl:async ms=>waits.push(ms)})
+  assert.deepEqual(asked,['Lydian coin lion filetype:bitmap','Lydian coin lion filetype:bitmap','Lydian coin filetype:bitmap'])
+  assert.deepEqual(waits,[4000])
+  assert.deepEqual(photos.map(p=>[p.fileTitle,p.forPage]),[['File:Free coin.jpg',4]])
 })
 
 test('Yield is undefined without accepted articles or complete HTTP token coverage', async () => {
