@@ -42,7 +42,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '120'
+          SAGA_MAX_HTTP_AI_REQUESTS: '150'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
@@ -55,7 +55,7 @@ jobs:
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
           offset=0
-          limit=16
+          limit=18
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
