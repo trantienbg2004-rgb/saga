@@ -64,9 +64,9 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
 export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview']
-// Rewrites that readers will see need the full writer; the small model is only the fallback.
+// Rewrites that readers will see need the full writer: the small model forced list words into sentences they did not fit.
 // Reversed, so edits do not use up the first writer's daily quota.
-const PROSE_EDITORS=[...DEFAULT_WRITER_MODELS.toReversed(),DEFAULT_GEMINI_MODEL]
+const PROSE_EDITORS=DEFAULT_WRITER_MODELS.toReversed()
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -4633,6 +4633,12 @@ function pairedSchema(photos,passages){
 
 const PAIRED_STYLE='Write for curious readers, not a word-count exercise. Never pad with empty modifiers, a general conclusion, jargon or restatements. C is sophisticated journalism: vary clauses and use contrast or qualification, not inflated nouns. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". A needs real names and details too. Keep normal punctuation, especially commas in lists.'
 
+// Weaker writers were rejected every time, so waiting for the next quota day is cheaper; the draft stays in the checkpoint.
+function stopWithoutWriter(err){
+ if(err?.noUsableRoute||err?.kind==='quota_exhausted'||err?.status===429)throw new PublishingBudgetExceeded('Daily free quota of the article writer is used up')
+ throw err
+}
+
 async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserveMs){
  const models=new Set()
  let calls=0
@@ -4640,7 +4646,7 @@ async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserve
   const rows=weakSentences(variants,sourceTitle).map(r=>({...r,evidenceIds:variants[r.level].pages[r.page].evidenceIds}))
   if(!rows.length)break
   const {schema,prompt}=sentencePrompt(rows,sourceTitle,passages)
-  const reply=await invoke(prompt,{role:'multi_level_patch',schema,reserveMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
+  const reply=await invoke(prompt,{role:'multi_level_patch',schema,reserveMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS}).catch(stopWithoutWriter)
   calls++
   if(reply?.model)models.add(reply.model)
   const step=applySentences(variants,rows,reply?.draft,{sourceTitle,sameAnchors:sameEndingAnchors})
@@ -4681,11 +4687,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  const schema=pairedSchema(photos,passages)
  const pending=editorialCacheKey&&cache?.get('editorial',editorialCacheKey)?.pendingPaired
  const writeOpts={role:'single_pass',schema,reserveMs:minRetryBudgetMs}
- const {draft,model}=pending||await invokeGemini(prompt,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(err=>{
-  // Weaker writers were rejected every time, so waiting for the next quota day is cheaper.
-  if(err?.noUsableRoute||err?.kind==='quota_exhausted'||err?.status===429)throw new PublishingBudgetExceeded('Daily free quota of the article writer is used up')
-  throw err
- })
+ const {draft,model}=pending||await invokeGemini(prompt,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(stopWithoutWriter)
  if(!model)throw Error('Missing paired writer identity')
  const cards=Object.entries(draft?.cards||{}).map(([imageId,body])=>({...body,imageId,
   ...Object.fromEntries(LEVELS.map(l=>[l,Array.isArray(body?.[l])?fitSentences(body[l],l):body?.[l]]))}))
@@ -6566,7 +6568,7 @@ export async function runPublishWikiBatch({
        senses+='\nsense_'+i+': replace this wrong sense with a simple English definition (A1-B1), matching Vietnamese and part of speech as used here. '+JSON.stringify([key,enrichedGlossary.glossary[key],example,glossaryIssues.find(x=>x.toLowerCase().includes('['+key+']'))])
       }
       articleGeminiCalls++;totalGeminiCalls++
-      const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
+      const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS}).catch(stopWithoutWriter)
       const revised=applyReviewMeanings(enrichedGlossary,terms,res.draft)
       const variants=applyReviewSentences(normalizedDraft.variants,rows,res.draft,source.sourceTitle)
       if(!revised||!variants)return false

@@ -52,7 +52,7 @@ export function weakSentences(variants,sourceTitle){
  avoid('B1-B2',b.pageC1Details,b.a1ToB2TypesPct<tb.minA1ToB2TypesPct||b.c1PlusTypesPct>tb.maxC1PlusTypesPct||b.maxC1PerPage>tb.maxC1PerPage)
  avoid('C1-C2',c.pageC2Details.filter(d=>d.words.length>tc.maxC2OrUnlistedPerPage),true)
  const raise=(level,task)=>variants[level].pages.forEach((p,page)=>splitSentences(p.text).forEach((s,i)=>add(level,page,i,s,{task},1)))
- if(b.difficulty<tb.minDifficulty+EDGE)raise('B1-B2','use two B1-B2 words such as remain, expand, demand or region in place of beginner words')
+ if(b.difficulty<tb.minDifficulty+EDGE)raise('B1-B2','put one or two exact B1-B2 words in place of beginner words, only where they fit the meaning')
  if(c.b2PlusTypesPct<tc.minB2PlusTypesPct||c.difficulty<tc.minDifficulty+EDGE||gate.gaps.cMinusB<tc.minGapAboveB)raise('C1-C2','swap 2-3 plain words for exact B2-C1 words; keep it natural')
  for(let page=0;page<variants[LEVELS[0]].pages.length;page++){
   const n=sizes(variants,page),low=Math.max(MIN+5,Math.max(...n.filter(x=>x<=MAX),0)-PARITY+3),high=Math.min(MAX-5,Math.min(...n.filter(x=>x>=MIN),999)+PARITY-3)
