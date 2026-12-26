@@ -22,7 +22,7 @@ import {applyPhotoSwap,photoSwapPrompt,sparePhotos,withoutPhotoIssues,wrongPhoto
 import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences,proseIssues} from './wiki/sentenceTuner.mjs'
 import {byStory,groundSteps,planFaults,stepRules,storyEvidence,withClosing} from './wiki/storyPlan.mjs'
 import {STORY_LEVEL,levelsPrompt,storyRules,storySchema} from './wiki/storyWriter.mjs'
-import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt,isNarrowQuestion,widerQuestionPrompt,applyWiderQuestion} from './wiki/substance.mjs'
+import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt,isNarrowQuestion,widerQuestionPrompt,applyWiderQuestion,polishPrompt,polishIssues} from './wiki/substance.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
@@ -107,7 +107,7 @@ export const ARTICLE_MIN_WORDS=Object.freeze({'A1-A2':140,'B1-B2':140,'C1-C2':14
 export const PAGE_MIN_WORDS=Object.freeze({photo:28,text:28})
 export const MAX_ARTICLE_IMAGES=3
 export const REWRITE_MAX_REPAIR_ROUNDS=2
-export const MAX_AI_CALLS_PER_ARTICLE=20 // caps quota burned on hopeless candidates; 8-10 cards take more small checks than 5-6 did
+export const MAX_AI_CALLS_PER_ARTICLE=24 // caps quota burned on hopeless candidates; 8-10 cards take more small checks than 5-6 did
 
 export function errorSignature(errors=[]){
  return [...new Set((errors||[]).map(e=>String(e||'').replace(/"[^"]+"/g,'').replace(/\d+(?:\.\d+)?/g,'N').trim()).filter(Boolean))].sort().join('|')
@@ -6699,6 +6699,8 @@ export async function runPublishWikiBatch({
      const acceptEdit=async(patchedVariants,revisedGlossary,targetsByLevel,role,outline=normalizedDraft.outline)=>{
        const candDraft=normalizeDraftForCatalog({...normalizedDraft,outline,variants:patchedVariants},{source,evidence:trimmed.evidence,verifiedPhotos})
        Object.assign(candDraft,{glossary:revisedGlossary.glossary,glossaryInflections:revisedGlossary.inflections})
+       const repeated=proseIssues(patchedVariants)
+       if(repeated.length){editFault||=repeated[0].slice(0,200);return false}
        if(role==='review_patch'&&Object.entries(targetsByLevel).some(([l,t])=>t.failingPageIndexes.some(idx=>candDraft.variants[l].pages[idx].text===normalizedDraft.variants[l].pages[idx].text)))return false
        const candQ=validateArticleQuality(candDraft,source.sourceTitle,{source,evidence:trimmed.evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true,enforceGlossaryTier1:true})
        const candUi=validateDraftReaderContract(candDraft)
@@ -6790,9 +6792,25 @@ export async function runPublishWikiBatch({
       generationModelsUsed.add(usedModel)
       // Three corrections at most; every corrected version is reviewed again in full.
       const settled=new Map()
+      let readAs=''
+      // The last editor reads the text as a reader would, again after every correction and before the scarce fact reviewer.
+      const polish=async()=>{
+       for(let n=0;n<2;n++){
+        const text=JSON.stringify(LEVELS.map(l=>normalizedDraft.variants[l].pages.map(p=>p.text)))
+        if(text===readAs||articleGeminiCalls+3>MAX_AI_CALLS_PER_ARTICLE)return
+        const ask=polishPrompt(source.sourceTitle,normalizedDraft.variants)
+        articleGeminiCalls++;totalGeminiCalls++
+        const reply=await invokeForItem(ask.prompt,{role:'substance',schema:ask.schema,reserveMs:minRetryBudgetMs,maxOutputTokens:3000,modelChainOverride:SUBSTANCE_JUDGES})
+        const faults=polishIssues(reply?.draft,normalizedDraft.variants)||[]
+        console.log('[editorial] Last editor: '+(faults.length?faults.join(' | ').slice(0,900):'clean'))
+        readAs=text
+        if(!faults.length||!await trySentenceEdit(faults))return
+       }
+      }
       for(let attempt=0;attempt<4;attempt++){
-       articleGeminiCalls++;totalGeminiCalls++
        try{
+        await polish()
+        articleGeminiCalls++;totalGeminiCalls++
         reviewedBands=await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem,settled)
         break
        }catch(err){

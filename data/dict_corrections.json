@@ -914,7 +914,8 @@
   "mae": "mary",
   "sept": "seep",
   "ani": "anus",
-  "hong": "The first word of Hong Kong, not a form of hang"
+  "hong": "The first word of Hong Kong, not a form of hang",
+  "foremost": "fore"
  },
  "excludeSenses": {
   "peaceful": [
@@ -10052,7 +10053,9 @@
   "water-filled": "W AO1 T ER0 F IH2 L D",
   "wave-particle": "W EY1 V P AA2 R T AH0 K AH0 L",
   "working-class": "W ER1 K IH0 NG K L AE2 S",
-  "world-famous": "W ER1 L D F EY2 M AH0 S"
+  "world-famous": "W ER1 L D F EY2 M AH0 S",
+  "back-up": "B AE1 K AH2 P",
+  "inactivate": "IH2 N AE1 K T IH0 V EY2 T"
  },
  "heteronyms": {
   "lead": {

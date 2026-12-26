@@ -13,8 +13,8 @@ import { SENSE_POS, senseFaults } from './lib/learnerSenseRules.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name, fallback) => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback
-const GEMMA = 'gemma-4-31b-it' // about 1,500 free requests a day: takes over when a small Gemini has used its daily quota
-const WRITERS = [arg('writer', 'gemini-3.5-flash-lite'), GEMMA]
+const GEMMA = 'gemma-4-31b-it' // about 1,500 free requests a day, but often overloaded: only for when the small Geminis are used up
+const WRITERS = [arg('writer', 'gemini-3.5-flash-lite'), 'gemini-3.1-flash-lite', GEMMA]
 const CHECKERS = [arg('checker', 'gemini-3.1-flash-lite'), 'gemini-3.5-flash-lite', GEMMA]
 const BATCH = Number(arg('batch', 40))
 const ROUNDS = 2 // words that fail both are left for the next run
@@ -76,14 +76,16 @@ async function ask(models, system, prompt, schema) {
   for (const model of models) {
     if (spent.has(model)) continue
     try {
-      return [await askModel(model, system, prompt, schema), model]
+      const answer = await askModel(model, system, prompt, schema)
+      if (answer) return [answer, model]
     } catch (err) {
       if (!(err instanceof QuotaError)) throw err
       spent.add(model)
       console.log(err.message)
     }
   }
-  throw new QuotaError('daily quota of every model used')
+  if (models.every(model => spent.has(model))) throw new QuotaError('daily quota of every model used')
+  return [null, '']
 }
 async function askModel(model, system, prompt, schema) {
   for (let attempt = 0; attempt < 4; attempt++) {

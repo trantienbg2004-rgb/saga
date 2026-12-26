@@ -3428,7 +3428,7 @@ function App() {
             </div>
           ) : (
             <div className="feed-empty" data-page-kind={feedDone ? 'empty' : 'error'} onTouchStart={startGesture} onTouchMove={moveGesture} onTouchEnd={endGesture} onTouchCancel={cancelGesture}>
-              <h2>{feedDone ? <>You’ve read every story<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
+              <h2>{feedDone ? <>That’s every story for now<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
               <p>{feedDone ? 'A new one appears here as soon as it is ready.' : 'Please check your connection and try again.'}</p>
               {!feedDone && <button type="button" className="empty-text-link" onClick={refreshFeed}>Try again</button>}
               {feedDone && words.length > 0 && <button type="button" className="empty-text-link" onClick={() => openTab('review')}>Review your saved words</button>}

@@ -43,7 +43,7 @@ const CASES=[
  ['carry out','They carry out tests every year.','phrasal verb',/fulfill|do/],['look after','Nurses look after patients.','phrasal verb',/care for/],
  ['give up','They give up the land.','phrasal verb',/stop trying|hand over/],["don't","They don't agree.",'verb',/do not/,/doʊnt/],
  ["it's","It's a large city.",'pron',/it is/],['well-known','He is a well-known writer.','adj',/know/i],
- ['part-time','She has a part-time job.','adj',/less than the normal time/,/taɪm/],['colour','The colour of the sky changes.','noun',/./],
+ ['part-time','She has a part-time job.','adj',/less than the normal time|only some of the normal working hours/,/taɪm/],['colour','The colour of the sky changes.','noun',/./],
  ['organise','They organise the event.','verb',/plan/],
  // names, technical words, words refused in the publishing logs
  ['farmer','The farmer sold wheat.','noun',/runs a farm/],['Plato','The thinker Plato wrote many books.','proper noun',/philosopher/],

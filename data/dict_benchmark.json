@@ -699,8 +699,8 @@
       "sentence": "As the foremost manufacturing superpower, China exports vast quantities of goods worldwide.",
       "storyId": "saga-wiki:19284336",
       "level": "B1-B2",
-      "expectedLemma": "fore",
-      "expectedPos": "noun",
+      "expectedLemma": "foremost",
+      "expectedPos": "adj",
       "source": "catalog-sample"
     },
     {
