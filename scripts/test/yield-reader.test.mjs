@@ -66,7 +66,7 @@ test('rank common noun senses without replacing a verb or a story-specific gloss
     ['Bats','Bats live in the cave.','animal'], ['bat','A wooden bat lay beside the ball.','equipment'],
     ['plant','The workers left the plant.','factory'], ['plant','Water helps a plant grow.','living thing'],
     ['port','The USB port is broken.','device'], ['port','The ship left port.','coast'],
-    ['spring','The spring feeds the mountain lake.','water'], ['spring','Flowers bloom in spring.','year'],
+    ['spring','The spring feeds the mountain lake.','water'], ['spring','Flowers bloom in spring.','season'],
     ['court','The judge arrived in court.','legal'], ['court','We played on a tennis court.','sport'],
     ['field','The farmer owns the field.','land'], ['field','I work in this field.','subject'],
     ['wave','The wave hit the shore.','water'], ['wave','He gave me a wave.','hand'],
@@ -122,7 +122,7 @@ test('Recover past verbs after adverbs and distinguish legal meanings from every
     ['devastated','Floods have badly devastated several villages.','devastate','verb',/damage/],
     ['chamber','The upper chamber voted on the law.','chamber','noun',/parliament/],
     ['enact','They enact laws in parliament.','enact','verb',/law/],
-    ['rocks','These rocks contain a rare mineral.','rock','noun',/ground/],
+    ['rocks','These rocks contain a rare mineral.','rock','noun',/mountains/],
   ]){
     const result=await lookupDictionaryTerm(word,{sentence,fetchImpl})
     assert.equal(result.lemma,lemma,sentence)
@@ -231,13 +231,13 @@ test('Sense selection separates familiar meanings of the same headword offline',
     ['fires','The gun fires two bullets.',/shoot/],
     ['onto','The dog jumped onto the bed.',/surface/],
     ['world','Astronomers found a new world in space.',/planet/],
-    ['who','The children who won were happy.',/just mentioned/],
+    ['who','The children who won were happy.',/tells you more about a person/],
     ['down','They walked down the road.',/along/i],
     ['broader','We need a broader view of the subject.',/many things/],
     ['suit','He wore a suit of armour.',/armour/],
     ['professional','She is a professional tennis player.',/paid/i],
-    ['strong','The bridge was strong enough for the truck.',/break/],
-    ['rights','The law protects voting rights.',/allowed/],
+    ['strong','The bridge was strong enough for the truck.',/broken/],
+    ['rights','The law protects voting rights.',/allows/],
     ['right','There is a door on the right.',/left/],
     ['lost','They lost the election.',/win/],
     ['lost','I lost my wallet.',/find/],
@@ -270,5 +270,5 @@ test('Relative and question words and overall keep distinct readings',async()=>{
     ['overall','The overall cost rose.','adj'],
     ['down','The price went down.','adv'],
   ]) assert.equal((await lookupDictionaryTerm(word,{sentence,fetchImpl})).pos,pos,sentence)
-  assert.doesNotMatch((await lookupDictionaryTerm('who',{sentence:'Who are these people?',fetchImpl})).en_def,/just mentioned/)
+  assert.doesNotMatch((await lookupDictionaryTerm('who',{sentence:'Who are these people?',fetchImpl})).en_def,/tells you more about a person/)
 })

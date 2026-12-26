@@ -2,27 +2,6 @@
 // Automatically degrades to Local-First mode with zero errors when VITE_FIREBASE_*
 // environment variables are absent (e.g. GitHub Actions CI or local dev without .env).
 
-import { initializeApp, getApps } from 'firebase/app'
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth'
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  getFirestore,
-  initializeFirestore,
-  onSnapshot,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  setDoc,
-  writeBatch,
-} from 'firebase/firestore'
 import {
   computeSenseDiff,
   mergePreferences,
@@ -35,11 +14,36 @@ import {
 } from '../lib/cloudSyncMerge.js'
 import { acknowledgeSentOps, markOpsFailed } from '../lib/cloudOutbox.js'
 
+// The Firebase SDK is as large as the rest of the app, so it is downloaded after the first page is on screen.
+let initializeApp, getApps, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
+let collection, deleteDoc, doc, getDoc, getDocs, getFirestore, initializeFirestore, onSnapshot
+let persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch
+let sdkLoading = null
+
+export function loadFirebase() {
+  sdkLoading ||= import('./firebaseSdk.js').then(sdk => {
+    ;({
+      initializeApp, getApps, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
+      collection, deleteDoc, doc, getDoc, getDocs, getFirestore, initializeFirestore, onSnapshot,
+      persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch,
+    } = sdk)
+  }).catch(error => {
+    sdkLoading = null // offline: the next call tries again
+    throw error
+  })
+  return sdkLoading
+}
+
 const DIRTY_KEY = 'sagaCloudDirtyV1'
 const DELETED_KEY = 'sagaCloudDeletedV1'
 const LAST_UID_KEY = 'sagaLastCloudUidV1'
 const ACTIVE_OWNER_KEY = 'sagaActiveOwnerV1'
 const OWNER_TRANSITION_KEY = 'sagaOwnerTransitionV1'
+const DEVICE_KEY = 'sagaDeviceIdV1'
+const SEEN_REVS_KEY = 'sagaCloudRevsV1'
+// The free plan allows 50,000 document reads a day for all readers together. Every device stamps
+// users/{uid}.revs after it writes, so the others read one document and reload only when a stamp moved.
+const FULL_RELOAD_MS = 7 * 86_400_000
 
 export function getOwnerTransition() {
   const storage = getStorage()
@@ -156,6 +160,7 @@ export function isCloudConfigured(env = import.meta.env) {
 
 function getFirebaseClient() {
   if (cachedClient !== undefined) return cachedClient
+  if (!initializeApp) return null // not downloaded yet
   const config = readFirebaseEnvConfig(import.meta.env)
   if (!config) {
     cachedClient = null
@@ -241,27 +246,33 @@ export function getCurrentAuthUser() {
 }
 
 export function subscribeAuthState(callback) {
-  const client = getFirebaseClient()
-  if (!client) {
+  if (!isCloudConfigured()) {
     callback({ user: null, configured: false, ready: true })
     return () => {}
   }
-  return onAuthStateChanged(client.auth, fbUser => {
-    const user = fbUser
-      ? {
-          uid: fbUser.uid,
-          email: fbUser.email || '',
-          displayName: fbUser.displayName || fbUser.email || 'Google Reader',
-          photoURL: fbUser.photoURL || '',
-        }
-      : null
-    callback({ user, configured: true, ready: true })
+  let active = true
+  let stop = () => {}
+  // Until the SDK has answered nobody is told "signed out": that would hide a signed-in reader's words.
+  const start = () => loadFirebase().then(() => {
+    const client = active && getFirebaseClient()
+    if (client) stop = onAuthStateChanged(client.auth, () => callback({ user: getCurrentAuthUser(), configured: true, ready: true }))
+    else if (active) callback({ user: null, configured: false, ready: true })
+  }).catch(() => {
+    if (active) globalThis.addEventListener?.('online', start, { once: true })
   })
+  start()
+  return () => {
+    active = false
+    globalThis.removeEventListener?.('online', start)
+    stop()
+  }
 }
 
 let signInInFlight = null
 
 export async function signInWithGoogle() {
+  // Normally loaded long before the button is pressed; awaiting it then would make Safari block the popup.
+  if (!initializeApp && isCloudConfigured()) await loadFirebase().catch(() => {})
   const client = getFirebaseClient()
   if (!client) return { ok: false, reason: 'local-only' }
   if (signInInFlight) return signInInFlight
@@ -292,6 +303,44 @@ export async function signOutGoogle() {
   if (!client) return { ok: false, reason: 'local-only' }
   await signOut(client.auth)
   return { ok: true }
+}
+
+function deviceId() {
+  const storage = getStorage()
+  try {
+    let id = storage?.getItem(DEVICE_KEY)
+    if (!id && storage) {
+      id = `d${Math.random().toString(36).slice(2, 12)}`
+      storage.setItem(DEVICE_KEY, id)
+    }
+    return id || ''
+  } catch {
+    return ''
+  }
+}
+
+const otherDevices = revs => JSON.stringify(Object.entries(revs || {}).filter(([id]) => id !== deviceId()).sort())
+
+function readSeenRevs(uid) {
+  try { return JSON.parse(getStorage()?.getItem(`${SEEN_REVS_KEY}:${uid}`) || 'null') } catch { return null }
+}
+
+function saveSeenRevs(uid, seen) {
+  try {
+    if (seen) getStorage()?.setItem(`${SEEN_REVS_KEY}:${uid}`, JSON.stringify(seen))
+    else getStorage()?.removeItem(`${SEEN_REVS_KEY}:${uid}`)
+  } catch {
+    // Without storage every start reloads everything, as before
+  }
+}
+
+async function stampDevice(db, uid) {
+  const id = deviceId()
+  await setDoc(
+    doc(db, 'users', uid),
+    { updatedAt: Date.now(), schemaVersion: 1, ...(id ? { revs: { [id]: Date.now() } } : {}) },
+    { merge: true },
+  )
 }
 
 async function fetchUserCloudSnapshot(db, uid) {
@@ -347,6 +396,24 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
   const deletedMap = deletedMapOverride && typeof deletedMapOverride === 'object'
     ? deletedMapOverride
     : readDeletedSenseMap(uid)
+  // Read the stamps before the documents: a change made in between is then seen as new next time.
+  const revs = (await getDoc(doc(db, 'users', uid)))?.data()?.revs
+  const seen = readSeenRevs(uid)
+  const stamped = Boolean(revs?.[deviceId()])
+  if (
+    !replaceLocal && stamped && seen && seen.others === otherDevices(revs) && !hasCloudDirty(uid) &&
+    Date.now() - seen.at < FULL_RELOAD_MS && (localState?.senses || []).length >= Math.min(1, seen.count)
+  ) {
+    return {
+      ok: true,
+      unchanged: true,
+      senses: localState?.senses || [],
+      preferences: localState?.preferences || {},
+      readingProgress: localState?.readingProgress || {},
+      readingTelemetry: localState?.readingTelemetry || {},
+      stats: { reads: 1, writes: 0, deletes: 0 },
+    }
+  }
   const cloud = await fetchUserCloudSnapshot(db, uid)
   if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
@@ -369,11 +436,6 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
   const anyWrite = toUpsert.length > 0 || toDelete.length > 0 || prefsChanged || progressChanged || telemetryChanged
 
   if (anyWrite) {
-    await setDoc(
-      doc(db, 'users', uid),
-      { updatedAt: Date.now(), schemaVersion: 1 },
-      { merge: true },
-    )
     if (toUpsert.length > 0) {
       await writeBatchedSenses(db, uid, toUpsert, isCurrent)
     }
@@ -391,6 +453,9 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
 
   if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
+  // Last, so that another device never sees the stamp before the data behind it.
+  if (anyWrite || !stamped) await stampDevice(db, uid)
+  saveSeenRevs(uid, { others: otherDevices(revs), at: Date.now(), count: mergedSenses.length })
   setLastCloudUid(uid)
   markCloudDirty(false, uid)
   return {
@@ -400,8 +465,8 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
     readingProgress: mergedProgress,
     readingTelemetry: mergedTelemetry,
     stats: {
-      reads: cloud.senses.length + 3,
-      writes: (anyWrite ? 1 : 0) + toUpsert.length + (prefsChanged ? 1 : 0) + (progressChanged ? 1 : 0) + (telemetryChanged ? 1 : 0),
+      reads: cloud.senses.length + 4,
+      writes: (anyWrite || !stamped ? 1 : 0) + toUpsert.length + (prefsChanged ? 1 : 0) + (progressChanged ? 1 : 0) + (telemetryChanged ? 1 : 0),
       deletes: toDelete.length,
     },
   }
@@ -505,6 +570,8 @@ export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent
   if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session', writes, deletes }
   if (acked.length > 0) {
     latest = acknowledgeSentOps(latest, acked)
+    // Data is safe already; without the stamp this device only reloads everything next time.
+    try { await stampDevice(client.db, uid) } catch { saveSeenRevs(uid, null) }
   }
   if (failed.length > 0) {
     latest = markOpsFailed(latest, failed, lastErr || 'flush-failed')
@@ -579,10 +646,48 @@ export async function pushMetaToCloud(uid, docId, payload) {
   }
 }
 
-export function subscribeUserCloud(uid, { onSenses, onMeta, onError }) {
+/** Watches one document; loads the collections only when another device has written. */
+export function subscribeUserCloud(uid, handlers) {
   const client = getFirebaseClient()
   if (!client || !uid) return () => {}
-  const { db } = client
+  let stopped = false
+  let legacy = null
+  let queue = Promise.resolve()
+  const handle = async snap => {
+    if (stopped || legacy) return
+    const revs = snap.data()?.revs
+    if (!revs?.[deviceId()]) {
+      legacy = subscribeCollections(client.db, uid, handlers)
+      return
+    }
+    const others = otherDevices(revs)
+    if (readSeenRevs(uid)?.others === others) {
+      handlers.onReady?.()
+      return
+    }
+    const cloud = await fetchUserCloudSnapshot(client.db, uid)
+    if (stopped) return
+    handlers.onSenses?.(cloud.senses, { fromCache: false, hasPendingWrites: false })
+    handlers.onMeta?.(cloud)
+    saveSeenRevs(uid, { others, at: Date.now(), count: cloud.senses.length })
+  }
+  const stop = onSnapshot(
+    doc(client.db, 'users', uid),
+    { includeMetadataChanges: true }, // otherwise an unchanged document is never confirmed by the server
+    snap => {
+      if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return
+      queue = queue.then(() => handle(snap)).catch(err => { handlers.onError?.(err) })
+    },
+    err => { handlers.onError?.(err) },
+  )
+  return () => {
+    stopped = true
+    stop()
+    legacy?.()
+  }
+}
+
+function subscribeCollections(db, uid, { onSenses, onMeta, onError }) {
   const unsubSenses = onSnapshot(
     collection(db, 'users', uid, 'senses'),
     snap => {

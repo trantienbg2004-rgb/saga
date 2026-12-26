@@ -92,24 +92,17 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
         changed.push(`unusable:${word}`)
       }
       for (const sense of record.m || []) {
+        if (sense.e && isUnusableSense(word, sense.e)) {
+          delete sense.e
+          s.dirty = true
+          changed.push(`example:${word}`)
+        }
         const trimmed = trimCutExample(sense.d)
         if (trimmed === sense.d) continue
         sense.d = trimmed
         s.dirty = true
         changed.push(`trim:${word}`)
       }
-    }
-  }
-  // Same spelling, different sound: store the pronunciation on each meaning ("i").
-  for (const [word, rule] of Object.entries(corrections.heteronyms || {})) {
-    const s = shard(word)
-    for (const sense of s.data[word]?.m || []) {
-      const special = (rule.when || []).find(([re]) => new RegExp(re, 'i').test(sense.d))
-      const ipa = special ? special[1] : rule[sense.p]
-      if (!ipa || sense.i === ipa) continue
-      sense.i = ipa
-      s.dirty = true
-      changed.push(`sound:${word}`)
     }
   }
   for (const [word, patterns] of Object.entries(corrections.excludeSenses || {})) {
@@ -147,13 +140,25 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     const s = shard(word)
     const old = s.data[word] || {}
     const m = senses.map(({ p, d, e, k }) => {
-      const i = old.m?.find(x => x.p === p && x.i)?.i
+      const i = old.m?.find(x => x.d === d)?.i
       return { p, d, e, k, ...(i ? { i } : {}) }
     })
     if (JSON.stringify(old.m) === JSON.stringify(m)) continue
     s.data[word] = { ...old, m }
     s.dirty = true
     changed.push(`learner:${word}`)
+  }
+  // Same spelling, different sound: store the pronunciation on each meaning ("i").
+  for (const [word, rule] of Object.entries(corrections.heteronyms || {})) {
+    const s = shard(word)
+    for (const sense of s.data[word]?.m || []) {
+      const special = (rule.when || []).find(([re]) => new RegExp(re, 'i').test(sense.d))
+      const ipa = special ? special[1] : rule[sense.p]
+      if (!ipa || sense.i === ipa) continue
+      sense.i = ipa
+      s.dirty = true
+      changed.push(`sound:${word}`)
+    }
   }
   // Example sentences of the other words; the ones a learner entry replaced are not needed.
   const usageFile = path.join(dictDir, 'usage-examples.json')

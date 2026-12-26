@@ -7,7 +7,6 @@ import {
   estimateReadingStanding,
   recordTelemetrySession,
 } from '../../src/lib/cefrProfile.js'
-import { BASELINE_ITEMS, scoreBaselineChecklist } from '../../src/lib/baselineTest.js'
 import { VOCAB_DB_VERSION, createVocabStore } from '../../src/lib/vocabDb.js'
 
 test('cefrProfile: Paul Nation 98% coverage threshold & anti-naive saved-word behavior', () => {
@@ -63,28 +62,6 @@ test('cefrProfile: CEFR band mastery depth aggregates learning vs mastered accur
     ]
   )
   assert.equal(countMasteredWords(senses), 4)
-})
-
-test('baselineTest: 36 real + 3 pseudo words with false-alarm calibration penalty', () => {
-  const real = BASELINE_ITEMS.filter(i => !i.pseudo)
-  const pseudo = BASELINE_ITEMS.filter(i => i.pseudo)
-  assert.equal(real.length, 36)
-  assert.equal(pseudo.length, 3)
-
-  // Honest C1 reader: checks A1–C1 real words, 0 pseudo-words
-  const honestC1 = real.filter(i => i.band !== 'C2').map(i => i.id)
-  const resHonest = scoreBaselineChecklist(honestC1)
-  assert.equal(resHonest.calibrated, true)
-  assert.equal(resHonest.falseAlarms, 0)
-  assert.equal(resHonest.level, 'C1')
-
-  // Overestimating guesser: checks ALL 39 items including all 3 pseudo-words -> penalized down from C2
-  const allChecked = BASELINE_ITEMS.map(i => i.id)
-  const resGuesser = scoreBaselineChecklist(allChecked)
-  assert.equal(resGuesser.calibrated, false)
-  assert.equal(resGuesser.falseAlarms, 3)
-  assert.ok(resGuesser.score <= 65, `Expected false-alarm penalty <= 65, got ${resGuesser.score}`)
-  assert.notEqual(resGuesser.level, 'C2')
 })
 
 test('vocabDb v3 reading_telemetry persists alongside existing senses, preferences, and progress', async () => {

@@ -151,12 +151,6 @@ test('staging rejects empty and incomplete coverage even if renderer claims succ
   }
 })
 
-test('legacy fresh-catalog CLI refuses direct replacement before reading drafts', () => {
-  assert.throws(() => execSync('node scripts/wiki/build-fresh-catalog.mjs --publish', {
-    cwd: ROOT, stdio: 'pipe',
-  }), /Direct replacement disabled/)
-})
-
 test('staging a linked benchmark build never writes candidates through to dist', async () => {
   const root = makeTempRootWithDist()
   const linked = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-linked-'))

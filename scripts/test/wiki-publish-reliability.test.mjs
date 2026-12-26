@@ -612,7 +612,7 @@ test('saga-auto-publish.yml enforces timeout, concurrency, push gating, and fina
  const yml=await fs.readFile(workflowPath,'utf8')
 
  // Structural workflow invariants
- assert.match(yml,/cron:\s*['"]55 \*\/3 \* \* \*['"]/)
+ assert.match(yml,/cron:\s*['"]10 2-23\/3 \* \* \*['"]/)
  assert.match(yml,/node scripts\/lore-verify\.mjs/)
  assert.match(yml,/npm run build/)
  assert.match(yml,/git pull --rebase --autostash origin main/)

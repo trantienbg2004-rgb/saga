@@ -1,5 +1,5 @@
 /** What a definition written for an English learner must look like. Used by the builder and by the tests. */
-import { lookupCefr } from '../../src/services/dictionaryService.js'
+import { lookupCefr, suffixLemmaCandidates } from '../../src/services/dictionaryService.js'
 import { isUnusableSense } from '../apply_dict_corrections.mjs'
 
 export const SENSE_POS = ['noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'num', 'intj']
@@ -15,11 +15,11 @@ export function senseFaults(word, sense) {
   if (!SENSE_POS.includes(sense?.p)) faults.push('part of speech')
   if (dWords.length < 1 || dWords.length > 20) faults.push('definition length')
   if (!/^[A-Z].*[.)]$/.test(d)) faults.push('definition is not a clean sentence')
-  if (word.length > 4 && dWords.some(w => w.startsWith(word))) faults.push('definition uses the word itself')
+  // Naming the phrase it explains is fine: Used in "in charge of": having control.
+  if (word.length > 4 && wordsOf(d.replace(/"[^"]*"/g, '')).some(w => w.startsWith(word))) faults.push('definition uses the word itself')
   if ([...new Set(dWords.filter(isHard))].length > (word.length > 3 && isHard(word) ? 2 : 1)) faults.push('definition uses hard words')
   if (eWords.length < 4 || eWords.length > 16 || !/^[A-Z"“].*[.!?]["”]?$/.test(e)) faults.push('example')
-  // Irregular forms (went, children) share no stem; the reviewer checks those.
-  if (word.length > 5 && !eWords.some(w => w.startsWith(stem))) faults.push('example does not use the word')
+  if (word.length > 5 && !e.toLowerCase().includes(word) && !eWords.some(w => w.startsWith(stem) || suffixLemmaCandidates(w).includes(word))) faults.push('example does not use the word')
   if (isUnusableSense(word, d) || isUnusableSense(word, e)) faults.push('unsuitable')
   return faults
 }

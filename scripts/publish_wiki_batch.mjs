@@ -18,6 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause,deferWikimedia} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
+import {applyPhotoSwap,photoSwapPrompt,sparePhotos,withoutPhotoIssues,wrongPhotoPages} from './wiki/photoSwap.mjs'
 import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
 import {groundSteps,planFaults,selectStoryRows,splitPassage,stepRules,stepSchema} from './wiki/storyPlan.mjs'
 import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt} from './wiki/substance.mjs'
@@ -6626,8 +6627,8 @@ export async function runPublishWikiBatch({
       const filled=await read({...bundle,glossary:{...glossary,...delta.glossary},inflections:{...known.inflections,...delta.inflections}})
       return {...bundle,glossary:filled.glossary,inflections:filled.inflections}
      }
-     const acceptEdit=async(patchedVariants,revisedGlossary,targetsByLevel,role)=>{
-       const candDraft=normalizeDraftForCatalog({...normalizedDraft,variants:patchedVariants},{source,evidence:trimmed.evidence,verifiedPhotos})
+     const acceptEdit=async(patchedVariants,revisedGlossary,targetsByLevel,role,outline=normalizedDraft.outline)=>{
+       const candDraft=normalizeDraftForCatalog({...normalizedDraft,outline,variants:patchedVariants},{source,evidence:trimmed.evidence,verifiedPhotos})
        Object.assign(candDraft,{glossary:revisedGlossary.glossary,glossaryInflections:revisedGlossary.inflections})
        if(role==='review_patch'&&Object.entries(targetsByLevel).some(([l,t])=>t.failingPageIndexes.some(idx=>candDraft.variants[l].pages[idx].text===normalizedDraft.variants[l].pages[idx].text)))return false
        const candQ=validateArticleQuality(candDraft,source.sourceTitle,{source,evidence:trimmed.evidence,loreCardsV2:true,enforceC1C2Ceiling:true,enforceAbsoluteCEFR:true,enforceGlossaryTier1:true})
@@ -6656,6 +6657,15 @@ export async function runPublishWikiBatch({
        }
        editFault||=[...candQ.errors,...(candUi.errors||[])].slice(0,3).join('; ')
        return false
+     }
+     const trySwapPhotos=async issues=>{
+      const pages=wrongPhotoPages(issues),spares=sparePhotos(verifiedPhotos,normalizedDraft.outline||[],candidateUsedImages)
+      if(!pages.length||pages.length>3||spares.length<pages.length)return false
+      const {schema,prompt}=photoSwapPrompt(pages,spares,normalizedDraft.variants,source.sourceTitle)
+      articleGeminiCalls++;totalGeminiCalls++
+      const res=await invokeForItem(prompt,{reserveMs:minRetryBudgetMs,schema,role:'substance',maxOutputTokens:2000,modelChainOverride:SUBSTANCE_JUDGES})
+      const swap=applyPhotoSwap(normalizedDraft.variants,normalizedDraft.outline,pages,res?.draft,spares)
+      return Boolean(swap)&&acceptEdit(swap.variants,enrichedGlossary,{},'photo_swap',swap.outline)
      }
      // Correct exactly the sentences the reviewer quoted, on any number of pages, with the same writer-grade model.
      const trySentenceEdit=async issues=>{
@@ -6720,7 +6730,14 @@ export async function runPublishWikiBatch({
         if(!err.reviewRejected)throw err
         if(attempt<3&&articleGeminiCalls+2<=MAX_AI_CALLS_PER_ARTICLE){
          for(const [id,text] of err.cleared||[])settled.set(id,text)
+         // Another photo is reviewed again like any other correction.
+         const swapped=await trySwapPhotos(err.issues||[])
+         if(swapped){
+          err.issues=withoutPhotoIssues(err.issues)
+          if(!err.issues.length||articleGeminiCalls+2>MAX_AI_CALLS_PER_ARTICLE)continue
+         }
          if(await trySentenceEdit(err.issues||[]))continue
+         if(swapped)continue
          const plan=articleGeminiCalls+2<=MAX_AI_CALLS_PER_ARTICLE&&planReviewEdit(err.missing,err.issues||[],enrichedGlossary.glossary)
          if(plan&&await tryTargetedEdit(plan.targets,plan.errors,'review_patch',plan.terms))continue
         }
