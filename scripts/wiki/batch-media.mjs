@@ -992,7 +992,7 @@ export const VISION_FILTER_SCHEMA={
 }
 
 /** Bump when the vision prompt, scoring rule or model family changes. */
-export const VISION_POLICY_VERSION='vision-4'
+export const VISION_POLICY_VERSION='vision-5'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
@@ -1104,7 +1104,7 @@ export async function filterPhotosWithVision(photos,{
    'Reject with rejectType:',
    '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
    '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
-   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
+   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece). Never use it for a country, place, organisation, profession or living topic: a photo from any decade of that subject is fine there.',
    '- "irrelevant": near-duplicate views of the same scene (keep only the strongest), ambiguous subjects, tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
    '- "unsafe_content": graphic real-world violence, blood/gore, corpses, executions, torture, self-harm, or real sexual/explicit nude photography (accept non-graphic historical photos; reject paintings or illustrations).',
