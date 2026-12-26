@@ -403,7 +403,7 @@
       "storyId": "saga-wiki:1284267",
       "level": "A1-A2",
       "expectedLemma": "league",
-      "expectedPos": "adj",
+      "expectedPos": "noun",
       "source": "catalog-sample"
     },
     {
@@ -529,7 +529,7 @@
       "storyId": "saga-wiki:24268296",
       "level": "A1-A2",
       "expectedLemma": "select",
-      "expectedPos": "adj",
+      "expectedPos": "verb",
       "source": "catalog-sample"
     },
     {
@@ -583,7 +583,7 @@
       "storyId": "saga-wiki:24268296",
       "level": "B1-B2",
       "expectedLemma": "select",
-      "expectedPos": "adj",
+      "expectedPos": "verb",
       "source": "catalog-sample"
     },
     {
@@ -836,15 +836,6 @@
       "level": "B1-B2",
       "expectedLemma": "ever",
       "expectedPos": "adv",
-      "source": "catalog-sample"
-    },
-    {
-      "term": "rowing",
-      "sentence": "Growing from early wasp ancestors long ago, ants have a very long history on our planet.",
-      "storyId": "saga-wiki:2594",
-      "level": "B1-B2",
-      "expectedLemma": "row",
-      "expectedPos": "verb",
       "source": "catalog-sample"
     },
     {
@@ -1178,7 +1169,7 @@
       "storyId": "saga-wiki:5951",
       "level": "C1-C2",
       "expectedLemma": "along",
-      "expectedPos": "adv",
+      "expectedPos": "prep",
       "source": "catalog-sample"
     },
     {
@@ -1341,15 +1332,6 @@
       "level": "A1-A2",
       "expectedLemma": "ever",
       "expectedPos": "adv",
-      "source": "catalog-sample"
-    },
-    {
-      "term": "round",
-      "sentence": "Around 36,000 years ago, the first people lived in Japan.",
-      "storyId": "saga-wiki:15573",
-      "level": "A1-A2",
-      "expectedLemma": "round",
-      "expectedPos": "verb",
       "source": "catalog-sample"
     },
     {
@@ -1591,8 +1573,8 @@
       "sentence": "After his playing career, he moved into management at Derby County.",
       "storyId": "saga-wiki:199445",
       "level": "B1-B2",
-      "expectedLemma": "playing",
-      "expectedPos": "noun",
+      "expectedLemma": "play",
+      "expectedPos": "verb",
       "source": "catalog-sample"
     },
     {
@@ -1745,7 +1727,7 @@
       "storyId": "saga-wiki:28617",
       "level": "C1-C2",
       "expectedLemma": "popular",
-      "expectedPos": "noun",
+      "expectedPos": "adj",
       "source": "catalog-sample"
     },
     {

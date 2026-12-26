@@ -31,6 +31,21 @@ const BODY_AND_LAW = new Set('adultery adulterous asexual cervix circumcise circ
 export const isUnusableSense = (word, definition) =>
   UNUSABLE_RE.test(definition) || (!BODY_AND_LAW.has(word) && OBSCENE_RE.test(definition))
 
+/**
+ * A form such as "women", "finest" or "bends" has a wiki entry for its rarest use only. Once the base word has a
+ * learner entry, that rare entry must not stand in front of it. Participles keep real meanings of their own
+ * ("demanding") and lose those that only point back to the verb ("having been called").
+ */
+export function ownMeanings(form, base, senses, baseIsVerb = true) {
+  if (!/(?:ed|ing)$/.test(form)) return []
+  // "forested" comes from a noun: nothing else explains it.
+  if (!baseIsVerb) return senses.filter(x => x.p !== 'proper noun')
+  const stem = base.slice(0, Math.max(3, base.length - 1)).toLowerCase()
+  return senses.filter(({ p, d }) => p !== 'proper noun' && !new RegExp('^(?:that|having)\\b.*\\b' + stem, 'i').test(d) &&
+    !/^the (?:act|action|process) (?:of|by|in)\b/i.test(d) &&
+    (!d.toLowerCase().split(/[^a-z]+/).some(w => w.startsWith(stem)) || new RegExp('\\b' + form + '\\b', 'i').test(d)))
+}
+
 export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict'), corrections, learner = {} }) {
   const changed = []
   const shards = new Map()
@@ -173,8 +188,6 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
       changed.push('usage-examples')
     }
   }
-  for (const s of shards.values()) if (s.dirty) fs.writeFileSync(s.file, JSON.stringify(s.data))
-
   const lemmaFile = path.join(dictDir, 'lemmas.json')
   const lemmas = JSON.parse(fs.readFileSync(lemmaFile, 'utf8'))
   let lemmasDirty = false
@@ -197,6 +210,30 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     changed.push('lemma:' + form)
   }
   if (lemmasDirty) fs.writeFileSync(lemmaFile, JSON.stringify(lemmas))
+  const keepForms = new Set(corrections.keepForms || [])
+  for (const [form, base] of Object.entries(lemmas)) {
+    if (form === base || keepForms.has(form)) continue
+    const s = shard(form)
+    let senses = s.data[form]?.m
+    if (!senses || senses.some(x => x.k)) continue
+    // "integrating: That integrates." says nothing, whoever wrote the base word.
+    const said = shard(base).data[base] ? senses.filter(x => !/^That \w+(?: or \w+)?\.$/.test(x.d)) : senses
+    if (said.length < senses.length) {
+      if (said.length) s.data[form].m = said
+      else delete s.data[form]
+      s.dirty = true
+      changed.push(`empty:${form}`)
+      senses = said
+    }
+    if (!senses.length || !shard(base).data[base]?.m.some(x => x.k)) continue
+    const m = ownMeanings(form, base, senses, shard(base).data[base].m.some(x => x.p === 'verb'))
+    if (m.length === senses.length) continue
+    if (m.length) s.data[form].m = m
+    else delete s.data[form]
+    s.dirty = true
+    changed.push(`form:${form}`)
+  }
+  for (const s of shards.values()) if (s.dirty) fs.writeFileSync(s.file, JSON.stringify(s.data))
   const phraseFile = path.join(dictDir, 'phrases.json')
   const phrases = JSON.parse(fs.readFileSync(phraseFile, 'utf8'))
   let phrasesDirty = false

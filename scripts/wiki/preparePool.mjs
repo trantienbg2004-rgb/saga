@@ -1,12 +1,11 @@
 /**
  * Decoupled Image-First Article Preparation Pool (ZERO AI calls).
- * Fetches source text, trims evidence, collects & verifies >= 5 pixel-clean photos,
+ * Fetches source text, trims evidence, collects & verifies enough pixel-clean photos for one per page,
  * and stores ready packets in data/engine-cache/prepared_pool.json.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createHash } from 'node:crypto'
 import { canonicalStoryKey, readWikiCatalog } from './catalog.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
 import { fetchWikipediaParsePage, WikiApiPause, deferWikimedia } from './source.mjs'
@@ -15,71 +14,35 @@ import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources
 import { createEngineCache } from './engineCache.mjs'
 import { createBrowserPixelDecoder, filterPhotosByPixels } from '../lib/pixelDiagramDetector.mjs'
 import { evaluateCandidatePrecheck, probePendingCandidatesBatch } from './precheckAndScore.mjs'
+import { storyEvidence } from './storyPlan.mjs'
+import { V3_NEW_CARD_MIN } from '../../src/lib/v3ContentUiContract.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEFAULT_PREPARED_POOL_FILE = path.join(ROOT, 'data', 'engine-cache', 'prepared_pool.json')
 export const PREPARED_POOL_TTL_MS = 7 * 86400_000
+const EVIDENCE_RULES = 'story-1'
 const DEFAULT_QUEUE_FILE = path.join(ROOT, 'data', 'wiki_queue.json')
 
 export function isPreparedPacketFresh(pkt, { nowMs = Date.now(), ttlMs = PREPARED_POOL_TTL_MS } = {}) {
+  // Packets cut by an earlier passage rule would give the writer a list of facts.
+  if (pkt?.evidenceRules !== EVIDENCE_RULES) return false
   const ts = Date.parse(pkt?.preparedAt || '')
   if (!Number.isFinite(ts)) return false
   return (nowMs - ts) <= ttlMs
 }
-const sha256 = text => createHash('sha256').update(String(text || '')).digest('hex')
 const wordCount = text => String(text || '').trim().split(/\s+/).filter(Boolean).length
 
-function trimEvidenceLocal(source, { targetMinWords = 1200, targetMaxWords = 1500 } = {}) {
-  const rawRows = source?.paragraphDetails?.length
+function packetEvidence(source) {
+  const raw = source?.paragraphDetails?.length
     ? source.paragraphDetails
     : Array.isArray(source?.sections) && source.sections.length
       ? source.sections.flatMap(sec => (sec.paragraphs || []).map(text => ({ sectionIndex: sec.sectionIndex, heading: sec.heading, text })))
       : (source?.paragraphs || []).map(text => ({ sectionIndex: 0, heading: 'Lead', text }))
-
-  const rows = rawRows
+  const rows = raw
     .filter(row => !/^(?:references|notes|further reading|external links|bibliography|see also|citations|sources|gallery)$/i.test(String(row.heading || '').trim()))
     .filter(row => wordCount(row.text) >= 20 && row.text.length <= 2800)
   if (!rows.length) throw Error('Source article lacks narrative paragraphs')
-
-  const lead = rows.slice(0, 3)
-  const seenSection = new Set()
-  const sectionHeads = []
-  const remainder = []
-  for (const row of rows.slice(3)) {
-    const secKey = Number.isInteger(row.sectionIndex) ? `#${row.sectionIndex}` : String(row.heading || 'Lead').trim().toLowerCase()
-    if (!seenSection.has(secKey)) {
-      seenSection.add(secKey)
-      sectionHeads.push(row)
-    } else {
-      remainder.push(row)
-    }
-  }
-  const seenText = new Set()
-  const chosen = []
-  let totalWords = 0
-  for (const row of [...lead, ...sectionHeads, ...remainder]) {
-    if (seenText.has(row.text)) continue
-    const wc = wordCount(row.text)
-    if (totalWords + wc > targetMaxWords) {
-      if (totalWords >= targetMinWords) break
-      if (chosen.length >= 4) continue
-    }
-    seenText.add(row.text)
-    totalWords += wc
-    const heading = String(row.heading || 'Lead').trim() || 'Lead'
-    const sectionIndex = Number.isInteger(row.sectionIndex) ? row.sectionIndex : (/^(?:lead|infobox)$/i.test(heading) ? 0 : 1)
-    chosen.push({
-      id: `P${chosen.length + 1}`,
-      sectionIndex,
-      heading,
-      text: row.text,
-      hash: sha256(row.text),
-      excerpt: row.text.slice(0, 140),
-    })
-    if (totalWords >= targetMaxWords - 40) break
-  }
-  if (chosen.length < 3 || totalWords < 220) throw Error(`Source too short after trimming (${totalWords} words)`)
-  return { evidence: chosen, wordCount: totalWords }
+  return storyEvidence(rows, source)
 }
 
 async function writeJsonAtomic(filePath, payload) {
@@ -141,7 +104,7 @@ export async function prepareArticleCandidate(item, {
   pixelDecoder = null,
   cache = null,
   bufferCache = null,
-  minPhotos = 5,
+  minPhotos = V3_NEW_CARD_MIN,
   targetPhotos = 16,
   skipPixel = false,
 } = {}) {
@@ -150,7 +113,7 @@ export async function prepareArticleCandidate(item, {
     ? await fetchOpenSourceArticle(item, { fetchImpl, bufferCache })
     : await fetchPageImpl(item.title, { fetchImpl, spacingMs: 250 })
 
-  const trimmed = trimEvidenceLocal(source, { targetMinWords: 1200, targetMaxWords: 1500 })
+  const trimmed = packetEvidence(source)
   const mediaCheck = await collectTwoTierArticlePhotos(source, {
     usedImages,
     fetchImpl,
@@ -200,6 +163,7 @@ export async function prepareArticleCandidate(item, {
       },
       source: compactSourcePacket(source),
       trimmed,
+      evidenceRules: EVIDENCE_RULES,
       verifiedPhotos,
       preparedAt: new Date().toISOString(),
     },
@@ -213,7 +177,7 @@ export async function runPreparePool({
   targetReady = 40,
   maxScan = 80,
   maxRuntimeMs = 8 * 60_000,
-  minPhotos = 5,
+  minPhotos = V3_NEW_CARD_MIN,
   includeOpenSources = false,
   fetchImpl = fetch,
   fetchPageImpl = fetchWikipediaParsePage,

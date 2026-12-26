@@ -4,6 +4,7 @@
  * One model writes, a different one checks. Finished words are kept, so a run may stop at any quota.
  * Input:  data/learner_words.json  [[word, [sentences from articles], [parts of speech]], ...] most frequent first
  * Output: data/learner_senses.json {word: [{p, d, e, k}]}, applied by scripts/apply_dict_corrections.mjs
+ * With --extend=<file> it reads the finished entries instead and collects the everyday meanings they still lack.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,6 +20,7 @@ const BATCH = Number(arg('batch', 40))
 const ROUNDS = 2 // words that fail both are left for the next run
 const OUT = path.resolve(arg('out', path.join(ROOT, 'data', 'learner_senses.json')))
 const KEY = (process.env.GEMINI_API_KEY || String(process.env.GEMINI_API_KEYS || '').split(/[\s,]+/)[0] || '').trim()
+const EXTEND = arg('extend', '')
 const DEADLINE = Date.now() + Number(arg('minutes', 45)) * 60_000
 
 const senseSchema = {
@@ -56,6 +58,13 @@ For each word give its real meanings:
 - If the item is only a name, a letter or a piece of a word, return senses as an empty list.`
 
 const CHECK_RULES = `You check entries of a dictionary for learners of English. List only real problems. A problem is: the definition is wrong, misleading or so vague that it fits other words; the part of speech is wrong; the example shows another sense or is unnatural; the first sense is not the most common one in non-fiction; a very common sense or part of speech is missing (use sense 0 and name it); two senses say the same thing; the entry is vulgar. Do not list matters of taste. sense is the number shown before each sense. Return an empty list when all is good.`
+
+const EXTEND_RULES = `${WRITE_RULES}
+
+This time the entries exist already; they were written from a few article sentences, so everyday meanings may be missing. For each word return ONLY the missing senses, 0 to 3 of them, best known first:
+- another part of speech in common use (warm: to make something warm; professional: a person who does a job for pay; national: a citizen);
+- another clearly different meaning that an adult learner meets in newspapers, books or daily life (match: a small stick that makes fire; branch: a part of a subject or company; lose: not to win; seal: a mark on a document).
+Most words lack nothing: then return an empty list. Never repeat or rephrase a sense that is there, and add nothing rare, technical, slang or regional. There are no given sentences, so use is an empty list.`
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 class QuotaError extends Error {}
@@ -142,7 +151,34 @@ async function solve(batch) {
   return done
 }
 
-const words = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'learner_words.json'), 'utf8')).slice(0, LIMIT)
+/** The missing senses that pass the rules and the checker; a word that lacks nothing gets an empty list. */
+async function extend(batch) {
+  const written = await ask(WRITER, EXTEND_RULES, batch.map(([word, senses]) => showSenses(word, senses)).join('\n'), writeSchema)
+  if (!written) return {}
+  const added = new Map((written.entries || []).map(x => [String(x.w).toLowerCase().trim(), x.senses || []]))
+  const done = {}
+  const rows = []
+  for (const [word, senses] of batch) {
+    if (!added.has(word)) continue
+    done[word] = added.get(word).slice(0, 3)
+      .map(s => ({ p: s.p, d: String(s.d).trim(), e: String(s.e).trim(), k: [...new Set((s.k || []).map(x => String(x).toLowerCase().trim()).filter(x => /^[a-z]+$/.test(x) && x !== word))] }))
+      .filter(s => !senseFaults(word, s).length && !senses.some(x => x.d === s.d))
+    if (done[word].length) rows.push([word, senses, done[word]])
+  }
+  if (rows.length) {
+    const checked = await ask(CHECKER, CHECK_RULES, rows.map(([word, senses, more]) => showSenses(word, [...senses, ...more])).join('\n'), checkSchema)
+    if (!checked) return {}
+    for (const [word, senses, more] of rows) {
+      const bad = new Set((checked.problems || []).filter(x => String(x.w).toLowerCase().trim() === word).map(x => x.sense - 1 - senses.length))
+      done[word] = more.filter((_, i) => !bad.has(i))
+    }
+  }
+  return done
+}
+
+const words = EXTEND
+  ? Object.entries(JSON.parse(fs.readFileSync(path.resolve(EXTEND), 'utf8'))).filter(([, senses]) => senses.length)
+  : JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'learner_words.json'), 'utf8')).slice(0, LIMIT)
 const result = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}
 const pending = words.filter(([w]) => !(w in result))
 const batches = []
@@ -153,7 +189,7 @@ const worker = async () => {
   while (batches.length && !stop && Date.now() < DEADLINE) {
     const batch = batches.shift()
     try {
-      const done = await solve(batch)
+      const done = await (EXTEND ? extend(batch) : solve(batch))
       Object.assign(result, done)
       fs.writeFileSync(OUT, `{\n${Object.keys(result).sort().map(w => `${JSON.stringify(w)}:${JSON.stringify(result[w])}`).join(',\n')}\n}\n`)
       console.log(`${Object.keys(done).length}/${batch.length} kept, ${Object.keys(result).length} total, ${requests} requests`)

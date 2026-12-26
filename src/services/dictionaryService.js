@@ -509,6 +509,38 @@ const COPULA_OR_AUX_FOLLOWERS = new Set([
   'will', 'would', 'can', 'could', 'shall', 'should', 'may', 'might', 'must',
 ])
 
+// "Muslims" is not a village in the Philippines, nor "Canadian" a river in Texas, nor Bram Stoker a French commune.
+const EMPTY_NAME_RE = /\b(?:surname|place ?name|number of places|barangay|commune|statutory town|CDP)\b|^A place in the United States|^The \w+ River, a river/i
+const PLACE_NAME_RE = /^An? [^.;:]{0,40}?\b(?:city|town|village|hamlet|township|borough|municipality|locality|suburb|river|place)\b/i
+const KNOWN_PLACE_RE = /\b(?:capital(?! Territory)|largest|longest|ancient|famous|noted|battle|victory|country|state of)\b/i
+export function withoutObscureNames(options, surface = '', sentence = '') {
+  const word = String(surface).replace(/[^\p{L}'’-]/gu, '')
+  // Beside another name it is part of that name: "Jonathan Harker", "the Seven Sisters".
+  const inName = Boolean(word) && new RegExp(`(?:^|\\s)(?!The |In |By |At |On |From |King |Lake |River )[A-Z][a-z]+ ${word}\\b|\\b${word} (?!River|Lake|Strait|Sea|Mountain|Valley|Canal|City|County|Island|Bay|Peninsula)[A-Z][a-z]+`).test(sentence)
+  const obscure = o => o.partOfSpeech === 'proper noun' && !KNOWN_PLACE_RE.test(o.definition) &&
+    (EMPTY_NAME_RE.test(o.definition) || (inName && PLACE_NAME_RE.test(o.definition)))
+  if (!options.some(obscure)) return options
+  const rest = options.filter(o => !obscure(o))
+  const definition = 'The name of a person or a place.'
+  return rest.length ? rest : [{ ...options[0], definition, en_def: definition }]
+}
+
+/** "the painter Vittore Carpaccio": a capital inside running prose marks a name that no dictionary has to hold. */
+export function looksLikeName(surface, sentence = '') {
+  const word = String(surface || '').replace(/['’]s?$/u, '')
+  if (!/^\p{Lu}\p{Ll}+(?:-\p{L}+)*$/u.test(word)) return false
+  const words = sentence.match(/\p{L}[\p{L}'’-]*/gu) || []
+  // Headlines capitalise every word, so their capitals prove nothing.
+  if (words.filter(w => /^\p{Ll}/u.test(w)).length <= words.length / 2) return false
+  const at = words.findIndex(w => w.replace(/['’]s?$/u, '') === word)
+  return at > 0 || (at === 0 && /^\p{Lu}\p{Ll}/u.test(words[1] || ''))
+}
+
+const PREPOSITIONS_BEFORE_NOUN = new Set(['of', 'at', 'by', 'for', 'with', 'from', 'into', 'between', 'against', 'under', 'during', 'without', 'among', 'near', 'through', 'across'])
+// Their past form is written like the base form: "The boy hit the ball".
+const UNCHANGED_PAST = new Set(['put', 'cut', 'hit', 'set', 'read', 'cost', 'let', 'shut', 'hurt', 'spread', 'beat', 'cast', 'burst', 'split', 'bet', 'quit', 'rid', 'shed', 'thrust', 'broadcast'])
+const LIKING_SUBJECTS = new Set(['people', 'children', 'kids', 'fans', 'visitors', 'readers', 'students', 'users', 'tourists', 'dogs', 'cats', 'animals', 'players', 'adults', 'women', 'men', 'girls', 'boys'])
+
 export function rerankSensesByContext(
   options,
   {
@@ -524,6 +556,7 @@ export function rerankSensesByContext(
     nextWordIsVerb = false,
     prevWordIsVerb = false,
     prevWordIsAdj = false,
+    prevWordIsNoun = false,
   } = {}
 ) {
   if (!Array.isArray(options) || options.length <= 1) return options || []
@@ -544,6 +577,17 @@ export function rerankSensesByContext(
     }
   }
 
+  {
+    // A verb in its base form cannot follow a preposition ("with stable rocks") or a singular noun ("the water flow").
+    const form = normalized || normalizeLookupTerm(String(rawSurface || ''))
+    const afterSingular = prevWordIsNoun && !/s$/u.test(prevWord) && !PLURAL_WITHOUT_S.has(prevWord) && prevPrevWord !== 'and' &&
+      !/\b(?:make|makes|made|making|let|lets|letting|help|helps|helped|helping|see|sees|saw|watch|watched|hear|heard|do|does|did|can|could|will|would|may|might|must|should)\b/iu.test(sentence)
+    if (form && form === (resolvedLemma || form) && !UNCHANGED_PAST.has(form) && (PREPOSITIONS_BEFORE_NOUN.has(prevWord) || afterSingular)) {
+      const others = options.filter(opt => normalizePosCategory(opt.partOfSpeech) !== 'verb')
+      if (others.some(opt => ['noun', 'adj'].includes(normalizePosCategory(opt.partOfSpeech)))) options = others
+    }
+  }
+
   const availablePos = new Set(options.map(opt => normalizePosCategory(opt.partOfSpeech)))
   const posBoosts = new Map()
   const addBoost = (pos, val) => {
@@ -558,6 +602,9 @@ export function rerankSensesByContext(
   if (availablePos.has('noun') && norm !== lemma && norm.endsWith('s') && MODALS_AUX.has(nextWord)) certainPos = 'noun'
   else if (availablePos.has('adj') && ['stay','stays','stayed','staying'].includes(prevWord) && !nextWordIsNoun) certainPos = 'adj'
   else if (norm === 'across' && nextWord && (DETERMINERS.has(nextWord) || !FUNCTION_STOP_WORDS.has(nextWord))) certainPos = 'prep'
+  // "ideas like this", but "children like sweets"
+  else if (norm === 'like' && availablePos.has('prep') && /[a-z]{3}s$/u.test(prevWord) && !LIKING_SUBJECTS.has(prevWord) && !FUNCTION_STOP_WORDS.has(prevWord)) certainPos = 'prep'
+  else if (['over', 'through', 'around', 'along', 'past', 'inside', 'outside', 'under', 'behind', 'near'].includes(norm) && DETERMINERS.has(nextWord) && availablePos.has('prep')) certainPos = 'prep'
   else if (norm === 'everyone') certainPos = 'pron'
   else if (norm === 'now' || (norm === 'together' && nextWord !== 'with')) certainPos = 'adv'
   else if (norm === 'one' && nextWord === 'of') certainPos = 'num'
@@ -619,7 +666,9 @@ export function rerankSensesByContext(
 
     // A plural noun and a third-person verb often share the same spelling.
     const thirdPerson = isPluralOr3pS && !prevIsDet && !prevIsAdjCue &&
-      (DETERMINERS.has(nextWord) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
+      (DETERMINERS.has(nextWord) || ['most', 'much', 'more', 'less'].includes(nextWord) ||
+        // "The city needs water"
+        (prevPrevIsDet && nextWordIsNoun && !prevWord.endsWith('s')) || nextWord.endsWith('ly') || (nextWord.endsWith('s') && (!prevWordIsVerb || prevPrevWord === 'of') && !COPULA_OR_AUX_FOLLOWERS.has(nextWord))) &&
       prevWord && !FUNCTION_STOP_WORDS.has(prevWord) && !prevWord.endsWith('ed')
     const afterAdverb = prevWord.endsWith('ly') && !NON_ADVERB_LY_WORDS.has(prevWord)
     const relativeClause = prevWord === 'that' && /[^su]s$/.test(prevPrevWord) &&
@@ -693,6 +742,7 @@ export function rerankSensesByContext(
       certainPos = 'verb'
     } else if (
       isVerbFormWord(nextWord) &&
+      !(nextWordIsNoun && availablePos.has('adj')) &&
       // "Modern automated systems": an adjective may stand before a word in -ed
       (IRREGULAR_VERB_FORMS.has(nextWord) || !availablePos.has('adj')) &&
       norm === lemma &&
@@ -792,7 +842,16 @@ export function rerankSensesByContext(
     const isAuxHave = prevWord === 'have' || prevWord === 'has' || prevWord === 'had' || prevWord === "haven't" || prevWord === "hasn't" || prevWord === "hadn't"
     const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
-    if (
+    // "The team selected players", "They kept moving north": the verb of a subject, not a description of the noun.
+    const afterSubject = availablePos.has('verb') && (
+      (norm.endsWith('ed') && Boolean(prevWord) && !prevIsDet && !prevIsPreposition && !prevIsAdjCue && (!prevWordIsVerb || prevWordIsNoun) &&
+        !isSentenceStart && !FUNCTION_STOP_WORDS.has(prevWord) && !/ly$/u.test(prevWord)) ||
+      (norm.endsWith('ing') && /^(?:keep|kept|keeps|start|started|starts|stop|stopped|stops|begin|began|begins)$/u.test(prevWord)))
+
+    if (afterSubject) {
+      addBoost('verb', 95)
+      certainPos = 'verb'
+    } else if (
       !isAuxBeIng && certainPos !== 'verb' &&
       (norm.endsWith('ed') || norm.endsWith('ing') || norm === 'known') &&
       nextWordIsNoun &&
@@ -905,6 +964,7 @@ export function rerankSensesByContext(
   const context = new Set(lemma === 'how' ? [nextWord] : near.flatMap(w => [w, w.replace(/s$/, '')]))
   if (isSentenceStart) context.add('sentencestart')
   if (nextWordIsVerb) context.add('beforeverb')
+  if (new RegExp(`\\b${norm.replace(/[^a-z]/g, '')} \\d`, 'i').test(sentence)) context.add('beforenumber')
   const scored = options.map((opt, idx) => {
     const posCat = normalizePosCategory(opt.partOfSpeech)
     const pBoost = posBoosts.get(posCat) || (noPosCue && posCat === primaryPos ? 15 : 0)
@@ -1236,7 +1296,8 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
         const isPartAdj =
           (termKey.endsWith('ed') || termKey.endsWith('ing') || termKey === 'known') &&
           normalizePosCategory(o.partOfSpeech) === 'adj'
-        return isPartAdj
+        // A form with its own learner entry ("arms", "leaves") is a word of its own, except as a verb.
+        return isPartAdj || (o.cues && normalizePosCategory(o.partOfSpeech) !== 'verb')
           ? { ...o, cefr: o.cefr || lemmaCefr }
           : { ...o, fromLemma: mappedLemma, phonetic: lemmaRec.ipa || o.phonetic, cefr: o.cefr || lemmaCefr }
       })
@@ -1519,6 +1580,7 @@ export async function lookupDictionaryTerm(
   }
 
   if (resolved && resolved.options.length) {
+    resolved.options = withoutObscureNames(resolved.options, rawSurface, sentence)
     const usage = await loadDictionaryShard('usage-examples', {baseUrl, fetchImpl})
     const notes = usage[resolved.resolvedLemma]
     if (Array.isArray(notes) && !STRICT_FUNCTION_POS_WORDS.has(normalized)) {
@@ -1549,6 +1611,7 @@ export async function lookupDictionaryTerm(
     const nextWordIsVerb = normalized === 'to' && (await inspectNeighborPos(ctx.nextWord, lemmaMap, { baseUrl, fetchImpl })).isVerb
     let prevWordIsVerb = false
     let prevWordIsAdj = false
+    let prevWordIsNoun = false
 
     if (posSet.size > 1) {
       if (
@@ -1567,11 +1630,12 @@ export async function lookupDictionaryTerm(
       if (
         ctx.prevWord &&
         !DETERMINERS.has(ctx.prevWord) &&
-        (posSet.has('adv') || (posSet.has('noun') && (posSet.has('verb') || posSet.has('adj'))))
+        (posSet.has('adv') || (posSet.has('noun') && (posSet.has('verb') || posSet.has('adj'))) || (posSet.has('verb') && normalized.endsWith('ed')))
       ) {
         const prevInfo = await inspectNeighborPos(ctx.prevWord, lemmaMap, { baseUrl, fetchImpl })
         prevWordIsVerb = prevInfo.isVerb
         prevWordIsAdj = prevInfo.isAdj
+        prevWordIsNoun = prevInfo.isNoun
       }
     }
 
@@ -1588,6 +1652,7 @@ export async function lookupDictionaryTerm(
       nextWordIsVerb,
       prevWordIsVerb,
       prevWordIsAdj,
+      prevWordIsNoun,
     })
 
     const primary = ranked[0]
@@ -1640,6 +1705,25 @@ export async function lookupDictionaryTerm(
         },
       ],
       cambridgeUrl: buildCambridgeUrl(mappedLemma || normalized),
+    }
+  }
+
+  if (looksLikeName(rawSurface, sentence)) {
+    const definition = 'The name of a person or a place.'
+    return {
+      tier: 2,
+      found: true,
+      nameOnly: true,
+      surface: rawSurface,
+      lemma: rawSurface.replace(/['’]s?$/u, ''),
+      type: 'word',
+      pos: 'proper noun',
+      ipa: '',
+      cefr: '',
+      vi_context: '',
+      en_def: definition,
+      options: [{ definition, en_def: definition, vi_context: '', example: '', partOfSpeech: 'proper noun', phonetic: '', source: 'Offline Dictionary' }],
+      cambridgeUrl: buildCambridgeUrl(normalized),
     }
   }
 

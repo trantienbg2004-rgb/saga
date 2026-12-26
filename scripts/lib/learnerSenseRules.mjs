@@ -20,6 +20,7 @@ export function senseFaults(word, sense) {
   if ([...new Set(dWords.filter(isHard))].length > (word.length > 3 && isHard(word) ? 2 : 1)) faults.push('definition uses hard words')
   if (eWords.length < 4 || eWords.length > 16 || !/^[A-Z"“].*[.!?]["”]?$/.test(e)) faults.push('example')
   if (word.length > 5 && !e.toLowerCase().includes(word) && !eWords.some(w => w.startsWith(stem) || suffixLemmaCandidates(w).includes(word))) faults.push('example does not use the word')
+  if (/^(?:The )?(?:plural|past tense|past participle|comparative|superlative|another word|short form) (?:of|for)\b/i.test(d)) faults.push('names a form instead of a meaning')
   if (isUnusableSense(word, d) || isUnusableSense(word, e)) faults.push('unsuitable')
   return faults
 }

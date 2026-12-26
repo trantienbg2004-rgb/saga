@@ -44,10 +44,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 8 
     const allFiles = fs.readdirSync(WIKI_DIR)
     const indexFiles = allFiles.filter((f) => f.startsWith('catalog-index-') && f.endsWith('.json'))
     expect(indexFiles).toEqual([manifest.catalogIndex])
-    const archives = (manifest.archives ?? []).map(a => path.basename(a.path)).sort()
-    if (archives.length || allFiles.includes('archive')) {
-      expect(fs.readdirSync(path.join(WIKI_DIR, 'archive')).sort()).toEqual(archives)
-    }
+    expect(allFiles, 'monthly copies grow past the 25 MB file limit of the host').not.toContain('archive')
     const ids = stories.map(s => s.sourceUrl)
     expect(ids.every(Boolean)).toBe(true)
     expect(new Set(ids).size).toBe(manifest.total)
