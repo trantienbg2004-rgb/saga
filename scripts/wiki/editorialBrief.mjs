@@ -29,7 +29,7 @@ export function pickHeadline(options,{level,sourceTitle='',avoidStarts=[],taken=
  const words=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap(),topic=new Set(normal(sourceTitle).split(' ')),used=new Set(taken.map(normal))
  const cost=h=>{
   const tokens=h.split(' ')
-  const hard=tokens.filter(t=>!topic.has(normal(t))&&['C1','C2','unlisted'].includes(lookupWordCEFR(t.replace(/[^\p{L}'’-]/gu,''),words,lemmas))).length
+  const hard=tokens.filter(t=>!topic.has(normal(t))&&(level==='C1-C2'?['C2','unlisted']:['C1','C2','unlisted']).includes(lookupWordCEFR(t.replace(/[^\p{L}'’-]/gu,''),words,lemmas))).length
   const broken=h.length<8||h.length>HEADLINE_MAX_CHARS||tokens.length<5||tokens.length>11||isTextbookColonHeadline(h)||normal(h)===normal(sourceTitle)||used.has(normal(h))
   return Number(broken)*100+(level==='A1-A2'?hard:Math.max(0,hard-1))*10+Number(isVagueHeadline(h))*5+Number(avoidStarts.includes(tokens.slice(0,2).join(' ').toLowerCase()))*3
  }

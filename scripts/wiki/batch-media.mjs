@@ -373,7 +373,9 @@ export function formatCompleteCaption(rawCaption,{maxChars=CAPTION_MAX_CHARS,max
  const beforeComma=cleaned.split(/,\s+/)[0].trim().replace(/[,;:\-–—\s]+$/g,'')
  const bcWords=beforeComma.split(/\s+/).filter(Boolean)
  // "Every year on March 17, fighters honour ...": the part before the comma does not name what is shown.
- if(!/^(?:every|each|in|on|at|during|after|before|by|from|since|when|while|as|until|around)\b/i.test(beforeComma)&&bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
+ const opensWithTime=/^(?:every|each|in|on|at|during|after|before|by|from|since|when|while|as|until|around)\b/i.test(beforeComma)
+ if(opensWithTime&&cleaned.includes(', '))return formatCompleteCaption(cleaned.slice(cleaned.indexOf(', ')+2).replace(/^\p{L}/u,c=>c.toUpperCase()).replace(/\.$/,''),{maxChars,maxWords})
+ if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
 
  // Try stripping a trailing participial/prepositional modifier cleanly (e.g. "Detail of an Eastern Han mural showing two officials" -> "Detail of an Eastern Han mural")
  const withoutTail=cleaned.replace(/\s+(?:showing|depicting|featuring|during|between|through|under|near|with|from)\s+.+$/i,'').trim().replace(/[,;:\-–—\s]+$/g,'')
@@ -618,6 +620,12 @@ function clampCaptionWords(value,maxChars=CAPTION_MAX_CHARS){
  }
  return acc.length>=4&&acc.length<=maxChars?acc:clean.slice(0,maxChars).trim()
 }
+// A caption may only name people, places and events that the photo's own record names.
+export function unsupportedCaptionNames(caption,record){
+ const plain=t=>String(t||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+ const known=plain(record)
+ return String(caption||'').split(/\s+/).slice(1).map(w=>w.replace(/['’]s$/,'').replace(/[^\p{L}\p{N}-]/gu,'')).filter(w=>/^\p{Lu}/u.test(w)&&!known.includes(plain(w)))
+}
 function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
  const formatted=raw?formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10}):''
@@ -625,7 +633,7 @@ function chooseConciseCaption(pageCaption,photo){
  if(formatted&&formatted.length>=6&&formatted.length<=CAPTION_MAX_CHARS&&formatted.split(/\s+/).length>=2&&!isTruncatedCaptionPhrase(formatted)){
   const photoSubject=buildPhotoSubject(photo)
   const photoTerms=normalizeTerms(photoSubject)
-  if(!photoTerms.size||overlapCount(formatted,photoSubject)>=1||!photoFallback){
+  if(!photoFallback||(!unsupportedCaptionNames(formatted,photoSubject).length&&(!photoTerms.size||overlapCount(formatted,photoSubject)>=1))){
    return formatted
   }
  }

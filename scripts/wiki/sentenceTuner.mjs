@@ -2,6 +2,8 @@ import {CEFR_ABSOLUTE_THRESHOLDS as T,evaluateAbsoluteCEFRGate} from './cefrProf
 import {countVisibleGraphemes} from '../../src/lib/v3ContentUiContract.js'
 
 const LEVELS=['A1-A2','B1-B2','C1-C2']
+// Aim a little inside the difficulty limits, so a later small edit does not push the article back out.
+const EDGE=.04
 const MIN=203,MAX=282,PARITY=58,MAX_ROWS=26
 const over=(value,limit)=>Math.max(0,value-limit)
 const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
@@ -12,10 +14,10 @@ const sizes=(variants,i)=>LEVELS.map(l=>countVisibleGraphemes(variants[l].pages[
 export function draftDeficit(variants,sourceTitle){
  const gate=evaluateAbsoluteCEFRGate(variants,{sourceTitle})
  const {'A1-A2':a,'B1-B2':b,'C1-C2':c}=gate.metrics,ta=T['A1-A2'],tb=T['B1-B2'],tc=T['C1-C2']
- let total=over(ta.minA1A2TypesPct,a.a1a2TypesPct)+2*over(a.c1PlusTypesPct,ta.maxC1PlusTypesPct)+4*over(a.maxC1PerPage,ta.maxC1PerPage)+15*over(a.difficulty,ta.maxDifficulty)
+ let total=over(ta.minA1A2TypesPct,a.a1a2TypesPct)+2*over(a.c1PlusTypesPct,ta.maxC1PlusTypesPct)+4*over(a.maxC1PerPage,ta.maxC1PerPage)+15*over(a.difficulty,ta.maxDifficulty-EDGE)
   +over(tb.minA1ToB2TypesPct,b.a1ToB2TypesPct)+2*over(b.c1PlusTypesPct,tb.maxC1PlusTypesPct)+4*over(b.maxC1PerPage,tb.maxC1PerPage)
-  +15*(over(b.difficulty,tb.maxDifficulty)+over(tb.minDifficulty,b.difficulty))+3*over(b.avgSentenceLength,tb.maxAvgSentenceLength)
-  +over(tc.minB2PlusTypesPct,c.b2PlusTypesPct)+15*over(tc.minDifficulty,c.difficulty)+4*over(c.maxC2PerPage,tc.maxC2OrUnlistedPerPage)+3*over(tc.minAvgSentenceLength,c.avgSentenceLength)
+  +15*(over(b.difficulty,tb.maxDifficulty-EDGE)+over(tb.minDifficulty+EDGE,b.difficulty))+3*over(b.avgSentenceLength,tb.maxAvgSentenceLength)
+  +over(tc.minB2PlusTypesPct,c.b2PlusTypesPct)+15*over(tc.minDifficulty+EDGE,c.difficulty)+4*over(c.maxC2PerPage,tc.maxC2OrUnlistedPerPage)+3*over(tc.minAvgSentenceLength,c.avgSentenceLength)
   +15*over(tc.minGapAboveB,gate.gaps.cMinusB)
  for(const [level,m] of Object.entries(gate.metrics))total+=over(m.maxSentenceLength,T[level].maxSingleSentenceLength)
  for(let i=0;i<variants[LEVELS[0]].pages.length;i++){
@@ -46,12 +48,12 @@ export function weakSentences(variants,sourceTitle){
  }
  const a=gate.metrics['A1-A2'],b=gate.metrics['B1-B2'],c=gate.metrics['C1-C2'],ta=T['A1-A2'],tb=T['B1-B2'],tc=T['C1-C2']
  const merged=[...a.pageB1Details,...a.pageC1Details].reduce((map,{page,words})=>map.set(page,[...new Set([...(map.get(page)||[]),...words])]),new Map())
- avoid('A1-A2',[...merged].map(([page,words])=>({page,words})),a.a1a2TypesPct<ta.minA1A2TypesPct||a.c1PlusTypesPct>ta.maxC1PlusTypesPct||a.maxC1PerPage>ta.maxC1PerPage||a.difficulty>ta.maxDifficulty)
+ avoid('A1-A2',[...merged].map(([page,words])=>({page,words})),a.a1a2TypesPct<ta.minA1A2TypesPct||a.c1PlusTypesPct>ta.maxC1PlusTypesPct||a.maxC1PerPage>ta.maxC1PerPage||a.difficulty>ta.maxDifficulty-EDGE)
  avoid('B1-B2',b.pageC1Details,b.a1ToB2TypesPct<tb.minA1ToB2TypesPct||b.c1PlusTypesPct>tb.maxC1PlusTypesPct||b.maxC1PerPage>tb.maxC1PerPage)
  avoid('C1-C2',c.pageC2Details.filter(d=>d.words.length>tc.maxC2OrUnlistedPerPage),true)
  const raise=(level,task)=>variants[level].pages.forEach((p,page)=>splitSentences(p.text).forEach((s,i)=>add(level,page,i,s,{task},1)))
- if(b.difficulty<tb.minDifficulty)raise('B1-B2','use two B1-B2 words such as remain, expand, demand or region in place of beginner words')
- if(c.b2PlusTypesPct<tc.minB2PlusTypesPct||c.difficulty<tc.minDifficulty||gate.gaps.cMinusB<tc.minGapAboveB)raise('C1-C2','swap 2-3 plain words for exact B2-C1 words; keep it natural')
+ if(b.difficulty<tb.minDifficulty+EDGE)raise('B1-B2','use two B1-B2 words such as remain, expand, demand or region in place of beginner words')
+ if(c.b2PlusTypesPct<tc.minB2PlusTypesPct||c.difficulty<tc.minDifficulty+EDGE||gate.gaps.cMinusB<tc.minGapAboveB)raise('C1-C2','swap 2-3 plain words for exact B2-C1 words; keep it natural')
  for(let page=0;page<variants[LEVELS[0]].pages.length;page++){
   const n=sizes(variants,page),low=Math.max(MIN+5,Math.max(...n.filter(x=>x<=MAX),0)-PARITY+3),high=Math.min(MAX-5,Math.min(...n.filter(x=>x>=MIN),999)+PARITY-3)
   LEVELS.forEach((level,li)=>{
