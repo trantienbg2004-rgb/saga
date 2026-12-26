@@ -4682,7 +4682,7 @@ async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserve
 }
 
 // The last two only step in when both Lite models have used their 500 requests of the day.
-const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash','gemma-4-26b-a4b-it']
+const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-helium','gemma-4-26b-a4b-it']
 
 export function exclusivityIssues(variants,evidence){
  const known=evidence.map(e=>e.text).join(' ').toLowerCase()
