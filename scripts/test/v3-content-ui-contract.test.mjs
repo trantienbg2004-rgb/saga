@@ -197,7 +197,7 @@ test('computeAdaptiveReaderLayout scales continuously across 320..430 widths and
   const densePagePhotoH = computeSharedPagePhotoMaxH({ availHeight: avail7Plus, maxNonImageHeight: 380, layout: layout7Plus })
   assert.ok(shortPagePhotoH > layout7Plus.photoMaxH, `shorter page should expand photoMaxH (${shortPagePhotoH} > ${layout7Plus.photoMaxH})`)
   assert.ok(shortPagePhotoH <= layout7Plus.photoCeil, `photoMaxH capped by photoCeil (${shortPagePhotoH} <= ${layout7Plus.photoCeil})`)
-  assert.equal(densePagePhotoH, layout7Plus.photoFloor, 'dense page respects photoFloor')
+  assert.ok(densePagePhotoH >= 132 && densePagePhotoH <= layout7Plus.photoFloor, 'a dense page takes height from the photo, never below 132px')
 })
 
 test('validateNewBatchLengthParity enforces 200..285 chars, <=60 A/B/C diff, matching page count and photo order', () => {

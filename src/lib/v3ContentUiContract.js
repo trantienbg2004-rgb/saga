@@ -528,7 +528,8 @@ export function computeSharedPagePhotoMaxH({ availHeight, maxNonImageHeight, lay
     + (layout.mediaGap || 0)
     + (layout.bottomClearance || 16)
   const raw = Math.floor(availHeight - maxNonImageHeight - overhead)
-  const floor = layout.photoFloor ?? layout.photoMaxH ?? 120
+  // A page of long words can wrap to one more line than estimated: the photo gives way, down to 132px.
+  const floor = Math.min(132, layout.photoFloor ?? layout.photoMaxH ?? 120)
   const ceil = Math.max(floor, layout.photoCeil ?? layout.photoMaxH ?? 420)
   return Math.round(clampNum(raw, floor, ceil))
 }
