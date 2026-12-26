@@ -276,3 +276,12 @@ test('Review edits count distinct pages and isolate wrong senses from prose',asy
  assert.equal(applyReviewMeanings(bundle,terms,{}),null)
  assert.equal(applyReviewMeanings(bundle,terms,{sense_0:{...corrected,pos:'invalid'}}),null)
 })
+
+test('A review veto needs a real quote from the card, and from the source when it claims a contradiction',async()=>{
+ const {verifiedReviewIssues}=await import('../publish_wiki_batch.mjs')
+ const ctx={cells:[{id:'B1-B2:1',text:'London has 30 boroughs today.',caption:'City hall'}],passages:[{text:'London has 33 local authorities.'}],glossary:{hull:{en:'A shell.'}},headlines:{'B1-B2':'How London Grew'}}
+ const issue={cell:'B1-B2:1',type:'contradicts_source',cardQuote:'30 boroughs',sourceQuote:'33 local authorities',reason:'wrong number'}
+ assert.match(verifiedReviewIssues([issue],ctx)[0],/^B1-B2:1: contradicts source "30 boroughs"/)
+ assert.deepEqual(verifiedReviewIssues([{...issue,cardQuote:'40 boroughs'},{...issue,sourceQuote:'35 local authorities'},{...issue,cell:'C1-C2:9'},{...issue,type:'wrong_word_sense',cardQuote:'mast'}],ctx),[])
+ assert.deepEqual(verifiedReviewIssues([{...issue,type:'wrong_word_sense',cardQuote:'hull'},'B1-B2:1: plain text'],ctx),['B1-B2:1: GLOSSARY[hull] wrong number','B1-B2:1: plain text'])
+})

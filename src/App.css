@@ -8547,6 +8547,12 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.275), 220px);
 }
 
+@media (min-width: 360px) and (max-width: 389px) and (min-height: 601px) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
+    --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.275), 216px);
+  }
+}
+
 @media (min-width: 390px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
     --saga-body-floor: 16.5px;
