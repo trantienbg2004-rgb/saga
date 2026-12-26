@@ -750,7 +750,10 @@ test('paired batch sends image parts once per unavailable vision model with retr
   },
  })
  // Four specific passages cannot fill eight cards: skipped before any AI call.
+ const full=source.paragraphDetails
+ source.paragraphDetails=full.map(p=>({...p,text:p.text.slice(0,560)}))
  const thin=await run()
+ source.paragraphDetails=full
  assert.match(thin.articleTelemetry[0].stopStage,/precheck/)
  assert.deepEqual(seen,[])
  await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
