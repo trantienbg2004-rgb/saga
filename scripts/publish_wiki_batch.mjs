@@ -63,10 +63,10 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.6-flash'
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
-export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-4-hydrogen','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-helium','gemini-3-flash-preview']
+export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-helium','gemini-3-flash-preview','gemini-4-hydrogen']
 // Rewrites that readers will see need the full writer: the small model forced list words into sentences they did not fit.
-// Reversed, so edits do not use up the first writer's daily quota.
-const PROSE_EDITORS=DEFAULT_WRITER_MODELS.toReversed()
+// Reversed, so edits do not use up the first writer's daily quota. Hydrogen stays last: it took over five minutes on 2026-12-26.
+const PROSE_EDITORS=[...DEFAULT_WRITER_MODELS.slice(0,-1).toReversed(),DEFAULT_WRITER_MODELS.at(-1)]
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -832,7 +832,8 @@ export const FULL_GENERATION_MAX_OUTPUT_TOKENS=24576
 export const REPAIR_MAX_OUTPUT_TOKENS=12288
 export const MAX_TOKENS_RETRY_OUTPUT_TOKENS=32768
 export const DEFAULT_THINKING_BUDGET=1024
-const WRITER_TIMEOUT_MS=100_000
+// Full models took 90-180 s for an article on 2026-12-26; giving up sooner still spends one of their 20 daily requests.
+const WRITER_TIMEOUT_MS=240_000
 
 /** Build model-safe Gemini generationConfig (bounds thinking tokens so structured 3-level JSON never hits MAX_TOKENS prematurely). */
 export function buildGeminiGenerationConfig(model=DEFAULT_GEMINI_MODEL,{
@@ -4646,7 +4647,7 @@ async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserve
   const rows=weakSentences(variants,sourceTitle).map(r=>({...r,evidenceIds:variants[r.level].pages[r.page].evidenceIds}))
   if(!rows.length)break
   const {schema,prompt}=sentencePrompt(rows,sourceTitle,passages)
-  const reply=await invoke(prompt,{role:'multi_level_patch',schema,reserveMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS}).catch(stopWithoutWriter)
+  const reply=await invoke(prompt,{role:'multi_level_patch',schema,reserveMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS,timeoutMs:WRITER_TIMEOUT_MS}).catch(stopWithoutWriter)
   calls++
   if(reply?.model)models.add(reply.model)
   const step=applySentences(variants,rows,reply?.draft,{sourceTitle,sameAnchors:sameEndingAnchors})
@@ -6568,7 +6569,7 @@ export async function runPublishWikiBatch({
        senses+='\nsense_'+i+': replace this wrong sense with a simple English definition (A1-B1), matching Vietnamese and part of speech as used here. '+JSON.stringify([key,enrichedGlossary.glossary[key],example,glossaryIssues.find(x=>x.toLowerCase().includes('['+key+']'))])
       }
       articleGeminiCalls++;totalGeminiCalls++
-      const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS}).catch(stopWithoutWriter)
+      const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS,timeoutMs:WRITER_TIMEOUT_MS}).catch(stopWithoutWriter)
       const revised=applyReviewMeanings(enrichedGlossary,terms,res.draft)
       const variants=applyReviewSentences(normalizedDraft.variants,rows,res.draft,source.sourceTitle)
       if(!revised||!variants)return false
