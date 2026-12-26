@@ -250,6 +250,40 @@ test('final reviewer must be independent and cover all cited cells of the actual
  await assert.rejects(check('reviewer',{approved:[],issues:[null]}),e=>!e.reviewRejected&&e.message.includes('incomplete'))
 })
 
+test('a long article is reviewed in halves; a cleared half is not paid for twice and a malformed verdict is asked again', async () => {
+ const {reviewFinalCards}=await import('../publish_wiki_batch.mjs')
+ const levels=['A1-A2','B1-B2','C1-C2'],n=8,names=['alpha','bravo','delta','echo','golf','hotel','india','kilo']
+ const evidence=names.map((w,i)=>({id:'P'+(i+1),text:'Passage '+w+' tells how the '+w+' mill worked'}))
+ const make=()=>({levelVariants:Object.fromEntries(levels.map(l=>[l,{headline:'Mills',pages:names.map((w,i)=>({text:'The '+w+' mill worked.',evidenceIds:['P'+(i+1)]}))}]))})
+ const verdict=(prompt,over={})=>{
+  const cells=JSON.parse(prompt.split('\n').at(-1)).cells,pages=[...new Set(cells.map(c=>Number(c.id.split(':')[1])))].sort((a,b)=>a-b)
+  return {pages,draft:{issues:[],approved:cells.map(c=>c.id),anchors:pages.map(p=>evidence[p-1].text),bands:{'A1-A2':'A2','B1-B2':'B1','C1-C2':'C1'},...over}}
+ }
+ const run=(story,over=()=>({}),settled=new Map())=>{
+  const seen=[]
+  return reviewFinalCards(story,evidence,new Set(['w']),['w','r'],async prompt=>{
+   const v=verdict(prompt);seen.push(v.pages.join(''))
+   return {model:'r',draft:{...v.draft,...over(v.pages,seen.length)}}
+  },settled).then(bands=>({bands,seen}),error=>({error,seen}))
+ }
+ assert.deepEqual((await run(make())).seen,['1234','5678'])
+ assert.deepEqual((await run(make(),(p,call)=>call===1?{anchors:[]}:{})).seen,['1234','1234','5678'])
+ const settled=new Map(),bad=await run(make(),p=>p[0]===5?{issues:['B1-B2:6: unsupported date']}:{},settled)
+ assert.ok(bad.error.reviewRejected);assert.deepEqual(bad.error.missing,['B1-B2:6'])
+ const fixed=make();fixed.levelVariants['B1-B2'].pages[5].text='The hotel mill then worked.'
+ assert.deepEqual((await run(fixed,()=>({}),settled)).seen,['5678'])
+ const rated=(first,second)=>run(make(),p=>({bands:{'A1-A2':p[0]===1?first:second,'B1-B2':'B1','C1-C2':'C1'}}))
+ assert.ok((await rated('A2','B1')).bands)
+ for(const pair of [['B1','B1'],['A2','B2']])assert.match((await rated(...pair)).error.message,/A1-A2 rated/)
+})
+
+test('a claim to be the only one needs the source to say so', async () => {
+ const {exclusivityIssues}=await import('../publish_wiki_batch.mjs')
+ const variants=Object.fromEntries(['A1-A2','B1-B2','C1-C2'].map(l=>[l,{pages:[{text:'A coin was used.'},{text:l==='C1-C2'?'It was the sole method of payment.':'People paid with it.'}]}]))
+ assert.match(exclusivityIssues(variants,[{text:'Coins were used.'}]).join(),/^C1-C2:2: unsupported claim/)
+ assert.deepEqual(exclusivityIssues(variants,[{text:'It was the sole method of payment.'}]),[])
+})
+
 test('Reviewer repair is limited to rejected cells, never an unscoped rewrite', async () => {
  const {reviewPatchTargets}=await import('../publish_wiki_batch.mjs')
  assert.deepEqual(reviewPatchTargets(['B1-B2:2','C1-C2:2']),{'B1-B2':{fixHeadline:false,failingPageIndexes:[1]},'C1-C2':{fixHeadline:false,failingPageIndexes:[1]}})

@@ -650,6 +650,7 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
       topic: 'Environment',
       evidence,
       verifiedPhotos: photos.slice(0, 5),
+      minCards: 5,
       cache,
       invokeGemini: async (prompt, { role }) => {
         rolesSeen.push(role)
@@ -1128,8 +1129,12 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   const headlines = Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[0].text.slice(0,35)]))
   const cards = evidence.map((e,i)=>({fact:e.text,hasUncertainty:false,caption:'Mountain stream',imageId:'IMG_'+i,evidenceIds:[e.id],
     ...Object.fromEntries(levels.map(l=>[l,l==='C1-C2'?makeSamplePages(l)[i].text.split(/(?<=[.!?]) /):makeSamplePages(l)[i].text]))}))
+  const words=makeSamplePages('B1-B2')
+  const verdict={question:'Why does the rain matter here?',answerQuote:words.at(-1).text.split(/(?<=[.!?]) /)[0],emptySentences:[],
+    cards:cards.map((_,i)=>({page:i+1,kind:'cause',detailQuote:words[i].text.split(' ')[0],servesQuestion:true}))}
   let calls = 0
-  const invokeGemini = async (_, {schema}) => {
+  const invokeGemini = async (_, {role,schema}) => {
+    if(role==='substance')return {model:'judge',draft:verdict}
     calls++
     const slots = schema.properties.cards.properties
     assert.deepEqual(slots.IMG_0.properties.evidenceIds.items.enum, evidence.map(e=>e.id))
@@ -1137,7 +1142,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     assert.equal(slots.IMG_0.properties.imageId, undefined)
     return {model:'writer',draft:{cards:Object.fromEntries(cards.map(({imageId,...card})=>[imageId,card])),headlines,glossary:[]}}
   }
-  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,...opts})
+  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,minCards:5,...opts})
   assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
   assert.equal((await run({evidence:evidence.slice(0,2)})).ok,false)
   assert.equal(calls,0)
@@ -1148,13 +1153,16 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   assert.match((await run()).quality.errors[0], /Invalid evidence on page 4/)
   assert.equal(calls,2)
   cards[3].evidenceIds=['P3']
+  verdict.answerQuote=''
+  assert.match((await run()).quality.errors[0], /Substance: the ending does not answer/)
+  verdict.answerQuote=words.at(-1).text.split(/(?<=[.!?]) /)[0]
   cards[1]['A1-A2']='Too short.'
   const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
   try {
     const roles=[]
     const interrupted=async (prompt,opts)=>{
       roles.push(opts.role)
-      if(opts.role==='single_pass')return invokeGemini(prompt,opts)
+      if(['single_pass','substance'].includes(opts.role))return invokeGemini(prompt,opts)
       throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
     }
     for(let i=0;i<2;i++){
@@ -1162,7 +1170,8 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
       assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
     }
     assert.equal(roles.filter(r=>r==='single_pass').length,1)
-    assert.equal(roles.length,3)
+    assert.equal(roles.filter(r=>r==='substance').length,1)
+    assert.equal(roles.length,4)
     const resume=async(prompt,opts)=>{
       if(opts.role==='multi_level_patch')return {model:'copy-editor',draft:{variants:{}}}
       throw Error('unexpected additional request')

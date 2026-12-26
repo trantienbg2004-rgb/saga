@@ -281,6 +281,7 @@ test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only faili
     topic: 'Science & Technology',
     evidence,
     verifiedPhotos,
+    minCards: 5,
     invokeGemini: async (prompt) => {
       calls++
       promptsSeen.push(prompt)

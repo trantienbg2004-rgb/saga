@@ -118,7 +118,8 @@ jobs:
           SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
-          SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under five usable photos can never pass, so spend no AI on it
+          SAGA_REFRESH_OLD_EVERY: '4' # one in four candidates rewrites an article from before the 8-page standard
+          SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under eight usable photos can never pass, so spend no AI on it
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
           SAGA_PAGE_CONTRACT: '0'
           SAGA_STRICT_FILL: '0'
@@ -256,7 +257,7 @@ jobs:
           fi
           TOTAL=$(node -e "const m=JSON.parse(require('fs').readFileSync('public/wiki-reader/manifest.json','utf8')); console.log(m.total)")
           if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null; then
-            MSG="chore(wiki): auto-publish batch (${TOTAL} total articles, +${PUBLISHED_COUNT} new, ${STOP_REASON})"
+            MSG="chore(wiki): auto-publish batch (${TOTAL} total articles, ${PUBLISHED_COUNT} new or rewritten, ${STOP_REASON})"
           else
             MSG="chore(wiki): checkpoint queue progress (${TOTAL} total articles, ${STOP_REASON})"
           fi

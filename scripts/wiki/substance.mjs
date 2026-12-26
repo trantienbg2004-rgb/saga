@@ -45,3 +45,28 @@ export function substanceFaults(reply,texts){
  if(empty.length>1)faults.push('empty sentences: '+empty.slice(0,4).map(s=>'"'+s+'"').join(', '))
  return faults
 }
+
+const LINK_RE=/\b(?:because|so that|so|since|therefore|thus|as a result|for this reason|that is why|led to|leads to|caused?|causes|means? that|but|however|although|instead|unless|if)\b/i
+/**
+ * Articles written before the 8-page standard, weakest first: the share of pages with no spoken reason, consequence
+ * or contrast. One whose rewrite failed waits until every other old article has had its turn.
+ */
+export function refreshOrder(stories,tried={}){
+ const looseShare=s=>{
+  const pages=['A1-A2','B1-B2'].flatMap(l=>s.levelVariants?.[l]?.pages||[])
+  return pages.filter(p=>!LINK_RE.test(p.text||'')).length/(pages.length||1)
+ }
+ return stories
+  .filter(s=>Number.isSafeInteger(s?.sourcePageId)&&s.sourceTitle&&!(s.cardFloorVersion>=3))
+  .map(s=>({s,tried:String(tried[s.id]||''),loose:looseShare(s)}))
+  .sort((a,b)=>a.tried.localeCompare(b.tried)||b.loose-a.loose||String(a.s.publishedAt).localeCompare(String(b.s.publishedAt)))
+  .map(x=>x.s)
+}
+
+/** After every `every - 1` new topics comes one old article, so replacing never crowds out new reading. */
+export function interleaveRefresh(schedule,refresh,every){
+ if(!(every>=2)||!refresh.length)return schedule
+ const out=[],rest=[...refresh]
+ schedule.forEach((item,i)=>{out.push(item);if((i+1)%(every-1)===0&&rest.length)out.push(rest.shift())})
+ return [...out,...rest]
+}

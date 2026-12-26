@@ -125,7 +125,7 @@ test('runPublishWikiBatch skips lore-cards-v2 candidate before drafting when Vis
    headers:{get:h=>h==='content-type'?'image/jpeg':String(fakeImg.byteLength)},
    arrayBuffer:async()=>fakeImg.buffer
   })
-  const photos=Array.from({length:6},(_,i)=>({
+  const photos=Array.from({length:8},(_,i)=>({
    imageId:`IMG_${i}`,
    url:`https://upload.wikimedia.org/wikipedia/commons/${i}/r${i}.jpg`,
    fileTitle:`File:Rome_${i}.jpg`,
