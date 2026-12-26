@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises'
 import {wikiJson, wikiQueryAll, WikiApiPause} from './source.mjs'
+import {V3_NEW_CARD_MIN} from '../../src/lib/v3ContentUiContract.js'
 
 export const WIKI_PROBE_BATCH_SIZE = 50
 export const WIKI_PROBE_DELAY_MS = 250
 export const MIN_PRECHECK_SOURCE_CHARS = 1200
-export const MIN_PRECHECK_PHOTOS = 5
+export const MIN_PRECHECK_PHOTOS = V3_NEW_CARD_MIN
 export const EXPLORATION_RATE = 0.15
 export const WIKI_USER_AGENT = 'SAGA-Editorial-Reader/1.0 (https://saga.id.vn; saga@saga.id.vn)'
 
