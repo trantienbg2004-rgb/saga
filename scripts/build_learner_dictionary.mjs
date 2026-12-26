@@ -15,7 +15,8 @@ const arg = (name, fallback) => process.argv.find(a => a.startsWith(`--${name}=`
 const WRITER = arg('writer', 'gemini-3.5-flash-lite')
 const CHECKER = arg('checker', 'gemini-3.1-flash-lite')
 const LIMIT = Number(arg('limit', 4000))
-const BATCH = Number(arg('batch', 30))
+const BATCH = Number(arg('batch', 40))
+const ROUNDS = 2 // words that fail both are left for the next run
 const OUT = path.resolve(arg('out', path.join(ROOT, 'data', 'learner_senses.json')))
 const KEY = (process.env.GEMINI_API_KEY || String(process.env.GEMINI_API_KEYS || '').split(/[\s,]+/)[0] || '').trim()
 const DEADLINE = Date.now() + Number(arg('minutes', 45)) * 60_000
@@ -44,7 +45,7 @@ const checkSchema = {
 const WRITE_RULES = `You write entries for a small dictionary read by adults who are learning English (A2 to B1). They tap a word in a non-fiction article and need its meaning at once.
 For each word give its real meanings:
 - 1 to 5 senses. Put the sense that is most common in general non-fiction first: most readers only read the first one.
-- If the word is common as more than one part of speech (a change / to change; a long road / to wait long), write a sense for each. Write a separate sense when the meaning is clearly different (a long road is distance, a long time is time).
+- If the word is common as more than one part of speech (a change / to change; a long road / to wait long), write a sense for each. Write a separate sense when the meaning is clearly different (a long road is distance, a long time is time; work is an activity and also a book or painting; a study is a piece of research).
 - use: for each sentence given with the word, in order, the number of the sense that explains the word there. Read each sentence before you write: every one of them needs a sense that truly fits. Use 0 only when the word there is a name or another word.
 - Leave out slang, sexual, insulting, old, dialect and very technical senses unless a given sentence uses them. Do not split one idea into two senses.
 - d: at most 16 words, a complete, exact explanation using only the 2,000 most common English words. Never use the word itself or a word from its family. Start with a capital letter and end with a full stop. Verbs start with "To". Nouns start with "A", "An", "The" or the thing itself. For grammar words (can, because, of) say what the word is used for: "Used to say that...".
@@ -106,7 +107,7 @@ const showSenses = (word, senses) => `${word}\n${senses.map((s, i) => `  ${i + 1
 async function solve(batch) {
   const done = {}
   let todo = batch.map(([word, sentences, pos = []]) => ({ word, sentences, pos, notes: [] }))
-  for (let round = 0; round < 3 && todo.length; round++) {
+  for (let round = 0; round < ROUNDS && todo.length; round++) {
     const prompt = todo.map(({ word, sentences, pos, notes, last }) =>
       `${word}${pos.length > 1 ? ` (possible: ${pos.join(', ')}; keep only common ones)` : ''}${sentences.map((s, i) => `\n  ${i + 1}. "${s}"`).join('')}${notes.length ? `\n  Your last entry:\n${showSenses(word, last)}\n  Fix: ${notes.join('; ')}` : ''}`).join('\n')
     const written = await ask(WRITER, WRITE_RULES, prompt, writeSchema)
@@ -118,7 +119,7 @@ async function solve(batch) {
       const use = byWord.get(item.word)?.use || []
       item.sentences.forEach((s, i) => {
         if (item.last.some(x => x.e === s)) item.notes.push('an example copies a given sentence')
-        if (round < 2 && item.last.length && !(use[i] >= 1 && use[i] <= item.last.length)) item.notes.push(`no sense explains sentence ${i + 1}`)
+        if (round < ROUNDS - 1 && item.last.length && !(use[i] >= 1 && use[i] <= item.last.length)) item.notes.push(`no sense explains sentence ${i + 1}`)
       })
       if (byWord.has(item.word) && !item.last.length) { done[item.word] = []; item.skip = true }
       if (!byWord.has(item.word)) item.notes = []
@@ -133,8 +134,8 @@ async function solve(batch) {
         if (item) item.notes.push(`${sense > 0 ? `sense ${sense}: ` : ''}${why}`)
       }
       for (const item of clean) if (!item.notes.length) done[item.word] = item.last
-      // The checker also reports taste on a third look: keep a sound entry rather than lose the word.
-      if (round === 2) for (const item of clean) done[item.word] ??= item.last
+      // The checker also reports taste on the last look: keep a sound entry rather than lose the word.
+      if (round === ROUNDS - 1) for (const item of clean) done[item.word] ??= item.last
     }
     todo = todo.filter(x => !(x.word in done))
   }
