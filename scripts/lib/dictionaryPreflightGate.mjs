@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import {
   clearDictionaryCache,
   lookupDictionaryTerm,
+  looksLikeName,
   normalizeLookupTerm,
 } from '../../src/services/dictionaryService.js'
 import { mergeDictionarySenses, resolveTier1Contextual } from '../../src/lib/dictionary.js'
@@ -53,7 +54,9 @@ export function extractStoryTokenMap(story, targetMap = new Map()) {
       for (const tok of prose.match(TOKEN_RE) || []) {
         const norm = normalizeLookupTerm(tok)
         if (!norm || !/[a-z]/.test(norm)) continue
-        if (!targetMap.has(norm)) {
+        const known = targetMap.get(norm)
+        // Running prose shows whether a capital marks a name; a headline does not.
+        if (!known || (/^[A-Z]/.test(known.raw) && !looksLikeName(known.raw, known.sentence) && (/^[a-z]/.test(tok) || looksLikeName(tok, trimmedSent)))) {
           targetMap.set(norm, { raw: tok, sentence: trimmedSent })
         }
       }
@@ -71,7 +74,7 @@ export async function resolveReaderTerm(raw, { story = null, sentence = '', fetc
   if (!tier1) {
     const result = await lookupDictionaryTerm(raw, { sentence, fetchImpl })
     const merged = mergeDictionarySenses(null, result)
-    return { ...merged, found: Boolean(result.found && merged.options.length) }
+    return { ...merged, nameOnly: Boolean(result.nameOnly), found: Boolean(result.found && merged.options.length) }
   }
   const tier2 = await lookupDictionaryTerm(tier1.lemma || raw, { sentence, fetchImpl })
   const merged = mergeDictionarySenses(tier1, tier2?.found ? tier2 : null)
@@ -103,6 +106,7 @@ export async function validateStoryDictionaryPreflight(
   const stubWords = []
   const missingMalformedIpaWords = []
   const missingIpaWords = []
+  const nameWords = []
 
   for (const [norm, info] of words.entries()) {
     const res = await resolveReaderTerm(info.raw, { story, sentence: info.sentence, fetchImpl: activeFetch })
@@ -110,6 +114,7 @@ export async function validateStoryDictionaryPreflight(
       missingWords.push(norm)
       continue
     }
+    if (res.nameOnly) nameWords.push(norm)
     const def = String(res.options[0]?.definition || '').trim()
     if (STUB_RE.test(def)) {
       stubWords.push(norm)
@@ -141,6 +146,7 @@ export async function validateStoryDictionaryPreflight(
     stubWords,
     missingMalformedIpaWords,
     missingIpaWords,
+    nameWords,
   }
 }
 

@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildFeedQueue, storyId } from '../../src/lib/feedQueue.js'
-import { MAX_ACTIVE_MANIFEST_STORIES, partitionMonthlyArchives } from '../wiki/catalog.mjs'
 import {
   VOCAB_DB_VERSION,
   computeReadingStreak,
@@ -59,30 +58,6 @@ test('buildFeedQueue: Tier 1 fresh (<=72h) newest-first, Tier 2 topic-interleave
   const userBQueue = buildFeedQueue(catalog, new Set([storyId(catalog[1])]), now)
   assert.ok(userBQueue.some(s => s.title === 'Story 8'))
   assert.ok(!userBQueue.some(s => s.title === 'Story 2'))
-})
-
-test('partitionMonthlyArchives: keeps <= 40 active with empty archives, splits > 40 into YYYY-MM shards', () => {
-  const small = Array.from({ length: 12 }, (_, i) =>
-    makeStory(i + 1, { publishedAt: `2026-11-${String(28 - i).padStart(2, '0')}T00:00:00.000Z` })
-  )
-  const smallSplit = partitionMonthlyArchives(small)
-  assert.equal(smallSplit.activeStories.length, 12)
-  assert.equal(smallSplit.archives.length, 0)
-
-  const large = Array.from({ length: MAX_ACTIVE_MANIFEST_STORIES + 5 }, (_, i) => {
-    const month = i < MAX_ACTIVE_MANIFEST_STORIES ? '2026-11' : i < MAX_ACTIVE_MANIFEST_STORIES + 3 ? '2026-10' : '2026-09'
-    const day = String((i % 25) + 1).padStart(2, '0')
-    return makeStory(i + 1, { publishedAt: `${month}-${day}T00:00:00.000Z` })
-  })
-  const largeSplit = partitionMonthlyArchives(large)
-  assert.equal(largeSplit.activeStories.length, MAX_ACTIVE_MANIFEST_STORIES)
-  assert.deepEqual(
-    largeSplit.archives.map(a => ({ month: a.month, count: a.count })),
-    [
-      { month: '2026-10', count: 3 },
-      { month: '2026-09', count: 2 },
-    ]
-  )
 })
 
 test('vocabDb v2 reading_progress preserves senses & preferences and computes streaks', async () => {

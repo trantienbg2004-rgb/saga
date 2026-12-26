@@ -839,15 +839,6 @@
       "source": "catalog-sample"
     },
     {
-      "term": "rowing",
-      "sentence": "Growing from early wasp ancestors long ago, ants have a very long history on our planet.",
-      "storyId": "saga-wiki:2594",
-      "level": "B1-B2",
-      "expectedLemma": "row",
-      "expectedPos": "verb",
-      "source": "catalog-sample"
-    },
-    {
       "term": "work",
       "sentence": "Colonies work together like a single giant organism divided into specialized groups, including workers, soldiers, and queens.",
       "storyId": "saga-wiki:2594",
@@ -1178,7 +1169,7 @@
       "storyId": "saga-wiki:5951",
       "level": "C1-C2",
       "expectedLemma": "along",
-      "expectedPos": "adv",
+      "expectedPos": "prep",
       "source": "catalog-sample"
     },
     {

@@ -36,7 +36,8 @@ test('health and law words keep their explanations', () => {
 
 test('learner entries are in the dictionary the reader downloads', () => {
   assert.ok(Object.keys(learner).length >= 3000, `${Object.keys(learner).length} entries`)
-  assert.deepEqual(applyDictCorrections({ corrections: {}, learner }), [])
+  const { keepForms } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'dict_corrections.json'), 'utf8'))
+  assert.deepEqual(applyDictCorrections({ corrections: { keepForms }, learner }), [])
 })
 
 test('learner entries explain with easy words and show the word in a sentence', () => {

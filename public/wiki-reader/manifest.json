@@ -21,13 +21,6 @@
     "History & Geography": 10,
     "Sports": 10
   },
-  "archives": [
-    {
-      "month": "2026-12",
-      "path": "/wiki-reader/archive/2026-12.json",
-      "count": 45
-    }
-  ],
   "contentHash": "951c164c1f5aea8ee4c4c495825c3a5b45bfcf1b4e0318befd627eb3d4c8264e",
   "catalogIndex": "catalog-index-951c164c1f5a.json",
   "catalogIndexVersion": 3,

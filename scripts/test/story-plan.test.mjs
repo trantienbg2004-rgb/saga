@@ -39,3 +39,9 @@ test('long paragraphs are split at sentence ends and nothing is lost',()=>{
  assert.ok(parts.length>1&&parts.every(p=>p.length<=700&&/[.]$/.test(p)))
  assert.equal(parts.join(' '),text)
 })
+test('only a full-length passage may carry three steps',()=>{
+ const words='One two three four five. Six seven eight nine ten. Red blue green black white. '
+ const plan=text=>planFaults({...good(),steps:[step('A','P1','one two three four five','scene'),step('B','P1','six seven eight nine ten'),step('C','P1','red blue green black white','effect')]},{...bounds,passages:[{id:'P1',text}]})
+ assert.match(plan(words).join(),/P1 carries 3 steps, at most 2/)
+ assert.deepEqual(plan(words+'The rest of the passage tells more. '.repeat(13)),[])
+})

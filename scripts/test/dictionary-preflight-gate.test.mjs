@@ -9,7 +9,7 @@ import {
   validateStoryDictionaryPreflight,
 } from '../lib/dictionaryPreflightGate.mjs'
 import { importExternalBatch } from '../import_external_batch.mjs'
-import { lookupDictionaryTerm, clearDictionaryCache } from '../../src/services/dictionaryService.js'
+import { lookupDictionaryTerm, clearDictionaryCache, looksLikeName } from '../../src/services/dictionaryService.js'
 
 function makeStory(idNum, bodyText) {
   const pages = Array.from({ length: 4 }, (_, i) => ({
@@ -124,7 +124,7 @@ test('dictionaryPreflightGate: validates missing word, malformed IPA, inflection
     assert.equal(passRes.missingWords.includes('passivated'), false)
     assert.equal(passRes.missingWords.includes('marginalized'), false)
     assert.equal(passRes.missingWords.includes('short-term'), false)
-    assert.ok(passRes.missingWords.includes('whitby'))
+    assert.ok(passRes.nameWords.includes('whitby'))
   } finally {
     fs.rmSync(dictRoot, { recursive: true, force: true })
   }
@@ -205,4 +205,14 @@ test('dictionaryService: real Wiktionary-verified learner-lexicon resolves margi
   const publisherSrc = fs.readFileSync(path.join(repoRoot, 'scripts', 'publish_wiki_batch.mjs'), 'utf8')
   assert.match(importerSrc, /validateBatchDictionaryPreflight/)
   assert.match(publisherSrc, /validateBatchDictionaryPreflight/)
+})
+
+test('a name that no dictionary holds is explained as a name; an unknown word is still missing', async () => {
+  assert.equal(looksLikeName('Genga', 'The church of Genga stands in a deep valley.'), true)
+  assert.equal(looksLikeName("Vittore's", "Vittore's workshop trained many painters."), false)
+  assert.equal(looksLikeName('Vittore', 'Vittore Carpaccio painted the bridge.'), true)
+  assert.equal(looksLikeName('Zorblat', 'How Zorblat Trade Built Rich Towns'), false)
+  const check = await validateStoryDictionaryPreflight(makeStory(9, 'The painter saw Zorgenga and Hildesplatz before the zorblat fell down. Zorgenga was quiet.'))
+  assert.deepEqual(check.missingWords, ['zorblat'])
+  assert.deepEqual(check.nameWords, ['zorgenga', 'hildesplatz'])
 })

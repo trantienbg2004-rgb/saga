@@ -6,7 +6,18 @@
   "ossicones": "ossicone",
   "passivates": "passivate",
   "passivated": "passivate",
-  "passivating": "passivate"
+  "passivating": "passivate",
+  "agitating": "agitate",
+  "astounding": "astound",
+  "betraying": "betray",
+  "dehydrating": "dehydrate",
+  "distorting": "distort",
+  "enervating": "enervate",
+  "insulating": "insulate",
+  "integrating": "integrate",
+  "lubricating": "lubricate",
+  "oxidizing": "oxidize",
+  "paralyzing": "paralyze"
  },
  "overrideLemmas": {
   "founded": "found",
@@ -2473,7 +2484,9 @@
   "crossroads": "K R AO1 S R OW2 D Z",
   "antonym": "AE1 N T AH0 N IH2 M",
   "belongings": "B IH0 L AO1 NG IH0 NG Z",
-  "southernmost": "S AH1 DH ER0 N M OW2 S T"
+  "southernmost": "S AH1 DH ER0 N M OW2 S T",
+  "civilizational": "S IH2 V AH0 L AH0 Z EY1 SH AH0 N AH0 L",
+  "leaves": "L IY1 V Z"
  },
  "heteronyms": {
   "lead": {
@@ -2719,6 +2732,41 @@
     "video ?game",
     "verb",
     "To keep doing something, or to go on happening without stopping."
+   ]
+  ],
+  "athena": [
+   [
+    "Umatilla",
+    "proper noun",
+    "The Greek goddess of wisdom and war."
+   ]
+  ],
+  "constantine": [
+   [
+    "place name",
+    "proper noun",
+    "The name of several Roman emperors; the first one made Constantinople his capital."
+   ]
+  ],
+  "eden": [
+   [
+    "surname",
+    "proper noun",
+    "In the Bible, the garden where the first man and woman lived."
+   ]
+  ],
+  "guadalcanal": [
+   [
+    "Andalusia",
+    "proper noun",
+    "An island in the Pacific Ocean where a long battle was fought in World War II."
+   ]
+  ],
+  "thule": [
+   [
+    "town in Greenland",
+    "proper noun",
+    "An early people of the Arctic; also a far northern land in old stories."
    ]
   ]
  },

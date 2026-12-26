@@ -214,8 +214,18 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
   for (const [form, base] of Object.entries(lemmas)) {
     if (form === base || keepForms.has(form)) continue
     const s = shard(form)
-    const senses = s.data[form]?.m
-    if (!senses || senses.some(x => x.k) || !shard(base).data[base]?.m.some(x => x.k)) continue
+    let senses = s.data[form]?.m
+    if (!senses || senses.some(x => x.k)) continue
+    // "integrating: That integrates." says nothing, whoever wrote the base word.
+    const said = shard(base).data[base] ? senses.filter(x => !/^That \w+(?: or \w+)?\.$/.test(x.d)) : senses
+    if (said.length < senses.length) {
+      if (said.length) s.data[form].m = said
+      else delete s.data[form]
+      s.dirty = true
+      changed.push(`empty:${form}`)
+      senses = said
+    }
+    if (!senses.length || !shard(base).data[base]?.m.some(x => x.k)) continue
     const m = ownMeanings(form, base, senses, shard(base).data[base].m.some(x => x.p === 'verb'))
     if (m.length === senses.length) continue
     if (m.length) s.data[form].m = m

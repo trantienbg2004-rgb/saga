@@ -8,7 +8,7 @@ import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { clearResume, loadResume, trackResume } from './lib/resumeReading.js'
 import { safeLocalStorage } from './lib/safeStorage.js'
-import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
+import { buildFeedQueue, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
@@ -1101,8 +1101,6 @@ function App() {
   const prevWordIdsRef = useRef(new Set())
   const prevWordSigsRef = useRef(new Map())
   const catalogByIdRef = useRef(new Map())
-  const [manifestArchives, setManifestArchives] = useState([])
-  const loadedArchiveMonthsRef = useRef(new Set())
   const [wordsQuery, setWordsQuery] = useState('')
   const [wordsStatus, setWordsStatus] = useState('all')
   const [wordsTopic, setWordsTopic] = useState('all')
@@ -1608,10 +1606,6 @@ function App() {
       if (checkDue) {
         const catalog = await refreshCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,pools:poolsRef.current})
         if (!catalog.hasAvailable) throw Error(`No curated DAILY LORE release yet: ${catalog.failures.join('; ')}`)
-        if (catalog.hasAvailable) {
-          const nextArchives = catalog.pools?.[0]?.manifest?.archives || []
-          setManifestArchives(nextArchives)
-        }
         poolsRef.current = catalog.pools
         newIds = catalog.newIds || []
         lastManifestCheckRef.current = catalog.checkedAt
@@ -2139,26 +2133,6 @@ function App() {
       }
       return { ...prev, completed: nextCompleted }
     })
-  }
-
-  const ensureArchiveShardsLoaded = async () => {
-    if (!manifestArchives.length) return []
-    const loaded = []
-    for (const shard of manifestArchives) {
-      if (!shard?.path || loadedArchiveMonthsRef.current.has(shard.month)) continue
-      loadedArchiveMonthsRef.current.add(shard.month)
-      try {
-        const raw = await fetchArchiveShard(fetch, import.meta.env.BASE_URL, shard.path)
-        const prepared = raw
-          .filter(item => item.contentType === 'wiki')
-          .map(item => paginateStory(applyNewsLevel(item, readingLevelRef.current)))
-        for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
-        loaded.push(...prepared)
-      } catch {
-        loadedArchiveMonthsRef.current.delete(shard.month)
-      }
-    }
-    return loaded
   }
 
   // Auto-mark story completed after dwelling >= 1.5s on its final card (N/N).
@@ -3006,14 +2980,9 @@ function App() {
                 const shardItems = await res.json()
                 if (Array.isArray(shardItems)) found = shardItems.find(matchStory) || null
               }
-            } catch { /* fall through to archive shards */ }
+            } catch { /* offline: the story stays closed */ }
           }
         }
-      }
-      if (!found && manifestArchives.length) {
-        await ensureArchiveShardsLoaded()
-        found = (targetStoryId && catalogByIdRef.current.get(targetStoryId))
-          || [...catalogByIdRef.current.values()].find(matchStory)
       }
       if (found) {
         const prepared = paginateStory(applyNewsLevel(found, readingLevelRef.current))
