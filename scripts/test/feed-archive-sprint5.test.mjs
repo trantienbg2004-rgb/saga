@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildFeedQueue, storyId } from '../../src/lib/feedQueue.js'
+import { pickGlobalCandidates } from '../../src/lib/recommendationEngine.js'
 import {
   VOCAB_DB_VERSION,
   computeReadingStreak,
@@ -104,4 +105,13 @@ test('vocabDb v2 reading_progress preserves senses & preferences and computes st
   assert.equal(init2.preferences.defaultLevel, 'C')
   assert.equal(Object.keys(init2.readingProgress.completed).length, 1)
   assert.deepEqual(init2.readingProgress.streakDates, [d0])
+})
+
+test('articles of the current standard come before the older short ones, for the queue and for the global pick', () => {
+  const now = Date.parse('2026-11-30T12:00:00.000Z')
+  const old = makeStory(1, { category: 'History', publishedAt: '2026-11-20T00:00:00Z' })
+  const current = { ...makeStory(2, { category: 'History', publishedAt: '2026-11-10T00:00:00Z' }), cardFloorVersion: 3 }
+  assert.deepEqual(buildFeedQueue([old, current], new Set(), now).map(s => s.title), ['Story 2', 'Story 1'])
+  const entries = Array.from({ length: 60 }, (_, i) => ({ id: `u${i}`, shard: '0000', category: `T${i % 5}`, contentType: 'wiki', publishedAt: '2026-11-01T00:00:00Z', cardCount: i === 41 ? 8 : 5 }))
+  assert.equal(pickGlobalCandidates(entries, { now, count: 5 }).items[0].id, 'u41')
 })
