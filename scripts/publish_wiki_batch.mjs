@@ -18,7 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause,deferWikimedia} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
-import {applySentences,draftDeficit,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
+import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
@@ -64,6 +64,8 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
 export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview']
+// Rewrites that readers will see need the full writer; the small model is only the fallback.
+const PROSE_EDITORS=[...DEFAULT_WRITER_MODELS,DEFAULT_GEMINI_MODEL]
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -87,7 +89,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-38'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-39'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=16
@@ -924,6 +926,18 @@ export function reviewPatchTargets(missing){
  return targets
 }
 
+async function saveFailedDraft(root,item,source,draft,errors){
+ if(process.env.SAGA_SAVE_FAILED_DRAFTS!=='1'||!draft?.variants)return
+ try{
+  const dir=path.join(root,'data','failed-drafts')
+  await fs.mkdir(dir,{recursive:true})
+  await fs.writeFile(path.join(dir,String(source.pageId||item.title||'draft').replace(/[^a-z0-9_-]/gi,'_').slice(0,60)+'.json'),JSON.stringify({
+   title:item.title,sourceTitle:source.sourceTitle,pageId:source.pageId,errors:errors.slice(0,15),glossary:draft.glossary||{},
+   glossaryInflections:draft.glossaryInflections||{},levelVariants:draft.variants,savedAt:new Date().toISOString()
+  },null,2))
+ }catch{/* best-effort */}
+}
+
 export function planReviewEdit(missing,issues,glossary){
  const targets=reviewPatchTargets(missing)
  if(!targets)return null
@@ -981,7 +995,7 @@ export function verifiedReviewIssues(issues,{cells,passages,glossary={},headline
  })
 }
 
-export async function reviewFinalCards(story,evidence,writers,reviewers,invoke){
+export async function reviewFinalCards(story,evidence,writers,reviewers,invoke,settled=new Map()){
  const chain=buildIndependentCEFRReviewerChain(reviewers,[...writers])
  if(!chain.length)throw Error('No independent final reviewer available')
  const articleHeadlines=Object.fromEntries(LEVELS.map(l=>[l,story.levelVariants[l].headline]))
@@ -1013,10 +1027,16 @@ ${JSON.stringify({articleHeadlines,illustrations,passages:passages.map(({id,text
  if(!Array.isArray(draft?.issues)||!Array.isArray(draft.approved)||draft.issues.some(issue=>!(typeof issue==='string'?issue.trim():issue&&typeof issue==='object')))throw Error('Independent final review incomplete')
  const raised=new Set(draft.issues.map(i=>i.cell).filter(Boolean))
  draft.issues=verifiedReviewIssues(draft.issues,{cells,passages,glossary:story.glossary,headlines:articleHeadlines})
+ // A card the reviewer already cleared and nobody changed is not reopened for taste, only for a contradiction or a wrong sense.
+ draft.issues=draft.issues.filter(issue=>{
+  const cell=cells.find(c=>issue.startsWith(c.id+':'))
+  return !cell||settled.get(cell.id)!==cell.text||/^[^:]+:\d+: (?:contradicts source|wrong photo|GLOSSARY)/.test(issue)
+ })
  // A cell held back only by discarded issues has no fault left against it.
  draft.approved=[...new Set([...draft.approved,...cells.map(c=>c.id).filter(id=>raised.has(id)&&!draft.issues.some(i=>i.startsWith(id+':')))])]
  const missing=cells.filter(c=>!draft.approved.includes(c.id)||draft.issues.some(issue=>issue.startsWith(c.id+':'))).map(c=>c.id)
- if(draft.issues.length)throw Object.assign(Error('Independent final review rejected: '+(missing.join(', ')||'article')+' | '+draft.issues.join(' | ').slice(0,1500)), {reviewRejected:true,missing,issues:draft.issues})
+ if(draft.issues.length)throw Object.assign(Error('Independent final review rejected: '+(missing.join(', ')||'article')+' | '+draft.issues.join(' | ').slice(0,1500)), {reviewRejected:true,missing,issues:draft.issues,
+  cleared:cells.filter(c=>draft.approved.includes(c.id)&&!draft.issues.some(i=>i.startsWith(c.id+':'))).map(c=>[c.id,c.text])})
  if(draft.approved.length!==cells.length||missing.length||LEVELS.some(l=>!bandSchema.enum.includes(draft.bands?.[l])))throw Error('Independent final review incomplete')
  const anchors=draft.anchors
  const pages=story.levelVariants[LEVELS[0]].pages
@@ -4696,7 +4716,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   const rows=weakSentences(tuned,source.sourceTitle).map(r=>({...r,evidenceIds:cards[r.page].evidenceIds}))
   if(!rows.length)break
   const {schema:tuneSchema,prompt:tunePrompt}=sentencePrompt(rows,source.sourceTitle,passages)
-  const reply=await resumeEdit(tunePrompt,{role:'multi_level_patch',schema:tuneSchema,reserveMs:minRetryBudgetMs,maxOutputTokens:6000})
+  const reply=await resumeEdit(tunePrompt,{role:'multi_level_patch',schema:tuneSchema,reserveMs:minRetryBudgetMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
   tuneCalls++
   if(reply?.model)tuners.add(reply.model)
   const step=applySentences(tuned,rows,reply?.draft,{sourceTitle:source.sourceTitle,sameAnchors:sameEndingAnchors})
@@ -6240,19 +6260,7 @@ export async function runPublishWikiBatch({
      errors:quality.errors.slice(0,10),
      ...(normalizedDraft?.variants?{levelVariants:normalizedDraft.variants}:{})
     })
-    if(process.env.SAGA_SAVE_FAILED_DRAFTS==='1'&&normalizedDraft?.variants){
-     try{
-      const fdDir=path.join(writeRoot,'data','failed-drafts')
-      await fs.mkdir(fdDir,{recursive:true})
-      const fdName=`${String(source.pageId||item.title||'draft').replace(/[^a-z0-9_-]/gi,'_').slice(0,60)}.json`
-      await fs.writeFile(path.join(fdDir,fdName),JSON.stringify({
-       title:item.title,sourceTitle:source.sourceTitle,pageId:source.pageId,
-       errors:quality.errors.slice(0,15),glossary:normalizedDraft.glossary||{},
-       glossaryInflections:normalizedDraft.glossaryInflections||{},
-       levelVariants:normalizedDraft.variants,savedAt:new Date().toISOString()
-      },null,2))
-     }catch{/* best-effort */}
-    }
+    await saveFailedDraft(writeRoot,item,source,normalizedDraft,quality.errors)
     if(!item._regenerate){
      item.status='skipped_quality'
      if(Number.isSafeInteger(source.pageId))item.pageId=source.pageId
@@ -6496,6 +6504,10 @@ export async function runPublishWikiBatch({
        for(const lvl of Object.keys(targetsByLevel)){
         if(patches?.[lvl])patchedVariants[lvl]=applyPagePatchRepair(patchedVariants[lvl],patches[lvl],patchOutline,targetsByLevel[lvl])
        }
+       return acceptEdit(patchedVariants,revisedGlossary,targetsByLevel,role)
+     }
+     let editFault=''
+     const acceptEdit=async(patchedVariants,revisedGlossary,targetsByLevel,role)=>{
        const candDraft=normalizeDraftForCatalog({...normalizedDraft,variants:patchedVariants},{source,evidence:trimmed.evidence,verifiedPhotos})
        Object.assign(candDraft,{glossary:revisedGlossary.glossary,glossaryInflections:revisedGlossary.inflections})
        if(role==='review_patch'&&Object.entries(targetsByLevel).some(([l,t])=>t.failingPageIndexes.some(idx=>candDraft.variants[l].pages[idx].text===normalizedDraft.variants[l].pages[idx].text)))return false
@@ -6519,10 +6531,32 @@ export async function runPublishWikiBatch({
            sharedGate=retryGate
            return true
           }
+          editFault=retryGate.rejected[0].reason
          }
         }
        }
+       editFault||=[...candQ.errors,...(candUi.errors||[])].slice(0,3).join('; ')
        return false
+     }
+     // Correct exactly the sentences the reviewer quoted, on any number of pages, with the same writer-grade model.
+     const trySentenceEdit=async issues=>{
+      const glossaryIssues=issues.filter(i=>/^[^:]+:\d+: GLOSSARY\[/.test(i))
+      const terms=[...new Set(glossaryIssues.map(i=>i.match(/GLOSSARY\[([^\]]+)\]/)[1].toLowerCase()))].filter(k=>Object.hasOwn(enrichedGlossary.glossary,k))
+      const rows=reviewRows(normalizedDraft.variants,issues.filter(i=>!glossaryIssues.includes(i)))
+      if(!rows||!rows.length&&!terms.length||rows.length>14||terms.length>8)return false
+      const {schema,prompt}=reviewSentencePrompt(rows,normalizedDraft.variants,source.sourceTitle,trimmed.evidence)
+      let senses=''
+      for(const [i,key] of terms.entries()){
+       schema.properties['sense_'+i]={type:'object',properties:{en:{type:'string'},vi:{type:'string'},pos:GLOSSARY_ITEM_SCHEMA.properties.pos},required:['en','vi','pos']}
+       schema.required.push('sense_'+i)
+       const example=LEVELS.flatMap(l=>normalizedDraft.variants[l].pages).find(p=>p.text.toLowerCase().includes(key))?.text
+       senses+='\nsense_'+i+': replace this wrong sense with a simple English definition (A1-B1), matching Vietnamese and part of speech as used here. '+JSON.stringify([key,enrichedGlossary.glossary[key],example,glossaryIssues.find(x=>x.toLowerCase().includes('['+key+']'))])
+      }
+      articleGeminiCalls++;totalGeminiCalls++
+      const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
+      const revised=applyReviewMeanings(enrichedGlossary,terms,res.draft)
+      const variants=applyReviewSentences(normalizedDraft.variants,rows,res.draft,source.sourceTitle)
+      return Boolean(revised&&variants)&&acceptEdit(variants,revised,{},'review_patch')
      }
      if(sharedGate.rejected.length>0&&process.env.SAGA_DICT_REPAIR!=='0'){
       const rej=sharedGate.rejected[0]
@@ -6553,18 +6587,21 @@ export async function runPublishWikiBatch({
       if(articleGeminiCalls>=MAX_AI_CALLS_PER_ARTICLE)throw new PublishingBudgetExceeded('No budget left for final review')
       generationModelsUsed.add(usedModel)
       // Two corrections at most; every corrected version is reviewed again in full.
+      const settled=new Map()
       for(let attempt=0;attempt<3;attempt++){
        articleGeminiCalls++;totalGeminiCalls++
        try{
-        reviewedBands=await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem)
+        reviewedBands=await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem,settled)
         break
        }catch(err){
         if(!err.reviewRejected)throw err
         if(attempt<2&&articleGeminiCalls+2<=MAX_AI_CALLS_PER_ARTICLE){
-         const plan=planReviewEdit(err.missing,err.issues||[],enrichedGlossary.glossary)
+         for(const [id,text] of err.cleared||[])settled.set(id,text)
+         if(await trySentenceEdit(err.issues||[]))continue
+         const plan=articleGeminiCalls+2<=MAX_AI_CALLS_PER_ARTICLE&&planReviewEdit(err.missing,err.issues||[],enrichedGlossary.glossary)
          if(plan&&await tryTargetedEdit(plan.targets,plan.errors,'review_patch',plan.terms))continue
         }
-        sharedGate.rejected.push({reason:err.message,stage:'final_review'})
+        sharedGate.rejected.push({reason:err.message+(editFault?' | correction refused: '+editFault:''),stage:'final_review'})
         break
        }
       }
@@ -6590,6 +6627,7 @@ export async function runPublishWikiBatch({
       skippedQuality.push(item.title)
       zeroSuccessStreak++
       if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
+      await saveFailedDraft(writeRoot,item,source,normalizedDraft,errors)
       recordOutcome('skipped_quality',rejection.stage||'shared_publish_gate',errors)
       return
      }
