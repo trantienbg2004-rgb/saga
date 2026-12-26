@@ -20,7 +20,7 @@ import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIA
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
 import {applyPhotoSwap,photoSwapPrompt,sparePhotos,withoutPhotoIssues,wrongPhotoPages} from './wiki/photoSwap.mjs'
 import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
-import {groundSteps,planFaults,selectStoryRows,splitPassage,stepRules,stepSchema} from './wiki/storyPlan.mjs'
+import {groundSteps,planFaults,stepRules,stepSchema,storyEvidence} from './wiki/storyPlan.mjs'
 import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt} from './wiki/substance.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
@@ -1158,15 +1158,7 @@ export function trimWikipediaEvidence(source,{targetMinWords=1200,targetMaxWords
 
  if(!rows.length)throw Error('Wikipedia article lacks narrative paragraphs')
 
- if(story){
-  const photoSections=new Set((source?.sections||[]).filter(s=>s.embeddedImages?.length).map(s=>s.sectionIndex))
-  const evidence=selectStoryRows(rows,{maxWords:targetMaxWords,photoSections}).flatMap(row=>splitPassage(row.text).map(text=>({
-   sectionIndex:Number.isInteger(row.sectionIndex)?row.sectionIndex:1,heading:String(row.heading||'Lead').trim()||'Lead',text,hash:sha256(text),excerpt:text.slice(0,140)
-  }))).map((row,i)=>({id:'P'+(i+1),...row}))
-  const words=evidence.reduce((sum,row)=>sum+wordCount(row.text),0)
-  if(evidence.length<3||words<220)throw Error('Wikipedia source too short after trimming ('+words+' words)')
-  return {evidence,wordCount:words}
- }
+ if(story)return storyEvidence(rows,source,targetMaxWords)
 
  const lead=rows.slice(0,3)
  const body=rows.slice(3)

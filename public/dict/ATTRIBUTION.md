@@ -6,6 +6,7 @@ The static dictionary shards in `public/dict/` are derived from Wiktionary data 
 
 - **Dictionary definitions, IPA, and lexical entries:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (inherited from Wiktionary / Kaikki.org extracts).
 - **Adaptations:** Definitions and multi-word phrase entries are normalized, trimmed, and sharded for SAGA's offline $0-runtime Reader lookup (`src/services/dictionaryService.js`).
+- **Learner definitions:** About 4,000 common words carry new short definitions and examples written for SAGA with AI help and checked by script and by sampling. They are shared under the same CC BY-SA 4.0 terms.
 
 ## Upstream Sources
 

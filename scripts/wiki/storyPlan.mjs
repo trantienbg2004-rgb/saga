@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {plain} from './substance.mjs'
 
 const LINKS=['cause','effect','how','contrast','evidence','scene']
@@ -43,6 +44,17 @@ export function splitPassage(text,limit=580){
  if(part.trim()&&part.length<120&&parts.length)parts.push(parts.pop()+' '+part.trim())
  else if(part.trim())parts.push(part.trim())
  return parts
+}
+
+/** The passages a writer receives; the trial and the prepared pool must use the same ones. */
+export function storyEvidence(rows,source,maxWords=3500){
+ const photoSections=new Set((source?.sections||[]).filter(s=>s.embeddedImages?.length).map(s=>s.sectionIndex))
+ const evidence=selectStoryRows(rows,{maxWords,photoSections}).flatMap(row=>splitPassage(row.text).map(text=>({
+  sectionIndex:Number.isInteger(row.sectionIndex)?row.sectionIndex:1,heading:String(row.heading||'Lead').trim()||'Lead',text,hash:createHash('sha256').update(text).digest('hex'),excerpt:text.slice(0,140)
+ }))).map((row,i)=>({id:'P'+(i+1),...row}))
+ const words=evidence.reduce((sum,row)=>sum+row.text.trim().split(/\s+/).length,0)
+ if(evidence.length<3||words<220)throw Error('Wikipedia source too short after trimming ('+words+' words)')
+ return {evidence,wordCount:words}
 }
 
 export function stepSchema(photos,passages,maxCards){
