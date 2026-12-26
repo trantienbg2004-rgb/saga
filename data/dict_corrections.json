@@ -1785,7 +1785,7 @@
   "lead": {
    "when": [
     [
-     "gray metal|with lead",
+     "gr[ae]y metal|with lead",
      "/lɛd/"
     ]
    ],
@@ -1796,7 +1796,7 @@
   "wind": {
    "when": [
     [
-     "turn coils|clockwork",
+     "turn coils|clockwork|turn or bend",
      "/waɪnd/"
     ]
    ],
@@ -1806,7 +1806,7 @@
   "tear": {
    "when": [
     [
-     "cry|tears coming",
+     "cry|tears coming|from (?:the|your) eye",
      "/tɪəɹ/"
     ]
    ],
@@ -1816,7 +1816,7 @@
   "bow": {
    "when": [
     [
-     "sign of respect|showing respect",
+     "respect|bend",
      "/baʊ/"
     ]
    ],
