@@ -11,7 +11,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {canonicalStoryKey,readWikiCatalog} from './wiki/catalog.mjs'
-import {wikiJson} from './wiki/source.mjs'
+import {wikiJson,wikiQueryAll} from './wiki/source.mjs'
 import {fetchOpenSourceCandidates} from './wiki/openSources.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
@@ -231,7 +231,7 @@ async function fetchPageviewsCandidates({days=4,fetchImpl=fetch,spacingMs=250}={
    inprop:'url',piprop:'name',imlimit:'max',cllimit:'20',clshow:'!hidden',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
-   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   const data=await wikiQueryAll(u.href,{fetchImpl,spacingMs})
    const viewMap=new Map(batch.map(x=>[normalizeTitleKey(x.title),x.views]))
    for(const page of data?.query?.pages||[]){
     if(page.missing||page.ns!==0||page.pageprops?.disambiguation!==undefined)continue
@@ -281,7 +281,7 @@ async function enrichCandidates(candidates,{fetchImpl=fetch,spacingMs=250}={}){
    inprop:'url',piprop:'name',imlimit:'max',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
-   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   const data=await wikiQueryAll(u.href,{fetchImpl,spacingMs})
    const redirectToFrom=new Map((data?.query?.redirects||[]).map(r=>[normalizeTitleKey(r.to),normalizeTitleKey(r.from)]))
    const normToFrom=new Map((data?.query?.normalized||[]).map(r=>[normalizeTitleKey(r.to),normalizeTitleKey(r.from)]))
    for(const page of data?.query?.pages||[]){

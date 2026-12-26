@@ -118,6 +118,7 @@ jobs:
           SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
+          SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under five usable photos can never pass, so spend no AI on it
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
           SAGA_PAGE_CONTRACT: '0'
           SAGA_STRICT_FILL: '0'

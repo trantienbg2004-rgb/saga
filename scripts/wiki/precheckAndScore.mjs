@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises'
-import {wikiJson, WikiApiPause} from './source.mjs'
+import {wikiJson, wikiQueryAll, WikiApiPause} from './source.mjs'
 
 export const WIKI_PROBE_BATCH_SIZE = 50
 export const WIKI_PROBE_DELAY_MS = 250
@@ -69,9 +69,9 @@ export async function probePendingCandidatesBatch(items = [], {
   for (let i = 0; i < targets.length; i += WIKI_PROBE_BATCH_SIZE) {
     const chunk = targets.slice(i, i + WIKI_PROBE_BATCH_SIZE)
     const titlesParam = chunk.map(it => it.title).join('|')
-    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=info|images|pageprops|categories&cllimit=20&imlimit=50&redirects=1&maxlag=5&titles=${encodeURIComponent(titlesParam)}`
+    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=info|images|pageprops|categories&cllimit=max&imlimit=max&redirects=1&maxlag=5&titles=${encodeURIComponent(titlesParam)}`
     try {
-      const data = await wikiJson(url, { fetchImpl, spacingMs })
+      const data = await wikiQueryAll(url, { fetchImpl, spacingMs })
       const pagesByTitle = new Map()
       const redirectMap = new Map()
       for (const rd of data?.query?.redirects || []) {
@@ -90,7 +90,7 @@ export async function probePendingCandidatesBatch(items = [], {
         item.isDisambigOrStub = Boolean(page.pageprops?.disambiguation !== undefined || DISAMBIG_OR_STUB_CAT_RE.test(cats))
         const files = (page.images || []).map(im => String(im.title || '')).filter(f => !isBlockedPrecheckImageName(f))
         if (!data.continue) candidateImagesByTitle.set(item.title, files)
-        for (const f of files.slice(0, 15)) allCandidateFiles.add(f)
+        for (const f of files.slice(0, 40)) allCandidateFiles.add(f)
         item.precheckedAt = new Date().toISOString()
       }
     } catch (err) {

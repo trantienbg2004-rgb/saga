@@ -49,6 +49,25 @@ export async function wikiJson(url,{fetchImpl=fetch,waitImpl=sleep,spacingMs=150
  return data
 }
 
+/** Runs a multi-title query to the end. MediaWiki caps images for the whole batch, so without this later titles look as if they had none. */
+export async function wikiQueryAll(url,options={}){
+ const first=await wikiJson(url,options)
+ const pages=new Map((first?.query?.pages||[]).map(p=>[p.title,p]))
+ let next=first?.continue
+ for(let i=0;next&&i<40;i++){
+  const u=new URL(url)
+  for(const [k,v] of Object.entries(next))u.searchParams.set(k,v)
+  const data=await wikiJson(u.href,options)
+  for(const p of data?.query?.pages||[]){
+   const known=pages.get(p.title)
+   if(!known)continue
+   for(const [k,v] of Object.entries(p))if(Array.isArray(v))known[k]=[...(known[k]||[]),...v];else known[k]??=v
+  }
+  next=data?.continue
+ }
+ return {...first,continue:next}
+}
+
 const clean=(node,$)=>$(node).text().replace(/\[[\d,\s]+\]/g,'').replace(/\s+/g,' ').trim()
 const nonContent='.navbox,.metadata,.hatnote,.shortdescription,.reflist,.references,.mw-references-wrap,.sidebar,.portal,.authority-control,.toc,.ambox,.mbox-image,.sisterproject,.noviewer,.noprint,.mw-empty-elt'
 const skipSectionRe=/^(?:references|notes|further reading|external links|bibliography|see also|citations|sources|gallery|footnotes|works cited|selected works|filmography|discography|awards and nominations)$/i
