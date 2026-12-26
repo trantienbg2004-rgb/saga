@@ -512,7 +512,7 @@ const COPULA_OR_AUX_FOLLOWERS = new Set([
 // "Muslims" is not a village in the Philippines, nor "Canadian" a river in Texas, nor Bram Stoker a French commune.
 const EMPTY_NAME_RE = /\b(?:surname|place ?name|number of places|barangay|commune|statutory town|CDP)\b|^A place in the United States|^The \w+ River, a river/i
 const PLACE_NAME_RE = /^An? [^.;:]{0,40}?\b(?:city|town|village|hamlet|township|borough|municipality|locality|suburb|river|place)\b/i
-const KNOWN_PLACE_RE = /\b(?:capital|largest|longest|ancient|famous|noted|battle|victory|country|state of)\b/i
+const KNOWN_PLACE_RE = /\b(?:capital(?! Territory)|largest|longest|ancient|famous|noted|battle|victory|country|state of)\b/i
 export function withoutObscureNames(options, surface = '', sentence = '') {
   const word = String(surface).replace(/[^\p{L}'’-]/gu, '')
   // Beside another name it is part of that name: "Jonathan Harker", "the Seven Sisters".
@@ -523,6 +523,17 @@ export function withoutObscureNames(options, surface = '', sentence = '') {
   const rest = options.filter(o => !obscure(o))
   const definition = 'The name of a person or a place.'
   return rest.length ? rest : [{ ...options[0], definition, en_def: definition }]
+}
+
+/** "the painter Vittore Carpaccio": a capital inside running prose marks a name that no dictionary has to hold. */
+export function looksLikeName(surface, sentence = '') {
+  const word = String(surface || '').replace(/['’]s?$/u, '')
+  if (!/^\p{Lu}\p{Ll}+(?:-\p{L}+)*$/u.test(word)) return false
+  const words = sentence.match(/\p{L}[\p{L}'’-]*/gu) || []
+  // Headlines capitalise every word, so their capitals prove nothing.
+  if (words.filter(w => /^\p{Ll}/u.test(w)).length <= words.length / 2) return false
+  const at = words.findIndex(w => w.replace(/['’]s?$/u, '') === word)
+  return at > 0 || (at === 0 && /^\p{Lu}\p{Ll}/u.test(words[1] || ''))
 }
 
 const PREPOSITIONS_BEFORE_NOUN = new Set(['of', 'at', 'by', 'for', 'with', 'from', 'into', 'between', 'against', 'under', 'during', 'without', 'among', 'near', 'through', 'across'])
@@ -1694,6 +1705,25 @@ export async function lookupDictionaryTerm(
         },
       ],
       cambridgeUrl: buildCambridgeUrl(mappedLemma || normalized),
+    }
+  }
+
+  if (looksLikeName(rawSurface, sentence)) {
+    const definition = 'The name of a person or a place.'
+    return {
+      tier: 2,
+      found: true,
+      nameOnly: true,
+      surface: rawSurface,
+      lemma: rawSurface.replace(/['’]s?$/u, ''),
+      type: 'word',
+      pos: 'proper noun',
+      ipa: '',
+      cefr: '',
+      vi_context: '',
+      en_def: definition,
+      options: [{ definition, en_def: definition, vi_context: '', example: '', partOfSpeech: 'proper noun', phonetic: '', source: 'Offline Dictionary' }],
+      cambridgeUrl: buildCambridgeUrl(normalized),
     }
   }
 
