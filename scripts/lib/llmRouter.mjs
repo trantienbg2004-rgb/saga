@@ -29,7 +29,7 @@ export const DEFAULT_GEMINI_MODELS = Object.freeze([
   'gemini-3.8-flash',
 ])
 
-export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|4-hydrogen|(?:4-)?helium)|gemma-4-31b-it|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
+export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|4-hydrogen|(?:4-)?helium)|gemma-4-(?:31b|26b-a4b)-it|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
 
 export function assertFreeTierGuard({ env = process.env, models = [], requireConfirmation = true } = {}) {
   const uniqueModels = [...new Set((models || []).map(m => String(m || '').trim()).filter(Boolean))]
@@ -653,6 +653,7 @@ export function createLLMRouter({
   const keyLastUsedAt = new Map()
   const unavailableRoutes = new Set() // `${provider}::${model}::${keyLabel}`
   const permanentlyDeadKeys = new Set() // `${provider}::${keyLabel}`
+  let dailyQuotaSpent = false
   const permanentlyDeadModels = new Set() // `${provider}::${model}`
   const routeCooldownUntil = new Map() // `${provider}::${model}::${keyLabel}` -> ts
   const model503Streaks = new Map() // `${provider}::${model}` -> consecutive 503 count
@@ -669,6 +670,7 @@ export function createLLMRouter({
     const tNow = nowFn()
     for (const [lockKey, entry] of Object.entries(initialLocks)) {
       if (!entry || Number(entry.lockedUntil) <= tNow) continue
+      dailyQuotaSpent = true
       const parts = lockKey.split('::')
       if (parts[0] === 'groq' && parts[1] && entry.reason === 'groq_tpd_exhausted') permanentlyDeadModels.add(parts.slice(0, 2).join('::'))
       else if (parts.length >= 3) unavailableRoutes.add(lockKey)
@@ -1103,6 +1105,7 @@ export function createLLMRouter({
             }
             if (err.kind === 'quota_exhausted') {
               stats[route.provider].rateLimit429++
+              dailyQuotaSpent = true
               unavailableRoutes.add(rId)
               if (circuitBreakerEnabled && route.provider === 'gemini' && geminiSameProject) {
                 permanentlyDeadModels.add(modelId('gemini', route.model))
@@ -1239,6 +1242,11 @@ export function createLLMRouter({
     throw lastErr || new Error('All LLM routes failed')
   }
 
+  /** True once a model has answered that its free requests for the day are used up. */
+  function quotaSpent() {
+    return dailyQuotaSpent
+  }
+
   function hasUsableRoute() {
     return buildCandidateRoutes().length > 0
   }
@@ -1296,6 +1304,7 @@ export function createLLMRouter({
   return {
     invoke,
     directGeminiFetch: role => countedFetch('gemini', role, null, {}),
+    quotaSpent,
     hasUsableRoute,
     hasHighOutputRoute,
     getProviderSummary,

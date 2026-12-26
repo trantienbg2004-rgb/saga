@@ -4681,7 +4681,8 @@ async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserve
  return {variants,calls,models}
 }
 
-const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite']
+// The last two only step in when both Lite models have used their 500 requests of the day.
+const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash','gemma-4-26b-a4b-it']
 
 export function exclusivityIssues(variants,evidence){
  const known=evidence.map(e=>e.text).join(' ').toLowerCase()
@@ -6974,7 +6975,7 @@ export async function runPublishWikiBatch({
     if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
    }
    if(!dryRun&&!canStartArticle()){
-    if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
+    if(useMultiProviderRouter?llmRouter.quotaSpent():allRoutesFailedByQuotaOnly(keyState,modelChain)){
      quotaStopped=true
     }else{
      infrastructureFailed=true
@@ -7009,7 +7010,7 @@ export async function runPublishWikiBatch({
      break
     }
     if(!dryRun&&!canStartArticle()){
-     if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
+     if(useMultiProviderRouter?llmRouter.quotaSpent():allRoutesFailedByQuotaOnly(keyState,modelChain)){
       quotaStopped=true
      }else{
       infrastructureFailed=true

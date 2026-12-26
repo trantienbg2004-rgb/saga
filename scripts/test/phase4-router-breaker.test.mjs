@@ -60,6 +60,7 @@ test('Phase 4: Groq 429 TPD stops each model across all keys and persists across
   await assert.rejects(() => router.invoke('hello', { role: 'generate' }))
   assert.equal(groqCalls, 2) // One per model, not per key.
   assert.equal(router.hasUsableRoute(), false)
+  assert.equal(router.quotaSpent(), true)
   assert.equal(locks['groq::openai/gpt-oss-120b']?.reason, 'groq_tpd_exhausted')
   for (const initialLocks of [locks, { 'groq::openai/gpt-oss-120b::GROQ_API_KEY': locks['groq::openai/gpt-oss-120b'] }]) {
     const restart = createLLMRouter({ env: { GROQ_API_KEY_2: 'another' }, groqModels: ['openai/gpt-oss-120b'], initialLocks })
