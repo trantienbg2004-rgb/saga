@@ -263,6 +263,8 @@ test('a long article is reviewed in halves; a cleared half is not paid for twice
   const seen=[]
   return reviewFinalCards(story,evidence,new Set(['w']),['w','r'],async prompt=>{
    const v=verdict(prompt);seen.push(v.pages.join(''))
+   // The closing card sums up the first half, so its reviewer must see what those cards said.
+   assert.equal(JSON.parse(prompt.split('\n').at(-1)).earlierCards?.length,v.pages[0]===1?undefined:4)
    return {model:'r',draft:{...v.draft,...over(v.pages,seen.length)}}
   },settled).then(bands=>({bands,seen}),error=>({error,seen}))
  }
