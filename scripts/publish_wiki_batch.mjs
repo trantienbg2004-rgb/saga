@@ -63,7 +63,7 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.6-flash'
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
-export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.5-flash']
+export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview']
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -3330,8 +3330,13 @@ export async function callGeminiFlashLite(prompt,{
     throw new GeminiModelNotFoundError(`Gemini HTTP ${effectiveStatus||404}: ${errMsg.slice(0,220)}`,effectiveStatus||404)
    }
    if(effectiveStatus===429||/\bRESOURCE_EXHAUSTED\b|quota exceeded|rate limit/i.test(errBlob)){
-    const looksHardQuota=/quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing/i.test(errBlob)
-    const looksTempRateLimit=/rate.?limit|too many requests|per.?minute|\bRPM\b|\bTPM\b|try again shortly/i.test(errBlob)
+    // Every Gemini 429 says "check your plan and billing details"; only the quota ids tell a minute limit from a day limit.
+    const details=JSON.stringify(explicitErrorObj?.details||[])
+    const quotaIds=[...details.matchAll(/"quotaId":"([^"]+)"/g)].map(m=>m[1])
+    const delay=details.match(/"retryDelay":"([\d.]+)s"/)
+    if(delay)retryAfterMs??=Math.ceil(Number(delay[1])*1000)
+    const looksHardQuota=quotaIds.length?quotaIds.some(id=>/PerDay/i.test(id)):/quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing/i.test(errBlob)
+    const looksTempRateLimit=quotaIds.length>0||/rate.?limit|too many requests|per.?minute|\bRPM\b|\bTPM\b|try again shortly/i.test(errBlob)
     if(looksTempRateLimit&&!looksHardQuota){
      throw new GeminiRateLimitError(`Gemini HTTP ${effectiveStatus||429} temporary rate limit: ${errMsg.slice(0,220)}`,effectiveStatus||429,{retryAfterMs})
     }
