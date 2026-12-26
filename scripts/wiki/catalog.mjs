@@ -100,7 +100,7 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
    :{sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId,sourceRevisionUrl:source.sourceRevisionUrl}),
   sourceRetrievedAt:source.sourceRetrievedAt,contentType:'wiki',readingKind:'full',editorialVersion:2,
   ...(draft.readerLayoutVersion===4?{readerLayoutVersion:4}:draft.readerLayoutVersion===3?{readerLayoutVersion:3}:{}),
-  ...(draft.cardFloorVersion===2?{cardFloorVersion:2}:{}),
+  ...([2,3].includes(draft.cardFloorVersion)?{cardFloorVersion:draft.cardFloorVersion}:{}),
   ...(draft.pageContractVersion===1?{pageContractVersion:1}:{}),
   ...(nonempty(draft.editorialProfile)?{editorialProfile:draft.editorialProfile.trim()}:{}),
   ...(nonempty(draft.slug)?{slug:draft.slug.trim()}:{}),

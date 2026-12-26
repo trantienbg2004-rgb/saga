@@ -55,7 +55,7 @@ const SYLLABLE_OVERRIDES={
  theory:3,theories:3,various:3,video:3,videos:3,violent:3,violence:3
 }
 
-const ABBREVIATIONS_RE=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|ca|c|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|a\.m|p\.m|No|Fig|Jan|Feb|Mar|Apr|Aug|Sept|Oct|Nov|Dec)\.|(?<![\p{L}])[A-Z]\./gu
+const ABBREVIATIONS_RE=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|ca|c|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|a\.m|p\.m|No|Fig|Jan|Feb|Mar|Apr|Aug|Sept|Oct|Nov|Dec)\.|(?<![\p{L}°])[A-Z]\./gu
 const SENTENCE_INITIAL_PROPER_NOUNS=new Set(['china','india','japan','korea','vietnam','russia','germany','france','england','britain','spain','italy','greece','egypt','persia','rome','athens','europe','asia','africa','america','australia','antarctica'])
 const ROMAN_NUMERAL_RE=/^(?:M{0,3})(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/
 const ORDINAL_OR_NUM_RE=/^(?:\d[\d,.:/%-]*|\d+(?:st|nd|rd|th)|1\d{3}s|20\d{2}s)$/i

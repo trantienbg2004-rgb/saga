@@ -1004,7 +1004,7 @@ export const VISION_FILTER_SCHEMA={
 }
 
 /** Bump when the vision prompt, scoring rule or model family changes. */
-export const VISION_POLICY_VERSION='vision-5'
+export const VISION_POLICY_VERSION='vision-6'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
@@ -1112,10 +1112,10 @@ export async function filterPhotosWithVision(photos,{
    sheets?'Each numbered tile is ONE separate candidate, not a collage. Match Image # to the manifest. Ignore white borders, labels and empty slots. Reject any uncertain or unclear image.':'Attached images in exact order:',
    manifest,
    '',
-   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph (score >= 4, rejectType="none").',
+   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph or historical painting (score >= 4, rejectType="none").',
    'Reject with rejectType:',
    '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
-   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
+   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots. A historical painting, fresco, mosaic or colour print that clearly shows this subject is NOT a diagram: judge it like a photograph.',
    '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece). Never use it for a country, place, organisation, profession or living topic: a photo from any decade of that subject is fine there.',
    '- "irrelevant": near-duplicate views of the same scene (keep only the strongest), ambiguous subjects, tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',

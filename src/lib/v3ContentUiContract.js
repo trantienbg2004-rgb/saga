@@ -20,10 +20,10 @@ export const V3_PAGE_COUNT_BOUNDS = Object.freeze({
   max: 10,
 })
 
-// cardFloorVersion 2 is written by both the live publisher and external import.
-export const V3_NEW_CARD_MIN = 5
+// cardFloorVersion 3 is written by the live publisher; 2 by external import and by articles from before 2026-12-26.
+export const V3_NEW_CARD_MIN = 8
 export const minimumReaderPages = story =>
-  story?.cardFloorVersion >= 2 ? V3_NEW_CARD_MIN : V3_PAGE_COUNT_BOUNDS.min
+  story?.cardFloorVersion >= 3 ? V3_NEW_CARD_MIN : story?.cardFloorVersion === 2 ? 5 : V3_PAGE_COUNT_BOUNDS.min
 
 export const V3_HEADLINE_BOUNDS = Object.freeze({
   minChars: 8,
