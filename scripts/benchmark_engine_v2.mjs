@@ -396,7 +396,7 @@ async function runRealStagingBenchmark({
       queueFile: stagingQueueFile,
       preparedPoolFile: isolatedPoolFile,
       engineCache: isolatedCache,
-      ...(resume ? { maxRuntimeMs: 15 * 60_000 } : {}),
+      ...(resume ? { maxRuntimeMs: 40 * 60_000 } : {}),
       checkpointDir: path.join(stateDir, 'checkpoints'),
       providerStateFile: path.join(stateDir, 'provider_state.json'),
       fetchImpl: countingFetch,

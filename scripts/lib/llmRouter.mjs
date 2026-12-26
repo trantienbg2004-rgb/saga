@@ -81,6 +81,7 @@ const estimateWriterTokens = (...texts) => Math.ceil(texts.join('').length / 3.8
 const HEAVY_PROMPT_TOKEN_THRESHOLD = 3000
 const MAX_WAIT_RECOVERY_ROUNDS = 4
 const MAX_SAME_ROUTE_TRANSIENT_RETRIES = 3
+const MODEL_HUNG_COOLDOWN_MS = 10 * 60_000
 const TRANSIENT_RETRY_BASE_MS = 1_000
 const TRANSIENT_RETRY_JITTER_MS = 500
 const TRANSIENT_RETRY_MAX_DELAY_MS = 15_000
@@ -1128,7 +1129,9 @@ export function createLLMRouter({
             const modelAttempts = isModel503 ? (model503Attempts.get(modelId(route.provider, route.model)) || 0) + 1 : 0
             if (isModel503) model503Attempts.set(modelId(route.provider, route.model), modelAttempts)
             const modelCircuitOpen = circuitBreakerEnabled && modelAttempts >= MODEL_503_ATTEMPT_LIMIT
-            if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
+            // A model that hung for a minute or more hangs again: go to the next model instead of repeating it.
+            const modelHung = err.kind === 'timeout' && clampedTimeout >= 60_000
+            if (!modelHung && (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503)) {
               // A recovery pass or sibling key must not silently retry the same failed model.
               if (!transientRetryEnabled) failedModels.add(modelId(route.provider, route.model))
               if (transientRetryEnabled && !modelCircuitOpen && (err.retryAfterMs ?? 0) <= TRANSIENT_RETRY_MAX_DELAY_MS && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
@@ -1181,7 +1184,9 @@ export function createLLMRouter({
               break
             }
             if (err.kind === 'timeout') {
-              routeCooldownUntil.set(rId, nowFn() + TEMP_429_COOLDOWN_MS)
+              for (const key of modelHung ? keysByProvider[route.provider] : [route.keyObj]) {
+                routeCooldownUntil.set(routeId(route.provider, route.model, key.label), nowFn() + (modelHung ? MODEL_HUNG_COOLDOWN_MS : TEMP_429_COOLDOWN_MS))
+              }
               break
             }
             if (err.kind === 'invalid_response') {
