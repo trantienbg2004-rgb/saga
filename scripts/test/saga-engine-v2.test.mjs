@@ -1135,6 +1135,8 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     steps:evidence.map((e,i)=>({imageId:'IMG_'+i,evidenceId:e.id,quote:e.text,link:'cause',point:'Rain fell on hill '+i,follows:'because it rained'}))}
   const verdict={question:'Why does the rain matter here?',answerQuote:words.at(-1).text.split(/(?<=[.!?]) /)[0],emptySentences:[],
     cards:cards.map((_,i)=>({page:i+1,kind:'cause',detailQuote:words[i].text.split(' ')[0],servesQuestion:true}))}
+  // The writer returns the last page apart from the steps.
+  const written=()=>{const d=structuredClone({...plan,cards}),{imageId,evidenceId,follows,photoSearch=''}=d.steps.pop();return {...d,closing:{imageId,evidenceIds:[evidenceId],follows,photoSearch},closingCard:d.cards.pop(),headlines,glossary:[]}}
   let calls = 0
   const invokeGemini = async (prompt, {role,schema}) => {
     if(role==='substance')return {model:'judge',draft:verdict}
@@ -1144,7 +1146,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     assert.deepEqual(step.evidenceId.enum, evidence.map(e=>e.id))
     assert.deepEqual(step.imageId.enum, verifiedPhotos.map(p=>p.imageId))
     assert.equal(schema.properties.cards.items.properties.imageId, undefined)
-    return {model:'writer',draft:{...structuredClone(plan),cards,headlines,glossary:[]}}
+    return {model:'writer',draft:written()}
   }
   const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,minCards:5,...opts})
   assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
@@ -1173,7 +1175,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   const spare={...verifiedPhotos[0],imageId:'IMG_9',url:'https://upload.wikimedia.org/spare.jpg',provenance:{...verifiedPhotos[0].provenance,imagePageUrl:'https://commons.wikimedia.org/wiki/File:Spare.jpg'}}
   const asked=[]
   await run({verifiedPhotos:[...verifiedPhotos,spare],invokeGemini:async(prompt,opts)=>{
-    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:written()}}
     if(opts.schema.properties.card_2){asked.push('swap');return {model:'judge',draft:{card_2:{imageId:'IMG_9',caption:'A better mountain view'}}}}
     if(opts.role==='substance'){asked.push(prompt.includes('Spare')||asked.includes('swap')?'again':'judge');return {model:'judge',draft:{...verdict,wrongPhotos:asked.includes('swap')?[]:[2]}}}
     throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
@@ -1186,7 +1188,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   delete verdict.wrongPhotos
   const {imageId:_id,...bare}=spare
   await run({verifiedPhotos:own,findPhotos:async cards=>{searched.push(...cards);return [{...bare,forPage:1}]},invokeGemini:async(prompt,opts)=>{
-    if(opts.role==='single_pass'){assert.ok(opts.schema.properties.steps.items.properties.imageId.enum.includes('none'));return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.role==='single_pass'){assert.ok(opts.schema.properties.steps.items.properties.imageId.enum.includes('none'));return {model:'writer',draft:written()}}
     if(opts.schema.properties.card_2)return {model:'judge',draft:{card_2:{imageId:'IMG_100',caption:'A better mountain view'}}}
     if(opts.role==='substance')return {model:'judge',draft:verdict}
     throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
