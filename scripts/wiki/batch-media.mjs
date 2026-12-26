@@ -252,7 +252,7 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
  * NEVER calls prop=pageimages (which pulls Section 2/3 photos onto Lead when Lead has none)
  * and NEVER queries external Commons categories or Wikidata P373.
  */
-export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.65,maxAspect=2.2,cache=null}={}){
+export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=50,minAspect=0.65,maxAspect=2.2,cache=null}={}){
  const candidates=[]
  const seen=new Set()
 
@@ -911,7 +911,7 @@ export async function searchCommonsRelevantPhotos(source,{
   const u=new URL(COMMONS_API)
   for(const [k,v] of Object.entries({
    action:'query',format:'json',formatversion:'2',
-   list:'search',srnamespace:'6',srlimit:'12',srsearch:q
+   list:'search',srnamespace:'6',srlimit:'20',srsearch:q+' filetype:bitmap'
   }))u.searchParams.set(k,v)
   let data=null
   try{
@@ -927,9 +927,9 @@ export async function searchCommonsRelevantPhotos(source,{
    if(BLOCKED_EXT.test(title)||BLOCKED_FILE_NAME.test(title.replace(/^File:/i,'')))continue
    seenTitles.add(key)
    candidateTitles.push(title)
-   if(candidateTitles.length>=20)break
+   if(candidateTitles.length>=40)break
   }
-  if(candidateTitles.length>=20)break
+  if(candidateTitles.length>=40)break
  }
 
  if(!candidateTitles.length)return {photos:[],rejected:[]}
@@ -1277,6 +1277,13 @@ export function freshPhotoPool(photos,usedImages=new Set()){
  }).map((p,i)=>({...p,imageId:'IMG_'+i}))
 }
 
+/** The first photo of every section before the second of any, returned in article order. */
+function spreadOverSections(photos,limit){
+ const seen=new Map()
+ return photos.map((photo,i)=>{const n=seen.get(photo.sectionIndex)||0;seen.set(photo.sectionIndex,n+1);return {photo,i,n}})
+  .sort((a,b)=>a.n-b.n||a.i-b.i).slice(0,limit).sort((a,b)=>a.i-b.i).map(x=>x.photo)
+}
+
 export async function collectTwoTierArticlePhotos(source,{
  queries=[],
  usedImages=new Set(),
@@ -1341,7 +1348,7 @@ export async function collectTwoTierArticlePhotos(source,{
   rejected.push(...tier3.rejected)
  }
 
- const numbered=combined.slice(0,12).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
+ const numbered=spreadOverSections(combined,Math.max(12,stopAt)).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
  const leadPhotos=numbered.filter(p=>p.sectionIndex===0)
  const bodyPhotos=numbered.filter(p=>p.sectionIndex>0)
  return {
