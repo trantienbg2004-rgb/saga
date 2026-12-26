@@ -2,7 +2,7 @@
 /**
  * Writes learner definitions for the words readers meet most, with free Gemini Flash-Lite requests.
  * One model writes, a different one checks. Finished words are kept, so a run may stop at any quota.
- * Input:  data/learner_words.json  [[word, [sentences from articles]], ...] most frequent first
+ * Input:  data/learner_words.json  [[word, [sentences from articles], [parts of speech]], ...] most frequent first
  * Output: data/learner_senses.json {word: [{p, d, e, k}]}, applied by scripts/apply_dict_corrections.mjs
  */
 import fs from 'node:fs'
@@ -32,7 +32,7 @@ const senseSchema = {
 }
 const writeSchema = {
   type: 'object',
-  properties: { entries: { type: 'array', items: { type: 'object', properties: { w: { type: 'string' }, senses: { type: 'array', items: senseSchema, maxItems: 4 } }, required: ['w', 'senses'] } } },
+  properties: { entries: { type: 'array', items: { type: 'object', properties: { w: { type: 'string' }, senses: { type: 'array', items: senseSchema, maxItems: 5 }, use: { type: 'array', items: { type: 'integer' } } }, required: ['w', 'senses', 'use'] } } },
   required: ['entries'],
 }
 const checkSchema = {
@@ -43,16 +43,18 @@ const checkSchema = {
 
 const WRITE_RULES = `You write entries for a small dictionary read by adults who are learning English (A2 to B1). They tap a word in a non-fiction article and need its meaning at once.
 For each word give its real meanings:
-- 1 to 4 senses. Put the sense that is most common in general non-fiction first: most readers only read the first one. Every sentence given with a word must be explained by one of its senses.
+- 1 to 5 senses. Put the sense that is most common in general non-fiction first: most readers only read the first one.
+- If the word is common as more than one part of speech (a change / to change; a long road / to wait long), write a sense for each. Write a separate sense when the meaning is clearly different (a long road is distance, a long time is time).
+- use: for each sentence given with the word, in order, the number of the sense that explains the word there. Read each sentence before you write: every one of them needs a sense that truly fits. Use 0 only when the word there is a name or another word.
 - Leave out slang, sexual, insulting, old, dialect and very technical senses unless a given sentence uses them. Do not split one idea into two senses.
 - d: at most 16 words, a complete, exact explanation using only the 2,000 most common English words. Never use the word itself or a word from its family. Start with a capital letter and end with a full stop. Verbs start with "To". Nouns start with "A", "An", "The" or the thing itself. For grammar words (can, because, of) say what the word is used for: "Used to say that...".
 - Plain and concrete: a reader who does not know the word must understand it from d alone, and must not confuse it with a near word.
-- e: a new, natural sentence of 6 to 14 words that uses the word in exactly this sense and helps to show the meaning.
+- e: your own natural sentence of 6 to 14 words (do not copy a given sentence) that uses the word in exactly this sense and helps to show the meaning.
 - k: 4 to 8 single lower-case words that often stand near the word in this sense but not in its other senses.
 - p: the part of speech of this sense.
 - If the item is only a name, a letter or a piece of a word, return senses as an empty list.`
 
-const CHECK_RULES = `You check entries of a dictionary for learners of English. List only real problems. A problem is: the definition is wrong, misleading or so vague that it fits other words; the part of speech is wrong; the example shows another sense or is unnatural; the first sense is not the most common one in non-fiction; a very common sense is missing (use sense 0); two senses say the same thing; the entry is vulgar. Do not list matters of taste. sense is the number shown before each sense. Return an empty list when all is good.`
+const CHECK_RULES = `You check entries of a dictionary for learners of English. List only real problems. A problem is: the definition is wrong, misleading or so vague that it fits other words; the part of speech is wrong; the example shows another sense or is unnatural; the first sense is not the most common one in non-fiction; a very common sense or part of speech is missing (use sense 0 and name it); two senses say the same thing; the entry is vulgar. Do not list matters of taste. sense is the number shown before each sense. Return an empty list when all is good.`
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 class QuotaError extends Error {}
@@ -69,11 +71,11 @@ async function ask(model, system, prompt, schema) {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
-        signal: AbortSignal.timeout(150_000),
+        signal: AbortSignal.timeout(240_000),
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 16_000, responseMimeType: 'application/json', responseJsonSchema: schema },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 40_000, thinkingConfig: { thinkingLevel: 'medium' }, responseMimeType: 'application/json', responseJsonSchema: schema },
         }),
       })
     } catch (err) {
@@ -103,16 +105,21 @@ const showSenses = (word, senses) => `${word}\n${senses.map((s, i) => `  ${i + 1
 
 async function solve(batch) {
   const done = {}
-  let todo = batch.map(([word, sentences]) => ({ word, sentences, notes: [] }))
+  let todo = batch.map(([word, sentences, pos = []]) => ({ word, sentences, pos, notes: [] }))
   for (let round = 0; round < 3 && todo.length; round++) {
-    const prompt = todo.map(({ word, sentences, notes, last }) =>
-      `${word}${sentences.map(s => `\n  "${s}"`).join('')}${notes.length ? `\n  Your last entry:\n${showSenses(word, last)}\n  Fix: ${notes.join('; ')}` : ''}`).join('\n')
+    const prompt = todo.map(({ word, sentences, pos, notes, last }) =>
+      `${word}${pos.length > 1 ? ` (possible: ${pos.join(', ')}; keep only common ones)` : ''}${sentences.map((s, i) => `\n  ${i + 1}. "${s}"`).join('')}${notes.length ? `\n  Your last entry:\n${showSenses(word, last)}\n  Fix: ${notes.join('; ')}` : ''}`).join('\n')
     const written = await ask(WRITER, WRITE_RULES, prompt, writeSchema)
     if (!written) return done
-    const byWord = new Map((written.entries || []).map(x => [String(x.w).toLowerCase().trim(), x.senses || []]))
+    const byWord = new Map((written.entries || []).map(x => [String(x.w).toLowerCase().replace(/ \(.*/, '').trim(), x]))
     for (const item of todo) {
-      item.last = (byWord.get(item.word) || []).map(s => ({ p: s.p, d: String(s.d).trim(), e: String(s.e).trim(), k: [...new Set((s.k || []).map(x => String(x).toLowerCase().trim()).filter(x => /^[a-z]+$/.test(x) && x !== item.word))] }))
+      item.last = (byWord.get(item.word)?.senses || []).map(s => ({ p: s.p, d: String(s.d).trim(), e: String(s.e).trim(), k: [...new Set((s.k || []).map(x => String(x).toLowerCase().trim()).filter(x => /^[a-z]+$/.test(x) && x !== item.word))] }))
       item.notes = item.last.flatMap((s, i) => senseFaults(item.word, s).map(f => `sense ${i + 1}: ${f}`))
+      const use = byWord.get(item.word)?.use || []
+      item.sentences.forEach((s, i) => {
+        if (item.last.some(x => x.e === s)) item.notes.push('an example copies a given sentence')
+        if (round < 2 && item.last.length && !(use[i] >= 1 && use[i] <= item.last.length)) item.notes.push(`no sense explains sentence ${i + 1}`)
+      })
       if (byWord.has(item.word) && !item.last.length) { done[item.word] = []; item.skip = true }
       if (!byWord.has(item.word)) item.notes = []
     }
