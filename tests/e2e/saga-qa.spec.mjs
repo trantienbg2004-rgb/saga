@@ -489,6 +489,8 @@ test.describe('SAGA End-to-End QA Suite', () => {
       expect(savedTokenInfo, 'Expected at least one Page-1 word to resolve dictionary meanings').not.toBeNull()
 
       // Verify localStorage dailyLoreWords stores the saved word + selected meaning
+      // Saving is asynchronous, so wait for the write instead of reading storage at once.
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dailyLoreWords') || '[]').length)).toBeGreaterThanOrEqual(1)
       const storedWords = await page.evaluate(() => JSON.parse(localStorage.getItem('dailyLoreWords') || '[]'))
       expect(storedWords.length).toBeGreaterThanOrEqual(1)
       const savedEntry = storedWords.find(item => item.definition === chosenDefinition)

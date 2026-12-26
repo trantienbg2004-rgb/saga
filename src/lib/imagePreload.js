@@ -2,7 +2,7 @@
 // polite sequential image preload + decode backing the swipe deck.
 import { photoResult, resolvePhoto } from './photoLoad.js'
 
-export const DEFAULT_LOOKAHEAD = 2
+export const DEFAULT_LOOKAHEAD = 3
 export const SAVE_DATA_LOOKAHEAD = 1
 export const DEFAULT_PRELOAD_PAUSE_MS = 250
 export const BACKGROUND_PRELOAD_TIMEOUT_MS = 8000
@@ -27,7 +27,7 @@ export function isDataSaverEnabled(connection = defaultConnection()) {
 }
 
 /**
- * Story lookahead depth: 2 stories ahead normally (polite to Wikimedia),
+ * Story lookahead depth: 3 stories ahead normally (polite to Wikimedia),
  * automatically throttled to 1 story ahead when saveData is on or
  * effectiveType is 2g / slow-2g.
  */
@@ -94,9 +94,10 @@ export function collectPreloadPlan(
 /**
  * Order a preload plan into a prioritized sequential queue:
  * 1. upcomingLeads[0] (next story +1 lead)
- * 2. currentRemaining (remaining photos of current story)
- * 3. upcomingLeads[1..] (story +2 lead)
- * 4. previousLead (story -1 lead)
+ * 2. currentRemaining[0] (next photo of current story)
+ * 3. upcomingLeads[1..] (story +2, +3 leads, so quick swipes never outrun the photos)
+ * 4. currentRemaining[1..]
+ * 5. previousLead (story -1 lead)
  */
 export function buildPreloadQueue(plan) {
   if (!plan) return []
@@ -104,8 +105,9 @@ export function buildPreloadQueue(plan) {
   const remaining = Array.isArray(plan.currentRemaining) ? plan.currentRemaining : []
   const raw = [
     ...(upcoming[0] ? [upcoming[0]] : []),
-    ...remaining,
+    ...remaining.slice(0, 1),
     ...upcoming.slice(1),
+    ...remaining.slice(1),
     ...(plan.previousLead ? [plan.previousLead] : []),
   ]
   const seen = new Set()

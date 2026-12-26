@@ -29,13 +29,13 @@ const mkStory = (id, images) => ({
   pages: images.map((image, i) => ({ text: `Page ${i + 1}`, image })),
 })
 
-test('getPreloadLookahead returns 2 normally and throttles to 1 on saveData, 2g, and slow-2g', () => {
-  assert.equal(DEFAULT_LOOKAHEAD, 2)
+test('getPreloadLookahead returns 3 normally and throttles to 1 on saveData, 2g, and slow-2g', () => {
+  assert.equal(DEFAULT_LOOKAHEAD, 3)
   assert.equal(DEFAULT_PRELOAD_PAUSE_MS, 250)
   assert.equal(BACKGROUND_PRELOAD_TIMEOUT_MS, 8000)
   assert.equal(getPreloadLookahead(null), DEFAULT_LOOKAHEAD)
-  assert.equal(getPreloadLookahead({ saveData: false, effectiveType: '4g' }), 2)
-  assert.equal(getPreloadLookahead({ saveData: false, effectiveType: '3g' }), 2)
+  assert.equal(getPreloadLookahead({ saveData: false, effectiveType: '4g' }), 3)
+  assert.equal(getPreloadLookahead({ saveData: false, effectiveType: '3g' }), 3)
   assert.equal(isDataSaverEnabled({ saveData: false, effectiveType: '4g' }), false)
 
   assert.equal(getPreloadLookahead({ saveData: true, effectiveType: '4g' }), SAVE_DATA_LOOKAHEAD)
@@ -45,7 +45,7 @@ test('getPreloadLookahead returns 2 normally and throttles to 1 on saveData, 2g,
   assert.equal(isDataSaverEnabled({ effectiveType: 'slow-2g' }), true)
 })
 
-test('collectPreloadPlan & buildPreloadQueue gather +1..+2 leads, current remaining, -1 lead in priority order', () => {
+test('collectPreloadPlan & buildPreloadQueue gather +1..+3 leads, current remaining, -1 lead in priority order', () => {
   const stories = [
     mkStory('s0', ['https://img.test/s0-lead.jpg']),
     mkStory('s1', ['https://img.test/s1-lead.jpg', 'https://img.test/s1-p2.jpg', 'https://img.test/s1-p3.jpg']),
@@ -58,17 +58,18 @@ test('collectPreloadPlan & buildPreloadQueue gather +1..+2 leads, current remain
     brokenImages: new Set(),
     connection: { saveData: false, effectiveType: '4g' },
   })
-  assert.equal(normalPlan.lookahead, 2)
+  assert.equal(normalPlan.lookahead, 3)
   assert.deepEqual(normalPlan.currentRemaining, ['https://img.test/s1-p2.jpg', 'https://img.test/s1-p3.jpg'])
-  assert.deepEqual(normalPlan.upcomingLeads, ['https://img.test/s2-lead.jpg', 'https://img.test/s3-lead.jpg'])
+  assert.deepEqual(normalPlan.upcomingLeads, ['https://img.test/s2-lead.jpg', 'https://img.test/s3-lead.jpg', 'https://img.test/s4-lead.jpg'])
   assert.equal(normalPlan.previousLead, 'https://img.test/s0-lead.jpg')
 
-  // Queue priority: upcomingLeads[0] -> currentRemaining -> upcomingLeads[1] -> previousLead
+  // Queue priority: +1 lead -> next page -> +2, +3 leads -> later pages -> previousLead
   assert.deepEqual(buildPreloadQueue(normalPlan), [
     'https://img.test/s2-lead.jpg',
     'https://img.test/s1-p2.jpg',
-    'https://img.test/s1-p3.jpg',
     'https://img.test/s3-lead.jpg',
+    'https://img.test/s4-lead.jpg',
+    'https://img.test/s1-p3.jpg',
     'https://img.test/s0-lead.jpg',
   ])
 
@@ -76,7 +77,7 @@ test('collectPreloadPlan & buildPreloadQueue gather +1..+2 leads, current remain
     brokenImages: new Set(['https://img.test/s3-lead.jpg']),
     connection: { saveData: false, effectiveType: '4g' },
   })
-  assert.deepEqual(filteredPlan.upcomingLeads, ['https://img.test/s2-lead.jpg'])
+  assert.deepEqual(filteredPlan.upcomingLeads, ['https://img.test/s2-lead.jpg', 'https://img.test/s4-lead.jpg'])
 
   const saveDataPlan = collectPreloadPlan(stories, 1, {
     brokenImages: new Set(),

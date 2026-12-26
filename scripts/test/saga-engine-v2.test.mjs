@@ -792,6 +792,11 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-2.5-pro'], requireConfirmation: true }),
     err => err.code === 'PAID_MODEL_BLOCKED'
   )
+  assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-hydrogen', 'gemini-helium'] })
+  assert.throws(
+    () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-carbon'] }),
+    /non-free-tier/
+  )
   const okGuard = assertFreeTierGuard({
     env: { SAGA_FREE_TIER_CONFIRMED: '1' },
     models: [
@@ -1153,7 +1158,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
       throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
     }
     for(let i=0;i<2;i++){
-      await assert.rejects(run({cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs',invokeGemini:interrupted}),/quota exhausted/)
+      await assert.rejects(run({cache:createEngineCache({cacheDir}),editorialCacheKey:'same-inputs',invokeGemini:interrupted}),/free quota/)
       assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
     }
     assert.equal(roles.filter(r=>r==='single_pass').length,1)

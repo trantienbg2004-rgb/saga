@@ -545,6 +545,7 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   maxAvgSentenceLength:13.5,
   maxSingleSentenceLength:22,
   minA1A2TypesPct:75,
+  minCoveragePct:93, // reading research puts comfortable comprehension near 95% known words; the tuner aims there, the gate allows two points
   maxC1PlusTypesPct:5.0,
   maxC1PerPage:2,
   maxHeadlineC1NonTopic:0,
@@ -557,6 +558,7 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   maxAvgSentenceLength:16.0,
   maxSingleSentenceLength:25,
   minA1ToB2TypesPct:84,
+  minCoveragePct:93,
   maxC1PlusTypesPct:8.0,
   maxC1PerPage:3,
   minGapAboveA:0.22
@@ -836,6 +838,9 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
    if(sc>=4)b2Plus++
   }
   const typeCount=Math.max(1,uniqueTypes.size)
+  // Share of running words the reader already knows at the top of this level; names, function words and the story's key terms count as known.
+  const known=lvl==='A1-A2'?2:lvl==='B1-B2'?4:6
+  const coveragePct=Number((100*(1-contentLemmas.filter(({lemma,band})=>ABS_BAND_SCORE[band]>known&&!levelTopics.has(lemma)).length/Math.max(1,totalWords))).toFixed(1))
   const meanBand=Number((sumScore/typeCount).toFixed(2))
   const avgSentenceLength=totalWords?Number((totalWords/sentenceCount).toFixed(2)):0
   const a1a2TypesPct=Number(((a1a2/typeCount)*100).toFixed(1))
@@ -892,7 +897,7 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
 
   metrics[lvl]={
    difficulty,meanBand,avgSentenceLength,maxSentenceLength,typeCount:uniqueTypes.size,
-   a1a2TypesPct,a1ToB2TypesPct,c1PlusTypesPct,b2PlusTypesPct,
+   coveragePct,a1a2TypesPct,a1ToB2TypesPct,c1PlusTypesPct,b2PlusTypesPct,
    c1PlusCount:c1Plus,c1Words,maxC1PerPage,maxC2PerPage,maxSemiPerPage,pageB1Details,pageC1Details,pageC2Details,pageSemiDetails,
    headlineC1NonTopic:[...hC1NonTopic],headlineC1Topic:[...hC1Topic],headlineC2NonTopic:[...hC2NonTopic],
    maskedFkgl
@@ -909,6 +914,7 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
  if(mA.avgSentenceLength>tA.maxAvgSentenceLength)addErr('A1-A2',`A1-A2 avgSentenceLength ${mA.avgSentenceLength} > max ${tA.maxAvgSentenceLength}`)
  if(mA.maxSentenceLength>tA.maxSingleSentenceLength)addErr('A1-A2',`A1-A2 maxSentenceLength ${mA.maxSentenceLength} > max ${tA.maxSingleSentenceLength}`)
  if(mA.a1a2TypesPct<tA.minA1A2TypesPct)addErr('A1-A2',`A1-A2 a1a2TypesPct ${mA.a1a2TypesPct}% < min ${tA.minA1A2TypesPct}%`)
+ for(const [l,m,t] of [['A1-A2',mA,tA],['B1-B2',mB,tB]])if(m.coveragePct<(t.minCoveragePct??0))addErr(l,`${l} known-word coverage ${m.coveragePct}% < min ${t.minCoveragePct}%`)
  if(mA.c1PlusTypesPct>tA.maxC1PlusTypesPct)addErr('A1-A2',`A1-A2 c1PlusTypesPct ${mA.c1PlusTypesPct}% > max ${tA.maxC1PlusTypesPct}% [${mA.c1Words.slice(0,8).join(', ')}]`)
  if(mA.maxC1PerPage>tA.maxC1PerPage)addErr('A1-A2',`A1-A2 maxC1PerPage ${mA.maxC1PerPage} > max ${tA.maxC1PerPage}`)
  if(mA.maskedFkgl>tA.softMaxMaskedFkgl)warnings.push(`A1-A2 soft warning: maskedFkgl ${mA.maskedFkgl} > ${tA.softMaxMaskedFkgl}`)

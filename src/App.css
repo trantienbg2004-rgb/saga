@@ -8179,6 +8179,47 @@
   cursor: pointer;
 }
 
+/* Offer to reopen the half-read story; floats over the page so the reading layout never moves. */
+.resume-prompt {
+  position: absolute;
+  z-index: 5;
+  inset: auto 12px 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--accent-brand);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.resume-prompt p {
+  margin: 0 0 10px;
+}
+
+.resume-prompt div {
+  display: flex;
+  gap: 8px;
+}
+
+.resume-prompt button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.resume-prompt-no {
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+
 /* --- Dual Geometry Enforcement for Interactive Controls Across All Tabs --- */
 .app-shell .saga-level-btn,
 .app-shell .saga-level-seg {
