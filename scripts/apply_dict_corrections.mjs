@@ -23,7 +23,15 @@ export function trimCutExample(definition) {
   return cut.length >= 12 ? cut : text
 }
 
-export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict'), corrections }) {
+// The source wiki is open to anyone: it carries empty stubs, vandalism and sex slang that no article uses.
+const UNUSABLE_RE = /needs someone to add to it|\byour mom\b|master ?baiting/i
+const OBSCENE_RE = /\b(?:(?:mother)?fuck\w*|(?:bull)?shit\w*|cunts?|assholes?|blowjobs?|handjobs?|masturbat\w*|orgasm\w*|porn\w*|ejaculat\w*|spank\w*|semen|penis\w*|vagina\w*|anal (?:sex|hair)|sexual intercourse|(?:have|has|having|had) sex|sexy|promiscuous|farts?|sex toy|nigg(?:a|er)\w*|faggots?|lol|incel|flaccid|bitchy)\b/i
+// Health, law and history articles need these words explained.
+const BODY_AND_LAW = new Set('adultery adulterous asexual cervix circumcise circumcised circumcision coitus condom contraceptive contraception copulate consummate ejaculate ejaculation erection expletive faeces feces foreskin fornicate fornication fornicator genital genitals hymen impotent incest intercourse lover mate menses menstruation episiotomy penetration penile penis phallic phallus pornographic pornography prepuce promiscuous prostitute rape reproduce rut semen seminal sexually sperm sterile succubus suppository tampon underage urethra vagina'.split(' '))
+export const isUnusableSense = (word, definition) =>
+  UNUSABLE_RE.test(definition) || (!BODY_AND_LAW.has(word) && OBSCENE_RE.test(definition))
+
+export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict'), corrections, learner = {} }) {
   const changed = []
   const shards = new Map()
   const shard = word => {
@@ -61,11 +69,28 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     s.dirty = true
     changed.push(`+${word}`)
   }
+  for (const [word, rows] of Object.entries(corrections.replaceSenses || {})) {
+    const s = shard(word)
+    for (const [pattern, p, d] of rows) {
+      const sense = s.data[word]?.m.find(x => new RegExp(pattern).test(x.d))
+      if (!sense) continue
+      Object.assign(sense, { p, d })
+      s.dirty = true
+      changed.push(`replace:${word}`)
+    }
+  }
   // Extraction cut the examples off some meanings: "that farms, as." -> "that farms."
   for (const file of fs.readdirSync(dictDir).filter(f => /^[a-z_]{2}\.json$/.test(f))) {
     const s = shard(file.slice(0, 2).replace('_', ''))
     if (path.basename(s.file) !== file) continue
     for (const [word, record] of Object.entries(s.data)) {
+      const usable = (record.m || []).filter(sense => !isUnusableSense(word, sense.d))
+      if (usable.length !== (record.m || []).length) {
+        if (usable.length) record.m = usable
+        else delete s.data[word]
+        s.dirty = true
+        changed.push(`unusable:${word}`)
+      }
       for (const sense of record.m || []) {
         const trimmed = trimCutExample(sense.d)
         if (trimmed === sense.d) continue
@@ -116,6 +141,33 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
     s.dirty = true
     changed.push(`order:${word}`)
   }
+  // Meanings written for learners replace the wiki's for the same word; its sound and level stay.
+  for (const [word, senses] of Object.entries(learner)) {
+    if (!senses.length) continue
+    const s = shard(word)
+    const old = s.data[word] || {}
+    const m = senses.map(({ p, d, e, k }) => {
+      const i = old.m?.find(x => x.p === p && x.i)?.i
+      return { p, d, e, k, ...(i ? { i } : {}) }
+    })
+    if (JSON.stringify(old.m) === JSON.stringify(m)) continue
+    s.data[word] = { ...old, m }
+    s.dirty = true
+    changed.push(`learner:${word}`)
+  }
+  // Example sentences of the other words; the ones a learner entry replaced are not needed.
+  const usageFile = path.join(dictDir, 'usage-examples.json')
+  if (fs.existsSync(usageFile)) {
+    const usage = JSON.parse(fs.readFileSync(usageFile, 'utf8'))
+    const kept = Object.fromEntries(Object.entries(usage)
+      .filter(([word]) => !learner[word]?.length)
+      .map(([word, notes]) => [word, notes.filter(([, d, e]) => !isUnusableSense(word, d) && !isUnusableSense(word, e))])
+      .filter(([, notes]) => notes.length))
+    if (JSON.stringify(kept) !== JSON.stringify(usage)) {
+      fs.writeFileSync(usageFile, JSON.stringify(kept))
+      changed.push('usage-examples')
+    }
+  }
   for (const s of shards.values()) if (s.dirty) fs.writeFileSync(s.file, JSON.stringify(s.data))
 
   const lemmaFile = path.join(dictDir, 'lemmas.json')
@@ -156,6 +208,8 @@ export function applyDictCorrections({ dictDir = path.join(ROOT, 'public', 'dict
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const corrections = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'dict_corrections.json'), 'utf8'))
-  const changed = applyDictCorrections({ corrections })
+  const learnerFile = path.join(ROOT, 'data', 'learner_senses.json')
+  const learner = fs.existsSync(learnerFile) ? JSON.parse(fs.readFileSync(learnerFile, 'utf8')) : {}
+  const changed = applyDictCorrections({ corrections, learner })
   console.log(`[dict] ${changed.length} change(s)${changed.length ? `: ${changed.join(', ')}` : ''}`)
 }

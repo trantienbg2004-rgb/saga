@@ -8,51 +8,58 @@
   "passivated": "passivate",
   "passivating": "passivate"
  },
- "overrideLemmas": {"founded":"found","losing":"lose","being":"be","using":"use"},
+ "overrideLemmas": {
+  "founded": "found",
+  "losing": "lose",
+  "being": "be",
+  "using": "use"
+ },
  "removeLemmaLinks": {
-   "species": "specie",
-   "able": "can",
-   "arrive": "arrival",
-   "bad": "bid",
-   "band": "bind",
-   "bare": "bear",
-   "bear": "bare",
-   "bee": "be",
-   "circle": "words",
-   "crown": "crow",
-   "dive": "dove",
-   "drug": "drag",
-   "fit": "fight",
-   "furthermore": "further",
-   "have": "had",
-   "lamp": "limp",
-   "leave": "left",
-   "lie": "lay",
-   "lose": "lost",
-   "low": "laugh",
-   "must": "ought",
-   "none": "have",
-   "ought": "owe",
-   "own": "owe",
-   "past": "pass",
-   "pen": "pan",
-   "quality": "none",
-   "ride": "rid",
-   "see": "saw",
-   "sheep": "shoop",
-   "sheet": "shit",
-   "shoot": "shot",
-   "shore": "shears",
-   "span": "spin",
-   "stamina": "stamen",
-   "straight": "stretch",
-   "stroke": "strike",
-   "toll": "tell",
-   "unknown": "unknow",
-   "unseen": "unsee"
+  "species": "specie",
+  "able": "can",
+  "arrive": "arrival",
+  "bad": "bid",
+  "band": "bind",
+  "bare": "bear",
+  "bear": "bare",
+  "bee": "be",
+  "circle": "words",
+  "crown": "crow",
+  "dive": "dove",
+  "drug": "drag",
+  "fit": "fight",
+  "furthermore": "further",
+  "have": "had",
+  "lamp": "limp",
+  "leave": "left",
+  "lie": "lay",
+  "lose": "lost",
+  "low": "laugh",
+  "must": "ought",
+  "none": "have",
+  "ought": "owe",
+  "own": "owe",
+  "past": "pass",
+  "pen": "pan",
+  "quality": "none",
+  "ride": "rid",
+  "see": "saw",
+  "sheep": "shoop",
+  "sheet": "shit",
+  "shoot": "shot",
+  "shore": "shears",
+  "span": "spin",
+  "stamina": "stamen",
+  "straight": "stretch",
+  "stroke": "strike",
+  "toll": "tell",
+  "unknown": "unknow",
+  "unseen": "unsee"
  },
  "excludeSenses": {
-  "peaceful": ["^A Muslim;"]
+  "peaceful": [
+   "^A Muslim;"
+  ]
  },
  "remove": {
   "bolstered": "One-word stub (Padded.) that hid the verb bolster",
@@ -1939,8 +1946,15 @@
   }
  },
  "first": {
-  "european": ["from Europe[.]$", "^Related to Europe[.]$"],
-  "peaceful": ["^Not at war", "^A place or person", "^Inclined to peace"],
+  "european": [
+   "from Europe[.]$",
+   "^Related to Europe[.]$"
+  ],
+  "peaceful": [
+   "^Not at war",
+   "^A place or person",
+   "^Inclined to peace"
+  ],
   "lead": [
    "^Showing or telling"
   ],
@@ -1975,6 +1989,43 @@
   "look after": [
    "phrasal verb",
    "To care for; to keep safe."
+  ]
+ },
+ "replaceSenses": {
+  "rule": [
+   [
+    "master baiting",
+    "noun",
+    "A rule is a statement that tells people what they must, may or must not do."
+   ]
+  ],
+  "continent": [
+   [
+    "your mom",
+    "noun",
+    "A continent is one of the main large areas of land on Earth, such as Africa or Asia."
+   ]
+  ],
+  "flexibility": [
+   [
+    "blowjob",
+    "noun",
+    "Flexibility is the ability to bend easily, or to change easily when things are different."
+   ]
+  ],
+  "accost": [
+   [
+    "have sex",
+    "verb",
+    "If you accost someone, you go up to them and speak to them in a rude or threatening way."
+   ]
+  ],
+  "continue": [
+   [
+    "video ?game",
+    "verb",
+    "To keep doing something, or to go on happening without stopping."
+   ]
   ]
  }
 }

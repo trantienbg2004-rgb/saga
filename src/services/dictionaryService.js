@@ -186,7 +186,7 @@ const IRREGULAR_LEMMAS = {
 
 const CEFR_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
 
-function lookupCefr(term, lemmaMap = null, shardCefr = '') {
+export function lookupCefr(term, lemmaMap = null, shardCefr = '') {
   const clean = normalizeLookupTerm(term)
   if (clean && CEFR_OVERRIDE_MAP[clean]) return CEFR_OVERRIDE_MAP[clean]
 
@@ -1083,14 +1083,15 @@ function formatShardRecord(word, record, fromLemma = '') {
   const ipa = record?.ipa || ''
   const cefr = String(record?.c || '').trim().toUpperCase()
   const rawMeanings = Array.isArray(record?.m) ? record.m : []
-  const notes = Object.hasOwn(learnerSenses, word) ? learnerSenses[word] : []
+  // Entries written for learners ("k") are complete; the older notes only patch the wiki entries.
+  const notes = Object.hasOwn(learnerSenses, word) && !rawMeanings.some(m => m.k) ? learnerSenses[word] : []
   const supplemental = notes.map(([terms,d,e,p='noun']) => ({p,d,e,cues:terms.split(' ')}))
   return [...rawMeanings, ...supplemental]
     .filter(item => item && item.d && item.d !== 'A mammal that lives in watch.' && !/^This short (?:entry|section)\b/i.test(item.d))
     .map(item => ({
       definition: item.d,
       en_def: item.d,
-      cues: item.cues,
+      cues: item.k || item.cues, // words that often stand near this sense
       vi_context: '',
       example: item.e || '',
       partOfSpeech: item.p || record?.p || '',
@@ -1411,7 +1412,7 @@ export async function lookupDictionaryTerm(
             type: 'word',
             pos: String(primary.partOfSpeech || entry.pos || '').trim(),
             ipa: String(entry.ipa || '').trim(),
-            cefr: String(entry.cefr || resolveCefrLevel(cand, cand) || '').trim(),
+            cefr: String(entry.cefr || lookupCefr(cand) || '').trim(),
             vi_context: '',
             en_def: String(primary.definition || '').trim(),
             options: ordered.map(opt => ({

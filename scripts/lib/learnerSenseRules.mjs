@@ -1,0 +1,25 @@
+/** What a definition written for an English learner must look like. Used by the builder and by the tests. */
+import { lookupCefr } from '../../src/services/dictionaryService.js'
+import { isUnusableSense } from '../apply_dict_corrections.mjs'
+
+export const SENSE_POS = ['noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'num', 'intj']
+const EASY = new Set(['A1', 'A2', 'B1'])
+const wordsOf = text => String(text || '').toLowerCase().match(/[a-z]+(?:['’][a-z]+)?/g) || []
+const isHard = word => word.length > 3 && !EASY.has(lookupCefr(word))
+
+export function senseFaults(word, sense) {
+  const faults = []
+  const d = String(sense?.d || ''), e = String(sense?.e || '')
+  const dWords = wordsOf(d), eWords = wordsOf(e)
+  const stem = word.length > 4 ? word.slice(0, Math.max(4, word.length - 2)) : word
+  if (!SENSE_POS.includes(sense?.p)) faults.push('part of speech')
+  if (dWords.length < 1 || dWords.length > 20) faults.push('definition length')
+  if (!/^[A-Z].*[.)]$/.test(d)) faults.push('definition is not a clean sentence')
+  if (word.length > 4 && dWords.some(w => w.startsWith(word))) faults.push('definition uses the word itself')
+  if ([...new Set(dWords.filter(isHard))].length > (word.length > 3 && isHard(word) ? 2 : 1)) faults.push('definition uses hard words')
+  if (eWords.length < 4 || eWords.length > 16 || !/^[A-Z"“].*[.!?]["”]?$/.test(e)) faults.push('example')
+  // Irregular forms (went, children) share no stem; the reviewer checks those.
+  if (word.length > 5 && !eWords.some(w => w.startsWith(stem))) faults.push('example does not use the word')
+  if (isUnusableSense(word, d) || isUnusableSense(word, e)) faults.push('unsuitable')
+  return faults
+}
