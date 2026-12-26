@@ -1,7 +1,8 @@
 // Stage only: plan the prepared topics with the small models and print the plans.
 import fs from 'node:fs'
 import { planStory } from './wiki/planStory.mjs'
-import { pairedPassages, openingFor } from './publish_wiki_batch.mjs'
+import { pairedPassages } from './publish_wiki_batch.mjs'
+import { openingFor } from './wiki/editorialBrief.mjs'
 const KEY = (process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEYS || '').split(/[\s,]+/)[0]
 const wait = ms => new Promise(r => setTimeout(r, ms))
 let used = 0
