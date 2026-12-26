@@ -103,7 +103,7 @@ export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
 }
 
 /** Turns quoted review issues into the exact sentences or headlines to correct; null when an issue cannot be located. */
-export function reviewRows(variants,issues,photoCaptions=[]){
+export function reviewRows(variants,issues,photos=[]){
  const rows=new Map(),key=t=>t.toLowerCase().replace(/[‘’]/g,"'").replace(/[“”"]/g,'').replace(/\s+/g,' ').trim().replace(/[.,;:!?]+$/,'')
  for(const issue of issues){
   const m=issue.match(/^([^:]+):(\d+): [a-z ]+ "([^]*?)"(?: \(source: "[^]*?"\))?: ([^]*)$/),variant=variants[m?.[1]],page=Number(m?.[2])-1
@@ -113,7 +113,8 @@ export function reviewRows(variants,issues,photoCaptions=[]){
   const hits=parts.flatMap((s,i)=>key(s).includes(quote)||(key(s).length>12&&quote.includes(key(s)))?[i]:[])
   const targets=hits.length?hits.map(index=>({id:m[1][0]+(page+1)+'_'+(index+1),index,text:parts[index].trim()})):key(variant.headline).includes(quote)?[{id:m[1][0]+'_headline',index:-1,text:variant.headline}]:[]
   // One photo serves the three levels, so its caption is corrected once for all of them.
-  if(!targets.length&&key(variant.pages[page].caption||'').includes(quote))targets.push({id:'caption_'+(page+1),index:-2,text:variant.pages[page].caption,photoRecord:photoCaptions[page]||''})
+  const shown=photos[page]?.caption||variant.pages[page].caption||''
+  if(!targets.length&&key(shown).includes(quote))targets.push({id:'caption_'+(page+1),index:-2,text:shown,photoRecord:photos[page]?.record||''})
   if(!targets.length)return null
   for(const t of targets){
    const row=rows.get(t.id)||{...t,level:m[1],page,evidenceIds:variant.pages[page].evidenceIds,problems:[]}
