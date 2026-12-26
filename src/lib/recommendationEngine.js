@@ -40,7 +40,7 @@ export function rankRecommendations(items,{profile={categories:{}},seen=new Set(
  }
  return output
 }
-// 15% exploration is chosen from older shards/older items, then shuffled into
+// 15% exploration is chosen from the lower half of the ranking, then shuffled into
 // the ranked stream. The rest is ordered by freshness + interest + diversity.
 // Seen history is an absolute exclusion until no unread catalog item remains.
 export function pickGlobalCandidates(entries,{seen=new Set(),loaded=new Set(),seenAt=new Map(),profile={categories:{}},recent=[],count=100,now=Date.now(),random=Math.random,avoidSameDay=false}={}){
@@ -53,7 +53,7 @@ export function pickGlobalCandidates(entries,{seen=new Set(),loaded=new Set(),se
  if(!pool.length)return {items:[],fallback,hasUnread:unread.length>0}
  const scored=pool.map(item=>({item,score:fallback?-(seenAt.get(item.id)||0):freshness(item,now)+interest(item,profile)+(random()-.5)*10}))
  scored.sort((a,b)=>b.score-a.score)
- const oldPool=fallback?[]:[...scored].sort((a,b)=>(Date.parse(a.item.publishedAt)||0)-(Date.parse(b.item.publishedAt)||0)).slice(0,Math.max(1,Math.ceil(scored.length*.5)))
+ const oldPool=fallback?[]:scored.slice(Math.floor(scored.length/2))
  const exploreN=fallback?0:Math.min(Math.round(count*.15),oldPool.length)
  const exploration=[]
  for(let i=0;i<exploreN;i++){
