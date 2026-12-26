@@ -745,7 +745,7 @@ export function createLLMRouter({
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
     // A writer call that fits one Groq minute window takes the strong text model first.
     const groqWriter = writerTokens > 0 && writerTokens + GROQ_WRITER_MIN_OUTPUT <= GROQ_WRITER_TOTAL_CAP
-    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review'].includes(role)
+    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review', 'glossary'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
@@ -866,7 +866,7 @@ export function createLLMRouter({
         model,
         fetchImpl: countedFetch('gemini', role, model, attempt),
         ...(/^gemini-3.*flash-lite/.test(model) && ['vision','single_pass','multi_level_patch','review_patch'].includes(role)
-          ? { thinkingConfigOverride: { thinkingLevel: role === 'single_pass' || role === 'vision' ? 'LOW' : 'MINIMAL' } }
+          ? { thinkingConfigOverride: { thinkingLevel: ['single_pass', 'vision', 'multi_level_patch', 'review_patch'].includes(role) ? 'LOW' : 'MINIMAL' } }
           // The article writer plans briefly; MEDIUM spent 13K tokens thinking and cut the article off.
           : role === 'single_pass' ? { thinkingConfigOverride: { thinkingLevel: 'LOW' } } : {}),
         timeoutMs,
