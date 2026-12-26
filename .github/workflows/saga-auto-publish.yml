@@ -2,12 +2,9 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run every 3 hours at minute 55 (avoids top-of-hour queue congestion).
-    # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
-    # - Phase 1 (BOOTSTRAP, total < 200): 25 articles/run, maxCandidates 50
-    # - Phase 2 (GROWTH, 200 <= total < 1000): 15 articles/run, maxCandidates 35
-    # - Phase 3 (MAINTENANCE, total >= 1000): 3 articles/run, maxCandidates 10
-    - cron: '55 */3 * * *'
+    # Every 3 hours. The 08:10 UTC run comes right after Google renews the free daily quota (08:00 UTC in winter,
+    # 07:00 in summer) and does most of the day's work; the others use what is left and resume interrupted drafts.
+    - cron: '10 2-23/3 * * *'
   workflow_dispatch:
     inputs:
       count:
