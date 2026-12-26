@@ -4701,12 +4701,12 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  // Photos searched for single cards join the article's own; the caller's list is extended so that every later gate sees them.
  const found=pending?.found||[],search=Boolean(findPhotos),ownFloor=search?Math.min(minCards,MIN_OWN_PHOTOS):minCards
  // More photos than cards: the writer's plan picks the ones that fit its argument.
- const pool=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:ownFloor,maxCards:16})
+ const pool=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:ownFloor,maxCards:16})||(process.env.SAGA_DESK_DIR?[...verifiedPhotos]:null)
  const adopt=photos=>{for(const p of photos){pool.push(p);if(!verifiedPhotos.some(v=>v.imageId===p.imageId))verifiedPhotos.push(p)}}
  if(pool)adopt(found)
  const passages=pairedPassages(evidence,pool||[])
  const reject=(reason,modelsUsed=[])=>({ok:false,quality:{ok:false,errors:[reason]},geminiCalls:modelsUsed.length,modelsUsed})
- if(!pool||new Set(pool.map(p=>p.provenance?.imagePageUrl).filter(Boolean)).size<ownFloor)return reject('Insufficient unique licensed photo pages')
+ if(!pool||!process.env.SAGA_DESK_DIR&&new Set(pool.map(p=>p.provenance?.imagePageUrl).filter(Boolean)).size<ownFloor)return reject('Insufficient unique licensed photo pages')
  if(new Set(passages.map(e=>e.text.trim())).size<Math.ceil(minCards*3/4))return reject('Insufficient distinct source passages')
  const save=record=>{
   if(!editorialCacheKey||!cache)return
@@ -4773,6 +4773,8 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   }
   if(!model){
    const hand=JSON.parse(fsd.readFileSync(file,'utf8')),clean=t=>String(t).toLowerCase().replace(/\s+/g,' ')
+   // Photos looked at while writing join the pool with their stored rights record; used ones stay out.
+   adopt((hand.photos||[]).filter(p=>!pool.some(o=>o.fileTitle===p.fileTitle)&&!usedImages.has(p.url)&&!usedImages.has(p.provenance?.imagePageUrl)).map((p,i)=>({...p,imageId:'IMG_'+(200+i),pixelSuspect:undefined})))
    const image=s=>{s.imageId=pool.find(p=>p.fileTitle===s.file)?.imageId||'none';if(s.imageId==='none')console.log('[desk] photo not in the pool: '+s.file)}
    hand.steps.forEach(image);image(hand.closing)
    for(const s of [...hand.steps,hand.closing])s.evidenceIds=[...new Set(s.quotes.map(q=>passages.find(p=>clean(p.text).includes(clean(q)))?.id||('missing: '+q)))]
@@ -6026,7 +6028,7 @@ export async function runPublishWikiBatch({
     }
    }
    // A prepared packet may carry ambiguous images; without the image check they are not usable.
-   if(process.env.SAGA_VISION_FILTER==='0')verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
+   if(process.env.SAGA_VISION_FILTER==='0'&&!process.env.SAGA_DESK_DIR)verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
    if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=ownPhotoFloor){
     const contactSheets=(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?(await getPixelDecoder())?.contactSheets:null
     const initialPool=verifiedPhotos

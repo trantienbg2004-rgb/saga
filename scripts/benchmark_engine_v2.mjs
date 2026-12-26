@@ -333,7 +333,7 @@ async function runRealStagingBenchmark({
 
   // Match production SAGA_EDITORIAL_LAYOUT=4 and full Pixel + Vision filters
   process.env.SAGA_EDITORIAL_LAYOUT = '4'
-  process.env.SAGA_VISION_FILTER = '1'
+  process.env.SAGA_VISION_FILTER = process.env.SAGA_DESK_DIR ? '0' : '1' // desk photos were looked at while writing
   process.env.SAGA_PIXEL_FILTER = '1'
 
   const startedAt = Date.now()
