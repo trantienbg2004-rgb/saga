@@ -20,10 +20,12 @@ jobs:
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
-        run: node scripts/build_learner_dictionary.mjs $(cat .learner-args)
+        run: node $(cat .learner-args)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: learner
-          path: data/learner_senses.json
+          path: |
+            data/learner_senses.json
+            data/learner_more.json
           retention-days: 10
