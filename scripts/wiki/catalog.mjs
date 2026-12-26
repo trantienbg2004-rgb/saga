@@ -13,7 +13,6 @@ const catalogHash=(entries,stories)=>hash({entries:entries.map(row=>[row.id,row.
 const levels=['A1-A2','B1-B2','C1-C2']
 export const WIKI_TARGET_STORIES=200
 export const WIKI_TARGET_PER_TOPIC=15
-export const MAX_ACTIVE_MANIFEST_STORIES=60
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
 export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
 export const EDITORIAL_PROFILE_LORE_CARDS_V3='lore-cards-v3'
@@ -27,41 +26,6 @@ export const canonicalStoryKey=item=>{
  return sid?`open:${origin}:${sid}`:''
 }
 
-export function partitionMonthlyArchives(stories,{maxActive=MAX_ACTIVE_MANIFEST_STORIES}={}){
- const list=Array.isArray(stories)?[...stories]:[]
- list.sort((a,b)=>(Date.parse(b?.publishedAt||'')||0)-(Date.parse(a?.publishedAt||'')||0))
- const activeStories=list.slice(0,maxActive)
- const overflow=list.slice(maxActive)
- if(!overflow.length)return {activeStories,archives:[],archiveShards:[]}
- const byMonth=new Map()
- for(const story of overflow){
-  const iso=typeof story?.publishedAt==='string'&&/^\d{4}-\d{2}/.test(story.publishedAt)?story.publishedAt:'1970-01-01T00:00:00.000Z'
-  const month=iso.slice(0,7)
-  if(!byMonth.has(month))byMonth.set(month,[])
-  byMonth.get(month).push(story)
- }
- const archiveShards=[...byMonth.entries()]
-  .sort((a,b)=>b[0].localeCompare(a[0]))
-  .map(([month,items])=>({
-   month,
-   path:`/wiki-reader/archive/${month}.json`,
-   count:items.length,
-   stories:items
-  }))
- const archives=archiveShards.map(({month,path:archivePath,count})=>({month,path:archivePath,count}))
- return {activeStories,archives,archiveShards}
-}
-
-async function writeMonthlyArchiveShards(dir,stories){
- const {archives,archiveShards}=partitionMonthlyArchives(stories)
- if(!archiveShards.length)return []
- const archiveDir=path.join(dir,'archive')
- await fs.mkdir(archiveDir,{recursive:true})
- for(const shard of archiveShards){
-  await writeFileAtomic(path.join(archiveDir,`${shard.month}.json`),JSON.stringify(shard.stories)+'\n')
- }
- return archives
-}
 export const wikiTargetMet=(total,counts)=>total>=WIKI_TARGET_STORIES&&
  WIKI_TOPICS.every(topic=>(counts?.[topic]||0)>=WIKI_TARGET_PER_TOPIC)
 const exists=async file=>fs.access(file).then(()=>true,()=>false)
@@ -297,11 +261,10 @@ async function writeFileAtomic(filePath,content){
    story.pages.filter(page=>page.image).length,0)
   const contentHash=catalogHash(entries,allStories)
   const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
-  const archives=await writeMonthlyArchiveShards(before.dir,allStories)
   await writeFileAtomic(path.join(before.dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
   const manifest={feedType:'wiki',editorialVersion:2,ready,targetStories:WIKI_TARGET_STORIES,
    targetPerTopic:WIKI_TARGET_PER_TOPIC,targetMet,total:entries.length,chunks:nextShard,
-   withVerifiedPhoto:entries.length,verifiedImageCount,byTopic:counts,archives,contentHash,catalogIndex:indexName,catalogIndexVersion:3,
+   withVerifiedPhoto:entries.length,verifiedImageCount,byTopic:counts,contentHash,catalogIndex:indexName,catalogIndexVersion:3,
    updatedAt:now.toISOString(),licenseNotice:'Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights.'}
   await writeFileAtomic(path.join(before.dir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n')
   // Preserve previous catalog indexes and all referenced shards; clean ONLY verified temp/uncommitted orphan files
@@ -583,7 +546,6 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
  const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
  // Stale monthly shards would keep serving removed stories.
  await fs.rm(path.join(dir,'archive'),{recursive:true,force:true})
- const archives=await writeMonthlyArchiveShards(dir,verified)
 
  await fs.writeFile(path.join(dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
  const manifest={
@@ -598,7 +560,6 @@ export async function rewriteWikiCatalog(base,cleanStories,{now=new Date()}={}){
   withVerifiedPhoto:entries.length,
   verifiedImageCount,
   byTopic:counts,
-  archives,
   contentHash,
   catalogIndex:indexName,
   catalogIndexVersion:3,

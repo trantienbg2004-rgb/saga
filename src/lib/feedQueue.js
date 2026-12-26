@@ -80,8 +80,7 @@ export async function fetchManifest(fetchImpl, baseUrl, nonce = Date.now(), feed
     ready: manifest.ready, feedType: manifest.feedType, newsOnly: manifest.newsOnly === true, sourceCount: manifest.sourceCount, editorialVersion: Number(manifest.editorialVersion || 0),
     withVerifiedPhoto: Number(manifest.withVerifiedPhoto || 0), sourcePhotosOnly: manifest.sourcePhotosOnly === true, contentHash: manifest.contentHash || '',
     indexFile: manifest.catalogIndex === 'catalog-index.json' || /^catalog-index-[0-9a-f]{12}\.json$/.test(manifest.catalogIndex || '') ? manifest.catalogIndex : '',
-    indexHash: manifest.catalogIndexHash || '', byTopic: manifest.byTopic || {},
-    archives: Array.isArray(manifest.archives) ? manifest.archives : []}
+    indexHash: manifest.catalogIndexHash || '', byTopic: manifest.byTopic || {}}
 }
 
 const FRESH_WINDOW_MS = 72 * 3600 * 1000
@@ -142,16 +141,6 @@ export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now
   }
 
   return [...fresh, ...interleaved]
-}
-
-export async function fetchArchiveShard(fetchImpl, baseUrl, archivePath) {
-  if (!archivePath) return []
-  const cleanBase = String(baseUrl || '/').replace(/\/$/, '')
-  const cleanPath = archivePath.startsWith('/') ? archivePath : `/${archivePath}`
-  const response = await fetchWithTimeout(fetchImpl, `${cleanBase}${cleanPath}`, { cache: 'no-cache' })
-  if (!response.ok) throw new Error(`Archive shard HTTP ${response.status}`)
-  const items = await response.json()
-  return validStories(items) ? items : []
 }
 
 async function fetchChunk(fetchImpl, baseUrl, chunkNumber, updatedAt, feedPath = 'feed') {
