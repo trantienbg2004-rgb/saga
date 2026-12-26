@@ -1,1 +1,1 @@
-npm ci --no-audit --no-fund >/dev/null 2>&1; node scripts/fill_learner_dictionary.mjs
+node probe.mjs
