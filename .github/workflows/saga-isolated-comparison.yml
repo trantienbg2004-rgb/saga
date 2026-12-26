@@ -58,6 +58,7 @@ jobs:
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
+          sed -E "s/(AIza|gsk_)[A-Za-z0-9_-]+/[key]/g" "$RUNNER_TEMP/paired.log" > "$out/run.log"
           git diff --exit-code --quiet -- data public
           if [ -f "$out/current.json" ]; then
             node -e "const r=require(process.argv[1]);console.log({tried:r.scannedCount,passed:r.publishedPassedAllGates,http:r.httpAiRequests,measured:r.measuredTokens,stop:r.stopReason})" "$out/current.json" >> "$GITHUB_STEP_SUMMARY"
