@@ -1,1 +1,1 @@
-node scripts/rank_wiki_queue.mjs --batches=17 | sed s/^/HTTP_/
+node scripts/build_learner_dictionary.mjs --limit=7760 --minutes=54

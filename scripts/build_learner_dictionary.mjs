@@ -72,7 +72,7 @@ let requests = 0
 const lastCall = new Map()
 async function ask(model, system, prompt, schema) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const wait = (lastCall.get(model) || 0) + 6_000 - Date.now()
+    const wait = (lastCall.get(model) || 0) + 9_000 - Date.now()
     if (wait > 0) await sleep(wait)
     lastCall.set(model, Date.now())
     requests++
