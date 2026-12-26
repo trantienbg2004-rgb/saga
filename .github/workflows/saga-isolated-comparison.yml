@@ -8,7 +8,7 @@ jobs:
   compare:
     if: github.actor == github.repository_owner && vars.SAGA_FREE_TIER_CONFIRMED == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
           key: saga-yield-21-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: saga-yield-21-
       - name: Validate unedited candidates in temporary catalogs
-        timeout-minutes: 20
+        timeout-minutes: 50
         env:
           GEMINI_MODEL: gemini-3.5-flash-lite
           GEMINI_FALLBACK_MODELS: gemini-3.1-flash-lite
@@ -42,7 +42,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '90'
+          SAGA_MAX_HTTP_AI_REQUESTS: '120'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
@@ -55,7 +55,7 @@ jobs:
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
           offset=0
-          limit=12
+          limit=16
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
