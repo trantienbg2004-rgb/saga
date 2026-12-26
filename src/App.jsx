@@ -6,6 +6,7 @@ import './App.css'
 import './styles/soft-tabs.css'
 import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
+import { clearResume, loadResume, trackResume } from './lib/resumeReading.js'
 import { safeLocalStorage } from './lib/safeStorage.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
@@ -945,6 +946,7 @@ function App() {
   const historyReadyRef = useRef(false)
   const [page, setPage] = useState(0)
   const [pageMotion, setPageMotion] = useState(null)
+  const [resume, setResume] = useState(() => loadResume(safeLocalStorage()))
   const [articlePlaying, setArticlePlaying] = useState(false)
   const [activeSentenceIndex, setActiveSentenceIndex] = useState(null)
   const articleReaderRef = useRef(null)
@@ -1738,6 +1740,14 @@ function App() {
       }).catch(() => {})
     }
   }, [storyIndex, story])
+  useEffect(() => {
+    if (!story) return
+    trackResume(safeLocalStorage(), { id: storyId(story), title: displayHeadline(story), page, pageCount: story.pages?.length || 0 })
+    // Moving on in another story is an answer too: stop asking.
+    if (page > 0 || storyIndex > 0) setResume(null)
+  }, [story, storyIndex, page])
+  // A story withdrawn from the catalogue must not be offered.
+  const resumeEntry = resume && story && (poolsRef.current[0]?.index || []).find(entry => entry.id === resume.id)
   useEffect(() => {
     if (tab !== 'read' || !historyReadyRef.current || !stories.length || feedFailedRef.current || feedRetrying) return
     const remaining = queuedUnread(stories.length, storyIndex)
@@ -2958,14 +2968,14 @@ function App() {
     }
   }
 
-  const openStoryFromReview = async (targetStoryId, targetTitle) => {
+  const openStoryFromReview = async (targetStoryId, targetTitle, startPage = 0) => {
     const matchStory = s =>
       (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
     const idx = storiesRef.current.findIndex(matchStory)
     if (idx >= 0) {
       storyIndexRef.current = idx
       setStoryIndex(idx)
-      setPage(0)
+      setPage(startPage)
       setPageMotion(null)
     } else {
       let found = (targetStoryId && catalogByIdRef.current.get(targetStoryId))
@@ -3010,12 +3020,21 @@ function App() {
           setStoryIndex(0)
           return [prepared, ...old]
         })
-        setPage(0)
+        setPage(startPage)
         setPageMotion(null)
       }
     }
     setTabSwitchedToRead(true)
     setTab('read')
+  }
+
+  const continueResume = () => {
+    setResume(null)
+    openStoryFromReview(resume.id, resume.title, resume.page)
+  }
+  const dismissResume = () => {
+    clearResume(safeLocalStorage())
+    setResume(null)
   }
 
   const shuffleCurrentReview = () => {
@@ -3127,7 +3146,7 @@ function App() {
     }
   }
   // Layer 2: Polite sequential image preload + decode (concurrency = 1, 250ms pause)
-  // prioritized as: +1 next lead -> current remaining pages -> +2 lead -> -1 lead.
+  // prioritized as: +1 lead -> next page -> +2, +3 leads -> later pages -> -1 lead.
   // Cancels any queued items immediately when storyIndex changes, and never
   // poisons photoLoad/brokenImages cache on background preload failure.
   useEffect(() => {
@@ -3404,6 +3423,15 @@ function App() {
               )
             })
           })()}
+          {resumeEntry && (
+            <aside className="resume-prompt" aria-label="Continue reading">
+              <p role="status">Continue reading <strong>{resume.title}</strong>? You stopped on page {resume.page + 1}.</p>
+              <div>
+                <button type="button" className="cloud-touchpoint-cta" onClick={continueResume}>Continue</button>
+                <button type="button" className="resume-prompt-no" onClick={dismissResume}>Not now</button>
+              </div>
+            </aside>
+          )}
           {!story && (feedLoading ? (
             <div className="feed-skeleton" data-page-kind="loading" role="status" aria-live="polite" aria-label="Loading stories">
               <div className="feed-skeleton-bar feed-skeleton-eyebrow" aria-hidden="true" />

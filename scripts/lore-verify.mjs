@@ -1,4 +1,3 @@
-import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {verifyWikiRelease} from './build-reader-index.mjs'
@@ -8,30 +7,20 @@ import {CAPTION_MAX_CHARS,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS} from './
 import {countVisibleGraphemes} from '../src/lib/v3ContentUiContract.js'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
-const KNOWN_FAILURES_PATH=path.join(ROOT,'data','cefr_known_failures.json')
 const MAX_LEGACY_44CHAR_VIOLATIONS=43
 
 try{
  const result=await verifyWikiRelease(undefined,{requirePhotoPerPage:true})
  const {stories}=await readWikiCatalog(ROOT)
- const baseline=fs.existsSync(KNOWN_FAILURES_PATH)
-  ?JSON.parse(fs.readFileSync(KNOWN_FAILURES_PATH,'utf8'))
-  :[]
- const baselinedKeys=new Set(
-  (Array.isArray(baseline)?baseline:[]).map(x=>`${x.storyId}::${x.level}`)
- )
- const unbaselined=[]
+ const cefrFailures=[]
  for(const story of stories){
   const gate=evaluateAbsoluteCEFRGate(story)
   for(const lvl of gate.failingLevels){
-   const key=`${story.id}::${lvl}`
-   if(!baselinedKeys.has(key)){
-    unbaselined.push(`${story.sourceTitle} [${lvl}]: ${(gate.levelErrors[lvl]||[]).slice(0,2).join('; ')}`)
-   }
+   cefrFailures.push(`${story.sourceTitle} [${lvl}]: ${(gate.levelErrors[lvl]||[]).slice(0,2).join('; ')}`)
   }
  }
- if(unbaselined.length){
-  throw Error(`CEFR gate failed for ${unbaselined.length} unbaselined (story, level) pair(s):\n- ${unbaselined.join('\n- ')}`)
+ if(cefrFailures.length){
+  throw Error(`CEFR gate failed for ${cefrFailures.length} (story, level) pair(s):\n- ${cefrFailures.join('\n- ')}`)
  }
  const titleCaptionViolations=[]
  for(const story of stories){
@@ -68,5 +57,5 @@ try{
    })
   }
  }
- console.log(`SAGA WIKIPEDIA VERIFIED: ${result.total} stories, ready=${result.ready}, ${result.images||0} distinct images, cefr_known_failures=${baselinedKeys.size}`)
+ console.log(`SAGA WIKIPEDIA VERIFIED: ${result.total} stories, ready=${result.ready}, ${result.images||0} distinct images`)
 }catch(error){console.error(error);process.exitCode=1}
