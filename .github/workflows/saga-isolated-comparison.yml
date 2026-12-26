@@ -53,7 +53,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=390
+          offset=393
           limit=8
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
