@@ -93,6 +93,12 @@ const FRESH_WINDOW_MS = 72 * 3600 * 1000
  *   consecutive stories never share the same category when others are available.
  * - Tier 3: Completed stories are excluded from the Read feed (shown in Profile Archive).
  */
+/** Unopened stories first; when none are left, the ones opened but not finished. A finished story never returns. */
+export function buildUnfinishedQueue(stories, completed = {}, opened = completed) {
+  const unopened = buildFeedQueue(stories, opened)
+  return unopened.length ? unopened : buildFeedQueue(stories, completed)
+}
+
 export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now()) {
   const doneSet = completedIds instanceof Set
     ? completedIds

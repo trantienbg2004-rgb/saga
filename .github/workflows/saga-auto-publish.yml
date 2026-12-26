@@ -123,7 +123,6 @@ jobs:
           SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
-          SAGA_REFRESH_OLD_EVERY: '4' # one in four candidates rewrites an article from before the 8-page standard
           SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under eight usable photos can never pass, so spend no AI on it
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
           SAGA_PAGE_CONTRACT: '0'
@@ -167,6 +166,14 @@ jobs:
             fi
             node scripts/publish_wiki_batch.mjs
           fi
+
+      - name: Write learner meanings for new words (small model, usually under 10 requests)
+        if: ${{ !cancelled() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+        run: node scripts/fill_learner_dictionary.mjs
 
       - name: Verify Wiki catalog and queue integrity
         id: verify
@@ -228,7 +235,7 @@ jobs:
             }
             console.log(`Image QA: all ${urls.size} new image URL(s) returned HTTP 200.`);
           '
-          CHANGES=$(git status --porcelain -- public/wiki-reader data/wiki_queue.json)
+          CHANGES=$(git status --porcelain -- public/wiki-reader public/dict data)
           if [ -n "$CHANGES" ]; then
             echo "has_git_changes=true" >> "$GITHUB_OUTPUT"
             if [ "$DRY_RUN" = "true" ]; then
@@ -251,7 +258,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/wiki-reader data/wiki_queue.json
+          git add public/wiki-reader public/dict data/wiki_queue.json data/learner_senses.json data/dict_corrections.json
           if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null && [ -z "$(git diff --cached --name-only -- public/wiki-reader)" ]; then
             echo "ERROR: PUBLISHED_COUNT=${PUBLISHED_COUNT} but public/wiki-reader has no staged changes."
             exit 1

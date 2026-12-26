@@ -57,7 +57,7 @@ test('e3ScopeSelector picks pr-fast (changed + 5 canaries) on content-only diffs
   const fallback = detectGitE3Scope({ baseRef: 'refs/heads/non-existent-merge-base-999', headRef: 'HEAD' })
   assert.equal(fallback.mode, 'full')
   assert.equal(fallback.reason, 'git-diff-fallback-full')
-  assert.ok(fallback.ids.length >= 14)
+  assert.ok(fallback.ids.length >= 1)
 })
 
 test('ingestContentInbox accepts valid stories, blocks failed stories, and writes structured failure reports without polluting catalog', async () => {

@@ -51,3 +51,13 @@ test('a question that covers half of the pages is widened without touching the o
  assert.equal(d.question,reply.question)
  const same=draft();assert.ok(!applyWiderQuestion(same,{...reply,fits:false},levels));assert.ok(!applyWiderQuestion(same,{...reply,'B1-B2':'No question.'},levels));assert.deepEqual(same,draft())
 })
+
+test('the last editor may only point at sentences that stand on the card', async () => {
+ const {polishIssues}=await import('../wiki/substance.mjs')
+ const {reviewRows}=await import('../wiki/sentenceTuner.mjs')
+ const variants={'A1-A2':{headline:'H',pages:[{text:'It hit some coasts after seven hours. It took hours to reach them.',evidenceIds:['P1']}]}}
+ const issues=polishIssues({faults:[{card:'A1-A2:1',kind:'repeats',quote:'It took hours to reach them.',reason:'Said before.'},{card:'A1-A2:1',kind:'repeats',quote:'Nobody knew.',reason:'x'},{card:'A1-A2:4',kind:'repeats',quote:'It took hours to reach them.',reason:'x'}]},variants)
+ assert.deepEqual(issues,['A1-A2:1: repeated sentence "It took hours to reach them.": Said before.'])
+ assert.deepEqual(reviewRows(variants,issues).map(r=>r.id),['A1_2'])
+ assert.equal(polishIssues({},variants),null)
+})

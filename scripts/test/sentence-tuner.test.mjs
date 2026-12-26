@@ -69,3 +69,11 @@ test('a card that says one thing twice and a clause without a main sentence are 
  assert.deepEqual(found.map(x=>x.split(' "')[0]),['B1-B2:1: broken sentence','B1-B2:2: repeated sentence'])
  assert.deepEqual(reviewRows(variants,found).map(r=>r.id),['B1_2','B2_2'])
 })
+
+test('a sentence that tells a fact of the same card again is caught, a comparison is not', async () => {
+ const {proseIssues}=await import('../wiki/sentenceTuner.mjs')
+ const card=text=>proseIssues({'B1-B2':{headline:'H',pages:[{text}]}}).length
+ assert.equal(card('One project will return 360 ancient stones and add 90 new pieces. One project will return up to 360 ancient stones to a wall and add just 90 new pieces of marble.'),1)
+ assert.equal(card('A temple was destroyed by war. A temple used to store gunpowder was eventually destroyed by a war.'),1)
+ assert.equal(card('High above the air, it could get much clearer pictures than telescopes on the ground. But its first pictures were not clear.'),0)
+})

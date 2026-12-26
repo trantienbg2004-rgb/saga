@@ -296,7 +296,7 @@ async function hydrateExternalDraft(item, {
     draft: {
       editorialProfile: EDITORIAL_PROFILE_LORE_CARDS_V3,
       readerLayoutVersion: 4,
-      cardFloorVersion: 2,
+      cardFloorVersion: 3,
       variants,
     },
     photos: usablePhotos.map((p, idx) => ({ pageIndex: idx, ...p })),

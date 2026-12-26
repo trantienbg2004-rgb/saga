@@ -374,20 +374,6 @@ test('rewrite-outdated preserves id/slug on success, leaves failed stories untou
  }
 })
 
-test('SAGA Rewrite Old Articles GitHub Action workflow is manual-only with required inputs and safety guards',async()=>{
- const workflowPath=path.join(REPO_ROOT,'.github','workflows','saga-rewrite-old-articles.yml')
- const yaml=await fs.readFile(workflowPath,'utf8')
- assert.match(yaml,/^name:\s*SAGA Rewrite Old Articles$/m)
- assert.match(yaml,/workflow_dispatch:/)
- assert.doesNotMatch(yaml,/^\s*schedule:/m)
- assert.match(yaml,/limit:[\s\S]*default:\s*'3'/)
- assert.match(yaml,/include_old_v3:[\s\S]*default:\s*true/)
- assert.match(yaml,/--rewrite-outdated/)
- assert.match(yaml,/npm run build/)
- assert.match(yaml,/GITHUB_STEP_SUMMARY/)
- assert.match(yaml,/rewritten_count != '0'/)
-})
-
 test('Gemini generationConfig raises maxOutputTokens, caps thinkingBudget on Gemini 2.5/3.x, and escalates cleanly on MAX_TOKENS',async()=>{
  assert.ok(FULL_GENERATION_MAX_OUTPUT_TOKENS>=16384)
  assert.ok(REPAIR_MAX_OUTPUT_TOKENS>=8192)

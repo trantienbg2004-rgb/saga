@@ -78,3 +78,8 @@ test('the writer\'s caption is not replaced by an artist name or a cut remainder
   // A name the record does not carry still gives way to the record.
   assert.equal(pick('A street in Paris', 'A street in Lyon, France'), 'A street in Lyon, France')
 })
+
+test('a written caption that names an unrecorded place loses the place, not the caption', () => {
+  const record = { fileTitle: 'File:Octopus vulgaris2.jpg', wikiCaption: 'Gewöhnlicher Krake (Octopus vulgaris), Ostkreta, Griechenland, Tiefe 2-4m' }
+  assert.equal(chooseConciseCaption('An octopus near the coast of Crete', record), 'An octopus near the coast')
+})

@@ -140,7 +140,7 @@
 }
 .feed-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;padding:24px;box-sizing:border-box}
 .feed-empty h2{font-family:Georgia,serif;font-size:24px;font-weight:400}
-.feed-empty p{font-size:13px;line-height:1.6;color:#595751}
+.feed-empty p{text-wrap:balance;font-size:13px;line-height:1.6;color:#595751}
 .feed-end-indicator{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#595751;z-index:3;pointer-events:none}
 .feed-end-indicator button{pointer-events:auto;border:0;background:none;text-decoration:underline;font:inherit;color:#7C1D24}
 

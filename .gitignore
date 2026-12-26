@@ -34,3 +34,4 @@ data/pipeline_stats.json
 data/provider_state.json
 
 .cache/
+test-results/

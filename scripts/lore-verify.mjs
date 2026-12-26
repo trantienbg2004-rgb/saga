@@ -4,10 +4,9 @@ import {verifyWikiRelease} from './build-reader-index.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V3,readWikiCatalog} from './wiki/catalog.mjs'
 import {evaluateAbsoluteCEFRGate} from './wiki/cefrProfiler.mjs'
 import {CAPTION_MAX_CHARS,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS} from './lib/storyContract.mjs'
-import {countVisibleGraphemes} from '../src/lib/v3ContentUiContract.js'
+import {countVisibleGraphemes,V3_NEW_CARD_MIN} from '../src/lib/v3ContentUiContract.js'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
-const MAX_LEGACY_44CHAR_VIOLATIONS=43
 
 try{
  const result=await verifyWikiRelease(undefined,{requirePhotoPerPage:true})
@@ -35,12 +34,9 @@ try{
   }
   if(bad.length)titleCaptionViolations.push(`${story.id} (${bad.slice(0,3).join(', ')})`)
  }
- if(titleCaptionViolations.length>MAX_LEGACY_44CHAR_VIOLATIONS){
-  throw Error(`44-char title/caption ratchet exceeded (${titleCaptionViolations.length} > ${MAX_LEGACY_44CHAR_VIOLATIONS}):\n- ${titleCaptionViolations.join('\n- ')}`)
- }
- if(titleCaptionViolations.length){
-  console.warn(`WARN: ${titleCaptionViolations.length} legacy article(s) exceed ${HEADLINE_MAX_CHARS}-char headline/caption limit (ratchet <= ${MAX_LEGACY_44CHAR_VIOLATIONS}, scheduled for PR 2).`)
- }
+ if(titleCaptionViolations.length)throw Error(`${titleCaptionViolations.length} article(s) exceed the ${HEADLINE_MAX_CHARS}-char headline/caption limit:\n- ${titleCaptionViolations.join('\n- ')}`)
+ const short=stories.filter(s=>Object.values(s.levelVariants||{}).some(v=>(v?.pages||[]).length<V3_NEW_CARD_MIN))
+ if(short.length)throw Error(`Below ${V3_NEW_CARD_MIN} pages: ${short.map(s=>s.sourceTitle).join(', ')}`)
  for(const story of stories){
   if(story.editorialProfile!==EDITORIAL_PROFILE_LORE_CARDS_V3)continue
   for(const [lvl,v] of Object.entries(story.levelVariants||{})){

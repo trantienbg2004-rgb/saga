@@ -4,10 +4,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const FIXED_E3_CANARY_IDS = [
-  'https://en.wikipedia.org/wiki/Missile',
-  'https://en.wikipedia.org/wiki/Homelessness',
-  'https://en.wikipedia.org/wiki/Dracula',
-  'https://en.wikipedia.org/wiki/Aspirin',
+  'https://en.wikipedia.org/wiki/Hubble_Space_Telescope',
+  'https://en.wikipedia.org/wiki/Blood_transfusion',
+  'https://en.wikipedia.org/wiki/Hoover_Dam',
+  'https://en.wikipedia.org/wiki/Bat',
   'https://en.wikipedia.org/wiki/Han_dynasty',
 ]
 
