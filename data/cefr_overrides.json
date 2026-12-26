@@ -20,5 +20,15 @@
   { "lemma": "gravitation", "pos": "noun", "level": "C1", "reason": "Specialized physics noun (base list B2 under-grading)" },
   { "lemma": "continuum", "pos": "noun", "level": "C2", "reason": "Formal scientific/philosophical noun" },
   { "lemma": "cannot", "pos": "verb", "level": "A1", "reason": "Everyday A1 modal negative missing from base wordlist" },
-  { "lemma": "fourth", "pos": "adj", "level": "A1", "reason": "Everyday A1 ordinal missing from base wordlist" }
+  { "lemma": "fourth", "pos": "adj", "level": "A1", "reason": "Everyday A1 ordinal missing from base wordlist" },
+  { "lemma": "born", "pos": "adj", "level": "A1", "reason": "Everyday A1 word; it was graded through a wrong link to \"bear\"" },
+  { "lemma": "dice", "pos": "noun", "level": "B2", "reason": "Common game word missing from base wordlist" },
+  { "lemma": "gamble", "pos": "verb", "level": "B2", "reason": "Same family as gambling (B2)" },
+  { "lemma": "disgust", "pos": "noun", "level": "B2", "reason": "Same family as disgusting (B1)" },
+  { "lemma": "cater", "pos": "verb", "level": "B2", "reason": "Same family as catering (B2)" },
+  { "lemma": "awaken", "pos": "verb", "level": "B2", "reason": "Same family as awake, but formal" },
+  { "lemma": "uppermost", "pos": "adj", "level": "B2", "reason": "Upper (B1) plus a plain ending" },
+  { "lemma": "southernmost", "pos": "adj", "level": "B2", "reason": "Southern (B1) plus a plain ending" },
+  { "lemma": "clay", "pos": "noun", "level": "B2", "reason": "Concrete everyday material missing from base wordlist" },
+  { "lemma": "handmade", "pos": "adj", "level": "B2", "reason": "Plain compound of hand and made" }
 ]

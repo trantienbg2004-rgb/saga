@@ -61,6 +61,7 @@ export function createCloudSessionCoordinator({
   isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   onStatus = () => {},
   flushTimeoutMs = 4000,
+  flushDelayMs = 0, // page turns and reviews wait this long and leave as one write per document
   storage = safeLocalStorage(),
 } = {}) {
   let epoch = 0
@@ -73,6 +74,7 @@ export function createCloudSessionCoordinator({
   let listenerHealthy = false
   let initialReconciled = false
   let currentOutbox = createOutboxState()
+  let flushTimer = null
 
   const runWithLock = async fn => {
     if (typeof withLock === 'function') return withLock(fn)
@@ -87,6 +89,8 @@ export function createCloudSessionCoordinator({
 
   const cleanupListener = () => {
     listenerHealthy = false
+    clearTimeout(flushTimer)
+    flushTimer = null
     try { unsub() } catch { /* ignore */ }
     unsub = () => {}
   }
@@ -298,10 +302,23 @@ export function createCloudSessionCoordinator({
     }
   }
 
+  // The outbox is already saved on this device, so a closed tab loses nothing: the next start sends it.
+  const scheduleFlush = (myEpoch, uid) => {
+    if (!flushDelayMs) return runFlushForSession(myEpoch, uid)
+    flushTimer ??= setTimeout(() => {
+      flushTimer = null
+      runFlushForSession(myEpoch, uid).catch(() => {})
+    }, flushDelayMs)
+    return { ok: true, queued: countPendingOps(currentOutbox) }
+  }
+
   const attachRealtimeListener = (myEpoch, uid) => {
     if (!isCurrent(myEpoch, uid) || !subscribeFn) return
     cleanupListener()
     unsub = subscribeFn(uid, {
+      onReady: () => {
+        if (isCurrent(myEpoch, uid)) listenerHealthy = true
+      },
       onSenses: (remoteSenses, meta) => {
         if (!isCurrent(myEpoch, uid)) return
         const ownerNow = getActiveOwner?.()
@@ -469,7 +486,7 @@ export function createCloudSessionCoordinator({
       clearOutboxJournal(uid)
 
       if (isOnline() && flushFn) {
-        return runFlushForSession(epoch, uid)
+        return scheduleFlush(epoch, uid)
       }
       if (!isOnline()) onStatus('offline')
       return { ok: true, queued: countPendingOps(next), offline: true }
@@ -489,7 +506,7 @@ export function createCloudSessionCoordinator({
       clearOutboxJournal(uid)
 
       if (isOnline() && flushFn) {
-        return runFlushForSession(epoch, uid)
+        return scheduleFlush(epoch, uid)
       }
       if (!isOnline()) onStatus('offline')
       return { ok: true, queued: countPendingOps(currentOutbox), offline: true }

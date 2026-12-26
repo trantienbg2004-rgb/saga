@@ -14,6 +14,7 @@ const hook = registerHooks({
       export const writeBatch = () => ({set() {}, commit() { globalThis.commits++ }})
       export const deleteDoc = () => { throw new Error('delete denied') }
       export const setDoc = async () => {}
+      export const getDoc = async () => ({data: () => undefined})
     ` }
     const result = nextLoad(url, context)
     if (url.endsWith('/services/cloudSync.js')) {
@@ -26,7 +27,8 @@ const hook = registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { flushOutboxToCloud, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+const { flushOutboxToCloud, loadFirebase, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+await loadFirebase()
 hook.deregister()
 
 test('only acknowledge valid senses actually sent in a mixed batch', async () => {

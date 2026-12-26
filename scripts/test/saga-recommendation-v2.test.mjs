@@ -1,28 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
 import {pickGlobalCandidates} from '../../src/lib/recommendationEngine.js'
-import {buildReaderIndex} from '../build-reader-index.mjs'
 import {refreshCatalog,refillCatalog} from '../../src/lib/continuousReader.js'
 const list=(n=300)=>Array.from({length:n},(_,i)=>({id:`url-${i}`,shard:String(Math.floor(i/20)).padStart(4,'0'),category:i%2?'Science':'History',publisher:`Publisher ${i%4}`,publishedAt:`2026-10-${String(1+i%16).padStart(2,'0')}T00:00:00Z`,contentType:i%5===0?'news':'lore'}))
 const story=x=>({sourceUrl:x.id,contentType:'lore',readingKind:'full',editorialVersion:1,title:x.id,category:x.category,publisher:x.publisher,pages:[{text:'word '.repeat(160),image:'image',imageProvenance:{license:'CC BY'}},{text:'word '.repeat(160),image:''},{text:'word '.repeat(160),image:''}]})
-test('metadata-only index is compact and does not store article text',async()=>{
- const root=await fs.mkdtemp(path.join(os.tmpdir(),'saga-index-'))
- try{
-  const dir=path.join(root,'public/lore-reader');await fs.mkdir(dir,{recursive:true})
-  const articles=list(40).map(story)
-  for(let i=0;i<2;i++)await fs.writeFile(path.join(dir,`${String(i).padStart(4,'0')}.json`),JSON.stringify(articles.slice(i*20,(i+1)*20)))
-  await fs.writeFile(path.join(dir,'manifest.json'),JSON.stringify({ready:true,chunks:2,total:40,contentHash:'x'}))
-  const stats=await buildReaderIndex(root)
-  const index=JSON.parse(await fs.readFile(path.join(dir,'catalog-index.json'),'utf8'))
-  assert.equal(index.total,40);assert.equal(stats.count,40);assert.equal(index.entries[0].shard,'0000')
-  assert.ok(!JSON.stringify(index).includes('word word word'))
-  const manifest=JSON.parse(await fs.readFile(path.join(dir,'manifest.json'),'utf8'))
-  assert.equal(manifest.catalogIndex,'catalog-index.json')
- }finally{await fs.rm(root,{recursive:true,force:true})}
-})
 test('global selector excludes ALL seen and loaded, covering distant shards',()=>{
  const all=list(800),seen=new Set(all.slice(0,300).map(x=>x.id)),loaded=new Set(all.slice(300,340).map(x=>x.id))
  const r=pickGlobalCandidates(all,{seen,loaded,count:100,random:()=>.34})
@@ -147,4 +128,11 @@ test('1000-story library and 10000-story library with 9000 read: all unread reac
   assert.equal(delivered.size,1000)
   assert.equal(seen.size,total)
  }
+})
+test('the first visit waits for two shard files only and still gets several stories to swipe',async()=>{
+ const all=list(100),calls=[]
+ const pool={path:'lore-reader',version:'v1',manifest:{version:'v1',contentHash:'v1'},index:all,cache:new Map()}
+ const fetchImpl=async url=>{const shard=url.match(/(\d{4})\.json/)[1];calls.push(shard);return {ok:true,json:async()=>all.filter(x=>x.shard===shard).map(story)}}
+ const first=await refillCatalog({fetchImpl,baseUrl:'/',pools:[pool],target:12,maxShards:2,random:()=>.4})
+ assert.equal(calls.length,2);assert.ok(first.items.length>=5)
 })

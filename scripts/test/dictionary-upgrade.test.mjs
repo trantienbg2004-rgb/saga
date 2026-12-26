@@ -279,7 +279,7 @@ test('QA edge cases: punctuation separation, word boundaries, irregular/regular 
     assert.equal(res.found, true, `Expected ${surface} to resolve`)
     assert.equal(res.lemma, expectedLemma, `Expected ${surface} -> ${expectedLemma}, got ${res.lemma}`)
     if (surface === 'better') {
-      assert.ok(res.options.some(o => o.fromLemma === 'good'), 'Expected better lookup to retain base lemma good senses')
+      assert.match(res.en_def, /higher quality/, 'Expected better to be explained as better, not as good')
     }
   }
 

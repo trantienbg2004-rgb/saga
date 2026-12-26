@@ -14,3 +14,13 @@
   X-Robots-Tag: noindex
 /wiki-reader/catalog-index-*
   Cache-Control: public, max-age=31536000, immutable
+# Vite puts a content hash in these names, so a returning reader never asks for them again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# A looked-up word opens without waiting for the server; a new dictionary arrives within a day.
+/dict/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
