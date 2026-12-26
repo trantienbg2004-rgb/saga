@@ -6985,8 +6985,9 @@ export async function runPublishWikiBatch({
     return
    }
    if(consecutiveInfraFailures>=2){
-    infrastructureFailed=true
-    console.warn(`[batch] ${consecutiveInfraFailures} consecutive full-chain Gemini infrastructure failures. Stopping scan cleanly.`)
+    if(err?.noUsableRoute&&useMultiProviderRouter&&llmRouter.quotaSpent())quotaStopped=true
+    else infrastructureFailed=true
+    console.warn(`[batch] ${consecutiveInfraFailures} articles in a row got no answer from any model. Stopping scan cleanly.`)
     stopDispatch=true
     return
    }
