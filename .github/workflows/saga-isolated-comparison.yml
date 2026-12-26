@@ -34,6 +34,7 @@ jobs:
           SAGA_ROUTER_TRANSIENT_RETRY: '1'
           SAGA_RESUME_STAGING: '1'
           SAGA_SAVE_FAILED_DRAFTS: '1'
+          SAGA_PRECHECK_REQUIRE_IMAGES: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
@@ -53,8 +54,8 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=393
-          limit=16
+          offset=0
+          limit=12
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
