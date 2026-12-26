@@ -1,1 +1,1 @@
-node probe.mjs
+npm ci --no-audit --no-fund >/dev/null 2>&1; MODELS=gemma-4-26b-a4b-it,gemini-3.1-flash-lite,gemini-2.5-flash timeout 700 node polbench.mjs & MODELS=gemma-4-26b-a4b-it timeout 1200 node revbench.mjs; wait
