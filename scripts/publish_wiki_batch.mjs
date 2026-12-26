@@ -4759,19 +4759,20 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   if(editorialCacheKey&&cache)cache.set('editorial',editorialCacheKey,{})
   return {...reject(reason,[model]),geminiCalls:writes-replayed}
  }
- for(let fault='';;){
+ for(let fault='',rewritten=false,swapped=false;;){
   if(!model||fault){
    const again=fault?'\nYOUR LAST DRAFT WAS REFUSED: '+fault+'. Correct the faulty steps and cards so that each gives its reason or result and serves the question, keep the sound ones, and return the whole feature. Last draft: '+JSON.stringify({question:draft.question,answer:draft.answer,steps:draft.steps,cards:draft.cards}):''
    const reply=await invokeGemini(prompt+again,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(stopWithoutWriter)
    writes++
    if(!reply?.model)throw Error('Missing paired writer identity')
    draft={...reply.draft,steps:groundSteps(reply.draft?.steps,passages)};model=reply.model
+   rewritten=Boolean(fault);fault=''
   }
   const flaws=planFaults(draft,{photos:pool,passages,minCards,maxCards})
   if(!flaws.length&&draft.cards?.length!==draft.steps.length)flaws.push(draft.steps.length+' steps but '+(draft.cards?.length||0)+' cards')
   console.log('[editorial] Plan: '+(flaws.join(' | ')||JSON.stringify([draft.question,draft.answer,draft.steps.map(c=>c.link+': '+c.point)])))
   if(flaws.length){
-   if(fault||draft.feasible===false)return refuse('Plan: '+flaws.slice(0,4).join(' | '))
+   if(rewritten||draft.feasible===false)return refuse('Plan: '+flaws.slice(0,4).join(' | '))
    fault=flaws.join('; ')
    continue
   }
@@ -4795,14 +4796,29 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   base=normalizeStoryGlossary({entries:draft.glossary})
   if(writes)checkpoint()
   // A draft that only lists facts gets one rewrite, before any editing request is spent on it.
-  const texts=variants['B1-B2'].pages.map(p=>p.text),check=substancePrompt(source.sourceTitle,variants['B1-B2'].headline,texts,draft.question)
+  const texts=variants['B1-B2'].pages.map(p=>p.text),check=substancePrompt(source.sourceTitle,variants['B1-B2'].headline,texts,draft.question,photos.map(p=>[p.fileTitle,p.wikiCaption||p.caption].filter(Boolean).join(' | ')))
   const verdict=await resumeEdit(check.prompt,{role:'substance',schema:check.schema,reserveMs:minRetryBudgetMs,maxOutputTokens:3000,modelChainOverride:SUBSTANCE_JUDGES})
   writes++
   const faults=substanceFaults(verdict?.draft,texts)
   console.log('[editorial] Substance: '+(faults===null?'no verdict':faults.join(' | ')||'question, causal chain and answer found'))
   if(!faults)throw Object.assign(Error('Substance check returned no usable verdict'),{kind:'invalid_response'})
+  const wrong=[...new Set(verdict.draft.wrongPhotos||[])].map(n=>n-1).filter(n=>photos[n])
+  if(!faults.length&&wrong.length){
+   // Another checked photo costs one small request; a new point to match a photo costs a whole draft.
+   const spares=sparePhotos(pool,lockedOutline,usedImages),ask=!swapped&&spares.length&&photoSwapPrompt(wrong,spares,variants,source.sourceTitle)
+   swapped=true
+   const reply=ask&&await resumeEdit(ask.prompt,{role:'substance',schema:ask.schema,reserveMs:minRetryBudgetMs,maxOutputTokens:2000,modelChainOverride:SUBSTANCE_JUDGES})
+   if(reply)writes++
+   const swap=reply&&applyPhotoSwap(variants,lockedOutline,wrong,reply.draft,spares)
+   console.log('[editorial] Photos of pages '+wrong.map(n=>n+1).join(', ')+' show something else: '+(swap?'changed':'no better photo'))
+   if(swap){
+    for(const n of wrong){draft.steps[n].imageId=swap.outline[n].imageId;draft.cards[n].caption=swap.outline[n].imageReason}
+    continue
+   }
+   faults.push('the photos of pages '+wrong.map(n=>n+1).join(', ')+' show another subject, place or period; choose another photo or another point')
+  }
   if(!faults.length)break
-  if(fault)return refuse('Substance: '+faults.join(' | '))
+  if(rewritten)return refuse('Substance: '+faults.join(' | '))
   fault=faults.join('; ')
  }
  const distance=draftDeficit(variants,source.sourceTitle).total

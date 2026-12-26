@@ -14,9 +14,15 @@ test('a feature with a question, a causal chain and an answer passes',()=>{
 test('a list of facts, a missing answer and an invented quote are faults',()=>{
  const flat={...good,answerQuote:'Coins changed the world.',cards:good.cards.map(c=>({...c,kind:'plain_fact'}))}
  const faults=substanceFaults(flat,texts).join(' | ')
- assert.match(faults,/ending does not answer/)
+ assert.match(faults,/last page does not answer/)
  assert.match(faults,/reads as a summary/)
  assert.match(substanceFaults({...good,cards:good.cards.map((c,i)=>i<2?{...c,detailQuote:'a golden throne'}:c)},texts).join(),/1, 2 have no concrete detail/)
+})
+test('an answer before the last page is not an ending, and photo records are judged only when given',()=>{
+ assert.match(substanceFaults({...good,answerQuote:texts[2]},texts).join(),/last page does not answer/)
+ assert.equal(substancePrompt('Coin','H',texts).schema.properties.wrongPhotos,undefined)
+ const {schema,prompt}=substancePrompt('Coin','H',texts,'',['Rani Kot Fort'])
+ assert.ok(schema.required.includes('wrongPhotos')&&prompt.includes('"photo":"Rani Kot Fort"'))
 })
 test('an incomplete verdict is not a verdict',()=>assert.equal(substanceFaults({...good,cards:good.cards.slice(1)},texts),null))
 test('old articles are refreshed weakest first, failed ones last, and new topics keep their places',()=>{

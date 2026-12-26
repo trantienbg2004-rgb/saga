@@ -1162,9 +1162,23 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   assert.equal(calls,5)
   calls=0
   verdict.answerQuote=''
-  assert.match((await run()).quality.errors[0], /Substance: the ending does not answer/)
+  assert.match((await run()).quality.errors[0], /Substance: the last page does not answer/)
   assert.equal(calls,2,'a loose draft is rewritten once before it is given up')
   verdict.answerQuote=words.at(-1).text.split(/(?<=[.!?]) /)[0]
+  verdict.wrongPhotos=[2]
+  calls=0
+  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2 show another subject/)
+  assert.equal(calls,2,'no spare photo: one rewrite, then the topic is dropped')
+  const spare={...verifiedPhotos[0],imageId:'IMG_9',url:'https://upload.wikimedia.org/spare.jpg',provenance:{...verifiedPhotos[0].provenance,imagePageUrl:'https://commons.wikimedia.org/wiki/File:Spare.jpg'}}
+  const asked=[]
+  await run({verifiedPhotos:[...verifiedPhotos,spare],invokeGemini:async(prompt,opts)=>{
+    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.schema.properties.card_2){asked.push('swap');return {model:'judge',draft:{card_2:{imageId:'IMG_9',caption:'A better mountain view'}}}}
+    if(opts.role==='substance'){asked.push(prompt.includes('Spare')||asked.includes('swap')?'again':'judge');return {model:'judge',draft:{...verdict,wrongPhotos:asked.includes('swap')?[]:[2]}}}
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).catch(e=>assert.match(e.message,/quota/))
+  assert.deepEqual(asked,['write','judge','swap','again'],'a wrong photo is changed without another draft')
+  delete verdict.wrongPhotos
   cards[1]['A1-A2']='Too short.'
   const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
   try {
