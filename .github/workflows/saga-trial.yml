@@ -1,0 +1,351 @@
+name: SAGA trial publish (staging)
+
+on:
+  push:
+    branches: [stage/saga-yield-20261221]
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'Exact number of articles to publish (e.g. 3 for controlled test batch)'
+        required: false
+        default: ''
+        type: string
+      max_articles:
+        description: 'Optional legacy alias for count (leave blank for automatic 2-stage throttle)'
+        required: false
+        default: ''
+        type: string
+      rebuild_queue:
+        description: 'Force refresh Wikipedia candidate queue before publishing'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Validate candidates without calling Gemini or modifying repository files'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saga-trial
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.actor == github.repository_owner && vars.SAGA_FREE_TIER_CONFIRMED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      SAGA_EDITORIAL_LAYOUT: '4'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: stage/saga-yield-20261221
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Restore SAGA Engine V2 cache and provider state
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' && vars.SAGA_DISABLE_CI_CACHE != '1' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/engine-cache
+            data/provider_state.json
+          key: saga-trial-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            saga-trial-cache-
+
+      - name: Top up Wikipedia & open-knowledge candidate queue if low
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        env:
+          FORCE_REBUILD: ${{ (inputs.rebuild_queue == true || github.event.inputs.rebuild_queue == 'true') && 'true' || 'false' }}
+        run: |
+          if [ "$FORCE_REBUILD" = "true" ] || [ ! -f data/wiki_queue.json ]; then
+            node scripts/build_wiki_queue.mjs --target-per-topic=160 --include-open-sources
+          else
+            node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=500 --include-open-sources
+          fi
+
+      - name: Rank new topics by the story they hold (small model, at most 3 requests' worth of titles)
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+        run: node scripts/rank_wiki_queue.mjs --batches=3
+
+      - name: Install Chromium for pixel diagram detector and editorial measurement
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build
+
+      - name: Prepare image-verified article pool (0 AI calls, bounded 4m budget)
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        run: node scripts/prepare_wiki_pool.mjs --target=25 --max-scan=40 --max-runtime-ms=240000 --include-open-sources
+
+      - name: Publish Wikipedia batch with Gemini Flash-Lite
+        id: publish
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          GEMINI_FALLBACK_MODELS: gemini-3.1-flash-lite
+          SAGA_VISION_FALLBACK_MODELS: gemini-3.5-flash-lite
+          SAGA_ROUTER_TRANSIENT_RETRY: '1' # same as the verified staging run
+          SAGA_EDITORIAL_LAYOUT: '4'
+          SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED || '0' }}
+          SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
+          SAGA_AUTOPILOT_ADAPTIVE: '1'
+          SAGA_VISION_FILTER: '1'
+          SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under eight usable photos can never pass, so spend no AI on it
+          SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
+          SAGA_PAGE_CONTRACT: '0'
+          SAGA_STRICT_FILL: '0'
+          SAGA_PUBLISH_CONCURRENCY: 'auto'
+          # Hard ceiling on AI HTTP requests per run, retries included. Runs of 2026-12-18 sent 33 to 517.
+          SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
+          SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
+          SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
+          SAGA_GEMINI_TPD: ${{ vars.SAGA_GEMINI_TPD }}
+          SAGA_GROQ_RPM: ${{ vars.SAGA_GROQ_RPM }}
+          SAGA_GROQ_TPM: ${{ vars.SAGA_GROQ_TPM }}
+          SAGA_GROQ_RPD: ${{ vars.SAGA_GROQ_RPD }}
+          SAGA_GROQ_TPD: ${{ vars.SAGA_GROQ_TPD }}
+          SAGA_MAX_HTTP_AI_REQUESTS: ${{ vars.SAGA_MAX_HTTP_AI_REQUESTS || '150' }}
+          SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}
+          GEMINI_DELAY_MS: '2000'
+          MAX_RUNTIME_MS: '2700000'
+          DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
+        run: |
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ] && [ -z "$GROQ_API_KEY" ]; then
+            echo "ERROR: No LLM API key secret is configured."
+            {
+              echo "published_count=0"
+              echo "stop_reason=infrastructure_failure"
+              echo "has_valid_changes=false"
+            } >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/publish_wiki_batch.mjs --dry-run
+          else
+            if [ "${SAGA_EDITORIAL_LAYOUT:-4}" != "4" ]; then
+              npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/saga-publish-preview.log 2>&1 &
+              PREVIEW_PID=$!
+              trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+              for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+              curl -fsS http://127.0.0.1:4173/ > /dev/null
+            fi
+            node scripts/publish_wiki_batch.mjs
+          fi
+
+      - name: Write learner meanings for new words (small model, usually under 10 requests)
+        if: ${{ !cancelled() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+        run: node scripts/fill_learner_dictionary.mjs
+
+      - name: Verify Wiki catalog and queue integrity
+        id: verify
+        if: ${{ !cancelled() }}
+        env:
+          DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          node scripts/build-reader-index.mjs
+          node scripts/lore-verify.mjs
+          node -e "const q=JSON.parse(require('fs').readFileSync('data/wiki_queue.json','utf8')); if(!Array.isArray(q.items)||!q.counts) throw new Error('Invalid data/wiki_queue.json');"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { execSync } from "node:child_process";
+            const status = execSync("git status --porcelain -- public/wiki-reader", { encoding: "utf8" });
+            const files = status.split(/\r?\n/).filter(Boolean).map(l => l.slice(3).trim().replace(/^"|"$/g, ""))
+              .filter(f => /^public\/wiki-reader\/(\d{4}|archive\/\d{4}-\d{2})\.json$/.test(f));
+            const urls = new Map();
+            for (const file of files) {
+              if (!fs.existsSync(file)) continue;
+              const cur = JSON.parse(fs.readFileSync(file, "utf8"));
+              const prevUrls = new Set();
+              try {
+                const old = JSON.parse(execSync(`git show HEAD:${file}`, { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] }));
+                for (const s of Array.isArray(old) ? old : []) {
+                  for (const p of s.pages || []) if (p?.image) prevUrls.add(p.image);
+                  for (const v of Object.values(s.levelVariants || {})) for (const p of v?.pages || []) if (p?.image) prevUrls.add(p.image);
+                }
+              } catch {}
+              for (const s of Array.isArray(cur) ? cur : []) {
+                for (const p of s.pages || []) if (p?.image && !prevUrls.has(p.image)) urls.set(p.image, s.id || file);
+                for (const v of Object.values(s.levelVariants || {})) for (const p of v?.pages || []) if (p?.image && !prevUrls.has(p.image)) urls.set(p.image, s.id || file);
+              }
+            }
+            if (!urls.size) { console.log("Image QA: 0 new/modified story images to check."); process.exit(0); }
+            console.log(`Image QA: verifying ${urls.size} new image URL(s) via HEAD/GET (8s timeout)...`);
+            const dead = [];
+            for (const [url, storyId] of urls) {
+              let ok = false;
+              const ua = { "user-agent": "SAGA-Editorial-Reader/1.0 (https://saga.id.vn)" };
+              for (const method of ["HEAD", "GET"]) {
+                try {
+                  let res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: ua });
+                  if (res.status === 429) {
+                    await res.body?.cancel().catch(() => {});
+                    await new Promise(r => setTimeout(r, 1500));
+                    res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: ua });
+                  }
+                  await res.body?.cancel().catch(() => {});
+                  if (res.status === 200 || res.status === 429) { ok = true; break; }
+                } catch {}
+              }
+              if (!ok) dead.push({ storyId, url });
+              await new Promise(r => setTimeout(r, 150));
+            }
+            if (dead.length) {
+              console.error("ERROR: Dead image URL(s) detected in new/modified stories:", JSON.stringify(dead, null, 2));
+              process.exit(1);
+            }
+            console.log(`Image QA: all ${urls.size} new image URL(s) returned HTTP 200.`);
+          '
+          CHANGES=$(git status --porcelain -- public/wiki-reader public/dict data)
+          if [ -n "$CHANGES" ]; then
+            echo "has_git_changes=true" >> "$GITHUB_OUTPUT"
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "ERROR: Dry-run modified tracked catalog or queue files."
+              exit 1
+            fi
+            SAGA_KEEP_UNCOMMITTED_PUBLIC=1 npm run build
+          else
+            echo "has_git_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push verified Wiki catalog and queue updates
+        id: push
+        if: ${{ !cancelled() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' && steps.verify.outcome == 'success' && steps.verify.outputs.has_git_changes == 'true' && steps.publish.outputs.has_valid_changes == 'true' }}
+        continue-on-error: true
+        env:
+          PUBLISHED_COUNT: ${{ steps.publish.outputs.published_count || '0' }}
+          STOP_REASON: ${{ steps.publish.outputs.stop_reason || 'unknown' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/wiki-reader public/dict data/wiki_queue.json data/learner_senses.json data/dict_corrections.json
+          if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null && [ -z "$(git diff --cached --name-only -- public/wiki-reader)" ]; then
+            echo "ERROR: PUBLISHED_COUNT=${PUBLISHED_COUNT} but public/wiki-reader has no staged changes."
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "No staged catalog or queue changes to commit."
+            exit 0
+          fi
+          TOTAL=$(node -e "const m=JSON.parse(require('fs').readFileSync('public/wiki-reader/manifest.json','utf8')); console.log(m.total)")
+          if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null; then
+            MSG="chore(wiki): auto-publish batch (${TOTAL} total articles, ${PUBLISHED_COUNT} new or rewritten, ${STOP_REASON})"
+          else
+            MSG="chore(wiki): checkpoint queue progress (${TOTAL} total articles, ${STOP_REASON})"
+          fi
+          git commit -m "$MSG"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin stage/saga-yield-20261221; then
+              if git push origin HEAD:stage/saga-yield-20261221; then
+                echo "Push succeeded on attempt ${attempt}."
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            echo "Push attempt ${attempt} failed; retrying in 3s..."
+            sleep 3
+          done
+          echo "ERROR: git pull --rebase --autostash + push failed after 3 attempts."
+          exit 1
+
+      - name: Save SAGA Engine V2 cache and provider state
+        if: ${{ always() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' && vars.SAGA_DISABLE_CI_CACHE != '1' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/engine-cache
+            data/provider_state.json
+          key: saga-trial-cache-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Final publishing status check
+        id: final_status
+        if: ${{ !cancelled() }}
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
+          PUBLISHED_COUNT: ${{ steps.publish.outputs.published_count }}
+          STOP_REASON: ${{ steps.publish.outputs.stop_reason }}
+          HAS_VALID_CHANGES: ${{ steps.publish.outputs.has_valid_changes }}
+          HAS_GIT_CHANGES: ${{ steps.verify.outputs.has_git_changes }}
+          DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          echo "Workflow status: publish=${PUBLISH_OUTCOME}, verify=${VERIFY_OUTCOME}, push=${PUSH_OUTCOME}, published_count=${PUBLISHED_COUNT:-<missing>}, stop_reason=${STOP_REASON:-<missing>}, has_valid_changes=${HAS_VALID_CHANGES:-<missing>}, has_git_changes=${HAS_GIT_CHANGES:-<missing>}, dry_run=${DRY_RUN}"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo ""
+              echo "**Workflow Gates:** publish=\`${PUBLISH_OUTCOME}\` · verify=\`${VERIFY_OUTCOME}\` · push=\`${PUSH_OUTCOME}\` · stop_reason=\`${STOP_REASON:-missing}\` · published=\`${PUBLISHED_COUNT:-missing}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -z "$PUBLISHED_COUNT" ] || [ -z "$STOP_REASON" ] || [ -z "$HAS_VALID_CHANGES" ]; then
+            echo "ERROR: Publish step failed to emit required outputs (published_count, stop_reason, has_valid_changes)."
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && [ "$PUBLISHED_COUNT" = "0" ]; then
+            echo "::warning title=No articles published::Check quota, source, photo and quality outcomes in the run summary."
+          fi
+          if [ "$VERIFY_OUTCOME" != "success" ]; then
+            echo "ERROR: Catalog or queue verification failed."
+            exit 1
+          fi
+          if [ "$PUSH_OUTCOME" = "failure" ]; then
+            echo "ERROR: Pushing verified catalog/queue updates failed."
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && [ "$HAS_VALID_CHANGES" = "true" ] && [ "$HAS_GIT_CHANGES" = "true" ] && [ "$PUSH_OUTCOME" != "success" ]; then
+            echo "ERROR: Valid changes were detected but push step did not succeed (push=${PUSH_OUTCOME})."
+            exit 1
+          fi
+          if [ "$PUBLISH_OUTCOME" != "success" ] || [ "$STOP_REASON" = "infrastructure_failure" ]; then
+            echo "ERROR: Publishing failed due to infrastructure error (stop_reason=${STOP_REASON}, publish_outcome=${PUBLISH_OUTCOME}). Any verified checkpointed progress was preserved before failing."
+            exit 1
+          fi
+          # A failed run is the free alarm: GitHub emails the owner. One empty run is normal, two silent days are not.
+          IDLE_HOURS=$(node -p "Math.floor((Date.now()-Date.parse(JSON.parse(require('fs').readFileSync('public/wiki-reader/manifest.json','utf8')).updatedAt))/36e5)")
+          if [ "$DRY_RUN" != "true" ] && [ "$IDLE_HOURS" -ge 48 ]; then
+            echo "ERROR: No new article for ${IDLE_HOURS} hours."
+            exit 1
+          fi
+          echo "Auto Wiki Publish completed cleanly (stop_reason=${STOP_REASON}, published_count=${PUBLISHED_COUNT})."
+

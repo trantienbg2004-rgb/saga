@@ -3,7 +3,6 @@
  * Fetches source text, trims evidence, collects & verifies enough pixel-clean photos for one per page,
  * and stores ready packets in data/engine-cache/prepared_pool.json.
  */
-import { existsSync, readFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -114,10 +113,7 @@ export async function prepareArticleCandidate(item, {
     : await fetchPageImpl(item.title, { fetchImpl, spacingMs: 250 })
 
   const trimmed = packetEvidence(source)
-  // Staging only: a desk draft brings the photos that were looked at while it was written.
-  const draftFile = path.join('.desk', 'drafts', source.pageId + '.json')
-  const deskPhotos = process.env.SAGA_DESK_DIR && existsSync(draftFile) ? JSON.parse(readFileSync(draftFile, 'utf8')).photos : null
-  const mediaCheck = deskPhotos ? { photos: deskPhotos } : await collectTwoTierArticlePhotos(source, {
+  const mediaCheck = await collectTwoTierArticlePhotos(source, {
     usedImages,
     fetchImpl,
     spacingMs: 250,
@@ -126,7 +122,7 @@ export async function prepareArticleCandidate(item, {
     cache,
   })
   let verifiedPhotos = mediaCheck.photos || []
-  if (!skipPixel && !deskPhotos && verifiedPhotos.length >= minPhotos && (fetchImpl === fetch || fetchImpl?.isLiveFetch === true || pixelDecoder)) {
+  if (!skipPixel && verifiedPhotos.length >= minPhotos && (fetchImpl === fetch || fetchImpl?.isLiveFetch === true || pixelDecoder)) {
     verifiedPhotos = await filterPhotosByPixels(verifiedPhotos, {
       fetchImpl,
       browserDecoder: pixelDecoder,

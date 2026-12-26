@@ -2509,7 +2509,6 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
 // Targets are enforced by the patch application, not merely by the model prompt.
 // The editor can only fill named prose slots. Keep citations and photo bindings local.
 export function pairedCopyEdit(variants,outline,targets,errors,evidence,{wholePages=false}={}){
- if(process.env.SAGA_DESK_DIR)console.log('[desk] copy edit '+JSON.stringify(errors).slice(0,900))
  const fields={},facts=new Map(),segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
  for(const [level,target] of Object.entries(targets)){
   const v=variants[level]
@@ -4695,12 +4694,12 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  // Photos searched for single cards join the article's own; the caller's list is extended so that every later gate sees them.
  const found=pending?.found||[],search=Boolean(findPhotos),ownFloor=search?Math.min(minCards,MIN_OWN_PHOTOS):minCards
  // More photos than cards: the writer's plan picks the ones that fit its argument.
- const pool=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:ownFloor,maxCards:16})||(process.env.SAGA_DESK_DIR?[...verifiedPhotos]:null)
+ const pool=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:ownFloor,maxCards:16})
  const adopt=photos=>{for(const p of photos){pool.push(p);if(!verifiedPhotos.some(v=>v.imageId===p.imageId))verifiedPhotos.push(p)}}
  if(pool)adopt(found)
  const passages=pairedPassages(evidence,pool||[])
  const reject=(reason,modelsUsed=[])=>({ok:false,quality:{ok:false,errors:[reason]},geminiCalls:modelsUsed.length,modelsUsed})
- if(!pool||!process.env.SAGA_DESK_DIR&&new Set(pool.map(p=>p.provenance?.imagePageUrl).filter(Boolean)).size<ownFloor)return reject('Insufficient unique licensed photo pages')
+ if(!pool||new Set(pool.map(p=>p.provenance?.imagePageUrl).filter(Boolean)).size<ownFloor)return reject('Insufficient unique licensed photo pages')
  if(new Set(passages.map(e=>e.text.trim())).size<Math.ceil(minCards*3/4))return reject('Insufficient distinct source passages')
  const save=record=>{
   if(!editorialCacheKey||!cache)return
@@ -4750,27 +4749,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   if(editorialCacheKey&&cache)cache.set('editorial',editorialCacheKey,{})
   return {...reject(reason,[model]),geminiCalls:writes-replayed}
  }
- // Staging only: a draft written at the desk replaces the first writer request; every check after it is the same.
- const desk=process.env.SAGA_DESK_DIR
- if(desk){
-  const fsd=await import('node:fs'),file=path.join('.desk','drafts',source.pageId+'.json')
-  if(!fsd.existsSync(file)){
-   fsd.mkdirSync(desk,{recursive:true})
-   fsd.writeFileSync(path.join(desk,source.pageId+'.json'),JSON.stringify({source:{...source,sections:undefined,paragraphDetails:undefined},evidence,verifiedPhotos}))
-   return reject('Waiting for a desk draft')
-  }
-  if(!model){
-   const hand=JSON.parse(fsd.readFileSync(file,'utf8')),clean=t=>String(t).toLowerCase().replace(/\s+/g,' ')
-   // Photos looked at while writing join the pool with their stored rights record; used ones stay out.
-   adopt((hand.photos||[]).filter(p=>!pool.some(o=>o.fileTitle===p.fileTitle)&&!usedImages.has(p.url)&&!usedImages.has(p.provenance?.imagePageUrl)).map((p,i)=>({...p,imageId:'IMG_'+(200+i),pixelSuspect:undefined})))
-   const image=s=>{s.imageId=pool.find(p=>p.fileTitle===s.file)?.imageId||'none';if(s.imageId==='none')console.log('[desk] photo not in the pool: '+s.file)}
-   hand.steps.forEach(image);image(hand.closing)
-   for(const s of [...hand.steps,hand.closing])s.evidenceIds=[...new Set(s.quotes.map(q=>passages.find(p=>clean(p.text).includes(clean(q)))?.id||('missing: '+q)))]
-   for(const s of hand.steps)s.evidenceId=s.evidenceIds[0]
-   draft=withClosing({...hand,steps:groundSteps(hand.steps,passages)});model=hand.model
-  }
- }
- for(let fault='',rewritten=Boolean(desk),swapped=false,approved=false,widened=false;;){
+ for(let fault='',rewritten=false,swapped=false,approved=false,widened=false;;){
   if(!model||fault){
    const again=fault?'\nYOUR LAST DRAFT WAS REFUSED: '+fault+'. Correct the faulty steps and cards so that each gives its reason or result and serves the question, keep the sound ones, and return the whole feature again. Drop a step that drifts away and put a nearer cause or effect in its place. Last draft: '+JSON.stringify({question:draft.question,answer:draft.answer,steps:draft.steps.slice(0,-1),closing:draft.steps.at(-1),cards:draft.cards?.slice(0,-1),closingCard:draft.cards?.at(-1)}):''
    const reply=await invokeGemini(prompt+again,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(stopWithoutWriter)
@@ -6043,7 +6022,7 @@ export async function runPublishWikiBatch({
     }
    }
    // A prepared packet may carry ambiguous images; without the image check they are not usable.
-   if(process.env.SAGA_VISION_FILTER==='0'&&!process.env.SAGA_DESK_DIR)verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
+   if(process.env.SAGA_VISION_FILTER==='0')verifiedPhotos=verifiedPhotos.filter(ph=>!ph.pixelSuspect)
    if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=ownPhotoFloor){
     const contactSheets=(fetchImpl===fetch||fetchImpl?.isLiveFetch===true)?(await getPixelDecoder())?.contactSheets:null
     const initialPool=verifiedPhotos

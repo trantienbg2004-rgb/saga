@@ -333,7 +333,7 @@ async function runRealStagingBenchmark({
 
   // Match production SAGA_EDITORIAL_LAYOUT=4 and full Pixel + Vision filters
   process.env.SAGA_EDITORIAL_LAYOUT = '4'
-  process.env.SAGA_VISION_FILTER = process.env.SAGA_DESK_DIR ? '0' : '1' // desk photos were looked at while writing
+  process.env.SAGA_VISION_FILTER = '1'
   process.env.SAGA_PIXEL_FILTER = '1'
 
   const startedAt = Date.now()
@@ -346,7 +346,6 @@ async function runRealStagingBenchmark({
   } : null)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
   let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
-  if (process.env.SAGA_DESK_DIR) candidates = JSON.parse(fsSync.readFileSync('.desk/titles.json', 'utf8')).map(t => queue.items.find(i => i.title === t && i.status === 'pending')).filter(Boolean)
   if (includeOpenSources) {
     const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
     if (openCands.length) {
@@ -380,7 +379,7 @@ async function runRealStagingBenchmark({
       poolFile: isolatedPoolFile,
       targetReady: candidates.length,
       maxScan: candidates.length,
-      maxRuntimeMs: (process.env.SAGA_DESK_DIR ? 26 : 8) * 60_000,
+      maxRuntimeMs: 8 * 60_000,
       minPhotos: 5,
       includeOpenSources: false,
       fetchImpl: countingFetch,
