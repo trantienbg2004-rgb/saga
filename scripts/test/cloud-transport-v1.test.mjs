@@ -14,6 +14,7 @@ const hook = registerHooks({
       export const writeBatch = () => ({set() {}, commit() { globalThis.commits++ }})
       export const deleteDoc = () => { throw new Error('delete denied') }
       export const setDoc = async () => {}
+      export const getDoc = async () => ({data: () => undefined})
     ` }
     const result = nextLoad(url, context)
     if (url.endsWith('/services/cloudSync.js')) {

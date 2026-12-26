@@ -1961,6 +1961,7 @@ function App() {
         syncFn: syncLocalAndCloud,
         flushFn: flushOutboxToCloud,
         subscribeFn: subscribeUserCloud,
+        flushDelayMs: 300_000,
         signOutFn: signOutGoogle,
         getCurrentAuthUser,
         onStatus: setCloudSyncStatus,
@@ -1975,7 +1976,8 @@ function App() {
       if (cloudAuth.ready && cloudAuth.user?.uid) coordinator.triggerSync().catch(() => {})
     }
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && cloudAuth.ready && cloudAuth.user?.uid) {
+      // Hidden: send what is waiting before the phone freezes the tab. Visible: catch up.
+      if (cloudAuth.ready && cloudAuth.user?.uid) {
         coordinator.triggerSync().catch(() => {})
       }
     }
