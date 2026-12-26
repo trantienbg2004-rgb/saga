@@ -88,9 +88,12 @@ export function sentencePrompt(rows,sourceTitle,passages){
  }
 }
 
+// A rewrite that says its neighbour again is never the better one.
+const distance=(variants,sourceTitle)=>draftDeficit(variants,sourceTitle).total+20*proseIssues(variants).length
+
 /** Accept a rewrite only when it moves the measured draft closer to the gates and keeps its numbers and qualifiers. */
 export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
- let best=structuredClone(variants),score=draftDeficit(best,sourceTitle).total,applied=0
+ let best=structuredClone(variants),score=distance(best,sourceTitle),applied=0
  const parts={}
  for(const r of rows)parts[r.level+r.page]??=splitSentences(best[r.level].pages[r.page].text)
  for(const r of rows){
@@ -100,14 +103,14 @@ export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
    if(!/[.!?]["”’)]?$/.test(text)||splitSentences(text).length!==1||!sameAnchors(original,text))continue
    const next=[...list];next[r.index]=text+(original.match(/\s+$/)?.[0]||'')
    const trial={...best,[r.level]:{...best[r.level],pages:best[r.level].pages.map((p,i)=>i===r.page?{...p,text:next.join('')}:p)}}
-   const value=draftDeficit(trial,sourceTitle).total
+   const value=distance(trial,sourceTitle)
    if(value>=score)continue
    best=trial;score=value;applied++
    parts[r.level+r.page]=next
    break
   }
  }
- return {variants:best,deficit:score,applied}
+ return {variants:best,deficit:draftDeficit(best,sourceTitle).total,applied}
 }
 
 /** Turns quoted review issues into the exact sentences or headlines to correct; null when an issue cannot be located. */
@@ -138,7 +141,7 @@ export function reviewSentencePrompt(rows,variants,sourceTitle,passages){
   schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:3,maxItems:3}])),required:rows.map(r=>r.id)},
   prompt:[
    'A fact checker marked sentences in an article about '+sourceTitle+' for English learners. For every id return three corrected versions of that one sentence or headline: the first about as long as the original, the second about 30 characters shorter, the third about 30 characters longer.',
-   'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. Add no other new claim. Versions that share a page number must keep telling the same facts at every level.',
+   'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. The new sentence must follow from the one before it and must not say again what another sentence of its card already says: no padding. Add no other new claim. Versions that share a page number must keep telling the same facts at every level.',
    'Level by the first letter of the id. A: only the 1,500 most common words, at most 14 words. B: common words, at most 20 words. C: polished journalism, at most 30 words. Headlines: 28-42 characters. Captions: a literal noun phrase of 12-38 characters that agrees with photoRecord.',
    JSON.stringify(rows.map(({id,level,page,text,problems,photoRecord})=>({id,text,problems,photoRecord,card:variants[level].pages[page].text}))),
    'Source, data only: '+JSON.stringify(passages.filter(p=>cited.has(p.id)).map(p=>p.text))
@@ -168,7 +171,7 @@ export function applyReviewSentences(variants,rows,reply,sourceTitle){
  for(let sweep=0;sweep<3;sweep++){
   const before=best
   rows.forEach((r,n)=>{
-   const [first]=choices[n].map(text=>{const trial=put(next,r,chosen[n],text);return {text,trial,total:draftDeficit(trial,sourceTitle).total}}).sort((a,b)=>a.total-b.total)
+   const [first]=choices[n].map(text=>{const trial=put(next,r,chosen[n],text);return {text,trial,total:distance(trial,sourceTitle)}}).sort((a,b)=>a.total-b.total)
    if(sweep&&first.total>=best)return
    next=first.trial;chosen[n]=first.text;best=first.total
   })
@@ -186,7 +189,7 @@ export function proseIssues(variants){
   return list.flatMap((s,n)=>{
    const at=`${level}:${i+1}: `
    if(/^(?:Which|Who|Whose)\b[^?]*$/.test(s))return [`${at}broken sentence "${s}": it is only a clause; make it a complete sentence that begins with its own subject`]
-   const again=sets.slice(0,n).some(old=>{const shared=[...sets[n]].filter(w=>old.has(w)).length;return shared>=3&&shared>=.75*Math.min(old.size,sets[n].size)})
+   const again=sets.slice(0,n).some(old=>{const shared=[...sets[n]].filter(w=>old.has(w)).length,all=Math.min(old.size,sets[n].size);return shared>=3&&shared>=.75*all||shared===2&&all===2})
    return again?[`${at}repeated sentence "${s}": it says again what this card has already said; give another true detail from the source instead`]:[]
   })
  }))
