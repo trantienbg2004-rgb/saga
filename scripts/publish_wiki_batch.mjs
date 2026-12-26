@@ -18,6 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause,deferWikimedia} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,canonicalStoryKey,isOpenSourceStory,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
+import {applySentences,draftDeficit,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
@@ -86,7 +87,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-37'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-38'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=16
@@ -4681,12 +4682,29 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   }
   return response
  }
+ const distance=draftDeficit(variants,source.sourceTitle).total
+ if(distance>150)return reject('Draft too far from the level and length gates ('+distance+')',[model])
+ // Fix word level and length sentence by sentence first: cheap, measured locally, and the rest of the prose stays.
+ const tuners=new Set()
+ let tuned=variants,tuneCalls=0
+ for(;tuneCalls<3&&draftDeficit(tuned,source.sourceTitle).total>0;){
+  const rows=weakSentences(tuned,source.sourceTitle).map(r=>({...r,evidenceIds:cards[r.page].evidenceIds}))
+  if(!rows.length)break
+  const {schema:tuneSchema,prompt:tunePrompt}=sentencePrompt(rows,source.sourceTitle,passages)
+  const reply=await resumeEdit(tunePrompt,{role:'multi_level_patch',schema:tuneSchema,reserveMs:minRetryBudgetMs,maxOutputTokens:6000})
+  tuneCalls++
+  if(reply?.model)tuners.add(reply.model)
+  const step=applySentences(tuned,rows,reply?.draft,{sourceTitle:source.sourceTitle,sameAnchors:sameEndingAnchors})
+  console.log('[editorial] Sentence pass '+tuneCalls+': '+step.applied+'/'+rows.length+' accepted, deficit '+step.deficit)
+  if(!step.applied)break
+  tuned=step.variants
+ }
  const result=await repairAndHydrateLoreCardsDraft({source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline,
-  variants,
+  variants:tuned,
   baseGlossary:base.glossary,baseInflections:base.inflections,basePhrases:base.phrases,invokeGemini:resumeEdit,minRetryBudgetMs,
-  preferCombinedPatch:true,preflightDraftRoot,cache,modelsUsed:new Set([model])})
+  preferCombinedPatch:true,preflightDraftRoot,cache,modelsUsed:new Set([model,...tuners])})
  if(editorialCacheKey&&cache&&!result.quality?.ok)cache.set('editorial',editorialCacheKey,{})
- return {...result,geminiCalls:(pending?0:1)+result.geminiCalls-replayed}
+ return {...result,geminiCalls:(pending?0:1)+tuneCalls+result.geminiCalls-replayed}
 }
 
 export async function generateLoreCardsV2SinglePass({
