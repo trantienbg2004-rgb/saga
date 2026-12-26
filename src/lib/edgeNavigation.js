@@ -31,7 +31,12 @@ export function createEdgeNavigation({advance, requestMore, onWaitingChange}) {
       advance(1)
       return true
     },
-    noMore() { setWaiting(false) },
+    // Every story is read: the same swipe leads to the closing screen.
+    noMore() {
+      if (!waiting) return
+      setWaiting(false)
+      advance(1)
+    },
     cancel() { setWaiting(false) },
     isWaiting() { return waiting },
   }

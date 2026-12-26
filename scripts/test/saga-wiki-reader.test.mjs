@@ -59,7 +59,7 @@ test('after the whole Wiki catalog is seen, same-day stories do not repeat',()=>
  assert.ok(pickGlobalCandidates(entries,{seen,seenAt,avoidSameDay:true,now:now+86400000}).items.length>0)
 })
 
-test('a one-story Wiki catalog can be read again immediately at the feed boundary',async()=>{
+test('a finished story is never offered again; an opened but unfinished one is',async()=>{
  const entry=entries[0],single={...manifest,count:1,total:1,withVerifiedPhoto:1,byTopic:{[entry.category]:1}}
  const fetchImpl=async url=>({ok:true,json:async()=>url.includes('catalog-index')?
   {version:3,contentHash:'abc',total:1,entries:[entry]}:[story(0)]})
@@ -67,8 +67,12 @@ test('a one-story Wiki catalog can be read again immediately at the feed boundar
  const loaded=new Set([entry.id])
  const result=await refillCatalog({fetchImpl,baseUrl:'/',pools:catalog.pools,seen:new Set([entry.id]),loaded,
   seenAt:new Map([[entry.id,Date.now()]]),target:1,urgent:true})
- assert.equal(result.items.length,1)
- assert.equal(result.items[0].sourceUrl,entry.id)
+ assert.equal(result.items.length,0)
+ assert.equal(result.done,true)
+ const later=completed=>refillCatalog({fetchImpl,baseUrl:'/',pools:catalog.pools,seen:new Set([entry.id]),loaded:new Set(),target:1,completed})
+ assert.equal((await later(new Set())).items[0].sourceUrl,entry.id)
+ const finished=await later(new Set([entry.id]))
+ assert.deepEqual([finished.items.length,finished.done],[0,true])
 })
 
 test('a larger Wiki release adds only new story IDs while preserving the active queue',async()=>{

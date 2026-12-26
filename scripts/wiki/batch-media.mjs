@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto'
 import {load} from 'cheerio'
 import {wikiJson,WikiApiPause,checkWikiResponse} from './source.mjs'
 import {eraCompatible} from './media.mjs'
-import {CONTRACT_MAX_PAGES,CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
+import {CONTRACT_MAX_PAGES,CAPTION_MAX_CHARS,TITLE_CAPTION_MAX_CHARS,isTruncatedCaptionPhrase} from '../lib/storyContract.mjs'
 const sha256=text=>createHash('sha256').update(String(text||'')).digest('hex')
 
 const COMMONS_API='https://commons.wikimedia.org/w/api.php'
@@ -629,6 +629,18 @@ export function unsupportedCaptionNames(caption,record){
  const known=plain(record)
  return String(caption||'').split(/\s+/).slice(1).map(w=>w.replace(/['’]s$/,'').replace(/[^\p{L}\p{N}-]/gu,'')).filter(w=>/^\p{Lu}/u.test(w)&&!/^(?:Earth|Moon|Sun)$/.test(w)&&!known.includes(plain(w).slice(0,4)))
 }
+/** "A soft robot arm made in Italy" without a record of Italy is still "A soft robot arm". */
+function withoutUnsupportedTail(caption,record){
+ let text=caption
+ for(let bad=unsupportedCaptionNames(text,record);bad.length;bad=unsupportedCaptionNames(text,record)){
+  const words=text.split(/\s+/),at=words.findIndex(w=>w.includes(bad[0]))
+  const cut=words.slice(0,at).findLastIndex(w=>/^(?:in|on|at|of|from|near|by|with|for|to|over|under|outside|inside|around|off)$/i.test(w))
+  if(cut<2)return ''
+  text=words.slice(0,/^(?:made|built|taken|found|painted|seen|shown|held)$/i.test(words[cut-1])?cut-1:cut).join(' ').replace(/[,;:]$/,'')
+ }
+ return text
+}
+const isEnglishShort=t=>t.length<=TITLE_CAPTION_MAX_CHARS&&!/[^\p{ASCII}‘’“”–—]/u.test(t)
 export function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
  const formatted=raw?formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10}):''
@@ -642,6 +654,9 @@ export function chooseConciseCaption(pageCaption,photo){
    return formatted
   }
  }
+ // The photo's own record is often long or in another language: a short caption that was written for the card reads better.
+ const kept=photoFallback&&!isEnglishShort(photoFallback)&&formatted?withoutUnsupportedTail(formatted.replace(/\.$/,''),buildPhotoSubject(photo)):''
+ if(kept.split(' ').length>2&&!isTruncatedCaptionPhrase(kept))return kept
  if(photoFallback)return photoFallback
  const fileTitleCaption=formatCompleteCaption(
   String(photo?.fileTitle||'').replace(/^File:/i,'').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_\s]+/g,' ').trim(),

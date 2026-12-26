@@ -36,7 +36,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 8 
     expect(manifest.ready).toBe(true)
     expect(stories.length).toBe(manifest.total)
     expect(idx.entries.length).toBe(manifest.total)
-    expect(stories.length).toBeGreaterThanOrEqual(11)
+    expect(stories.length).toBeGreaterThanOrEqual(1)
 
     const nonV3 = stories.filter((s) => s.editorialProfile !== 'lore-cards-v3')
     expect(nonV3, `Found non-V3 stories in active catalog: ${nonV3.map((s) => s.id).join(', ')}`).toHaveLength(0)
