@@ -4681,7 +4681,8 @@ async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserve
  return {variants,calls,models}
 }
 
-const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite']
+// Helium lets an article in progress finish when both Lite models have used their 500 requests of the day.
+const SUBSTANCE_JUDGES=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-helium']
 
 export function exclusivityIssues(variants,evidence){
  const known=evidence.map(e=>e.text).join(' ').toLowerCase()
@@ -6974,7 +6975,7 @@ export async function runPublishWikiBatch({
     if(zeroSuccessStreak>=maxZeroSuccessStreak){streakStopped=true;stopDispatch=true}
    }
    if(!dryRun&&!canStartArticle()){
-    if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
+    if(useMultiProviderRouter?llmRouter.quotaSpent():allRoutesFailedByQuotaOnly(keyState,modelChain)){
      quotaStopped=true
     }else{
      infrastructureFailed=true
@@ -6984,8 +6985,9 @@ export async function runPublishWikiBatch({
     return
    }
    if(consecutiveInfraFailures>=2){
-    infrastructureFailed=true
-    console.warn(`[batch] ${consecutiveInfraFailures} consecutive full-chain Gemini infrastructure failures. Stopping scan cleanly.`)
+    if(err?.noUsableRoute&&useMultiProviderRouter&&llmRouter.quotaSpent())quotaStopped=true
+    else infrastructureFailed=true
+    console.warn(`[batch] ${consecutiveInfraFailures} articles in a row got no answer from any model. Stopping scan cleanly.`)
     stopDispatch=true
     return
    }
@@ -7009,7 +7011,7 @@ export async function runPublishWikiBatch({
      break
     }
     if(!dryRun&&!canStartArticle()){
-     if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
+     if(useMultiProviderRouter?llmRouter.quotaSpent():allRoutesFailedByQuotaOnly(keyState,modelChain)){
       quotaStopped=true
      }else{
       infrastructureFailed=true
