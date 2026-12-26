@@ -893,11 +893,11 @@ export async function searchCardPhotos(source,cards,{usedImages=new Set(),fetchI
   let titles=[]
   // Every word must stand on the file page, so a search without a hit is repeated with fewer words.
   for(let k=words.length;k>=Math.min(2,words.length)&&k>0&&titles.length<3;k--)titles=[...new Set([...titles,...await searchCommonsFiles(words.slice(0,k).join(' '),{fetchImpl,spacingMs,waitImpl})])]
-  wanted.push({page,text,titles:titles.slice(0,20)})
+  wanted.push({page,text,wantedFor:words.join(' '),titles:titles.slice(0,20)})
  }
  const info=await fetchCommonsImageInfo(wanted.flatMap(w=>w.titles),{fetchImpl,spacingMs,cache})
  const taken=new Set(usedImages),photos=[]
- for(const {page,text,titles} of wanted){
+ for(const {page,text,wantedFor,titles} of wanted){
   let n=0
   for(const fileTitle of titles){
    if(n>=perCard)break
@@ -906,7 +906,7 @@ export async function searchCardPhotos(source,cards,{usedImages=new Set(),fetchI
    const keys=check.ok?[check.photo.url,check.photo.provenance.imagePageUrl]:[]
    if(!check.ok||keys.some(k=>taken.has(k))||!eraCompatible(check.photo,[text]))continue
    keys.forEach(k=>taken.add(k))
-   photos.push({...check.photo,forPage:page})
+   photos.push({...check.photo,forPage:page,wantedFor})
    n++
   }
  }
@@ -1143,7 +1143,7 @@ export async function filterPhotosWithVision(photos,{
   const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
   const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
   const sheets=contactSheets&&extraParts.length>=3?await contactSheets(extraParts).catch(()=>null):null
-  const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
+  const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"${p.wantedFor?` | for a page about: "${p.wantedFor}"`:''}`).join('\n')
 
   const prompt=[
    `Evaluate these ${fetchedPhotos.length} candidate photos for an editorial learning article about "${source?.sourceTitle||''}" (Category: ${topic||'General'}).`,

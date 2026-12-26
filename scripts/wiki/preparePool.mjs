@@ -14,7 +14,7 @@ import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources
 import { createEngineCache } from './engineCache.mjs'
 import { createBrowserPixelDecoder, filterPhotosByPixels } from '../lib/pixelDiagramDetector.mjs'
 import { evaluateCandidatePrecheck, probePendingCandidatesBatch } from './precheckAndScore.mjs'
-import { storyEvidence } from './storyPlan.mjs'
+import { byStory, storyEvidence } from './storyPlan.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEFAULT_PREPARED_POOL_FILE = path.join(ROOT, 'data', 'engine-cache', 'prepared_pool.json')
@@ -235,6 +235,7 @@ export async function runPreparePool({
 
   for (const list of buckets.values()) {
     list.sort((a, b) =>
+      byStory(a, b) ||
       ((b.readinessScore || 0) - (a.readinessScore || 0)) ||
       ((b.embeddedPhotoEstimate || 0) - (a.embeddedPhotoEstimate || 0)) ||
       (Number(!!b.hasLeadImage) - Number(!!a.hasLeadImage)) ||
