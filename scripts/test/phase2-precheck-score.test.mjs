@@ -94,6 +94,11 @@ test('Phase 2: scoreAndOrderTopicBucket uses Laplace smoothing + 15% exploration
   assert.equal(ordered[6].title, 'LowRate') // 7th slot (~15%) reserved for exploration
 })
 
+test('between topics of equal quality the one more people look up is written first', () => {
+  const row = (title, views) => ({ title, views, srcChars: 15000, usableImgCount: 6 })
+  assert.deepEqual(scoreAndOrderTopicBucket([row('Louroux Priory', 1), row('No data'), row('Chess', 5717), row('Coin', 400)]).map(i => i.title), ['Chess', 'Coin', 'Louroux Priory', 'No data'])
+})
+
 test('throttled imageinfo is not cached as zero usable photos', async () => {
   const item = { title: 'Example', status: 'pending' }
   const fetchImpl = async url => url.includes('prop=imageinfo')
@@ -101,4 +106,20 @@ test('throttled imageinfo is not cached as zero usable photos', async () => {
     : { ok: true, json: async () => ({ query: { pages: [{ title: item.title, length: 9000, images: [{ title: 'File:Beach.jpg' }] }] } }) }
   await assert.rejects(probePendingCandidatesBatch([item], { fetchImpl }), { retryAfterMs: 120000 })
   assert.equal(item.usableImgCount, undefined)
+})
+
+test('photo counts follow MediaWiki continuation, so later titles in a batch are not counted as empty', async () => {
+  const files = Array.from({ length: 6 }, (_, i) => ({ title: `File:Harbour view ${i}.jpg` }))
+  const fetchImpl = async url => {
+    const u = new URL(url)
+    const body = u.searchParams.get('prop') === 'imageinfo'
+      ? { query: { pages: u.searchParams.get('titles').split('|').map(title => ({ title, imageinfo: [{ mime: 'image/jpeg', width: 1200, height: 800 }] })) } }
+      : u.searchParams.has('imcontinue')
+        ? { query: { pages: [{ title: 'Beta', images: files.slice(2) }] } }
+        : { continue: { imcontinue: '2|x', continue: '||' }, query: { pages: [{ title: 'Alpha', length: 9000, images: [] }, { title: 'Beta', length: 9000, images: files.slice(0, 2) }] } }
+    return { ok: true, status: 200, headers: new Headers(), json: async () => body }
+  }
+  const items = ['Alpha', 'Beta'].map(title => ({ title, status: 'pending' }))
+  await probePendingCandidatesBatch(items, { fetchImpl, spacingMs: 0 })
+  assert.deepEqual(items.map(i => i.usableImgCount), [0, 6])
 })

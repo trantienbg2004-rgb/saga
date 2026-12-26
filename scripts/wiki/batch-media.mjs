@@ -252,7 +252,7 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
  * NEVER calls prop=pageimages (which pulls Section 2/3 photos onto Lead when Lead has none)
  * and NEVER queries external Commons categories or Wikidata P373.
  */
-export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.65,maxAspect=2.2,cache=null}={}){
+export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=50,minAspect=0.65,maxAspect=2.2,cache=null}={}){
  const candidates=[]
  const seen=new Set()
 
@@ -911,7 +911,7 @@ export async function searchCommonsRelevantPhotos(source,{
   const u=new URL(COMMONS_API)
   for(const [k,v] of Object.entries({
    action:'query',format:'json',formatversion:'2',
-   list:'search',srnamespace:'6',srlimit:'12',srsearch:q
+   list:'search',srnamespace:'6',srlimit:'20',srsearch:q+' filetype:bitmap'
   }))u.searchParams.set(k,v)
   let data=null
   try{
@@ -927,9 +927,9 @@ export async function searchCommonsRelevantPhotos(source,{
    if(BLOCKED_EXT.test(title)||BLOCKED_FILE_NAME.test(title.replace(/^File:/i,'')))continue
    seenTitles.add(key)
    candidateTitles.push(title)
-   if(candidateTitles.length>=20)break
+   if(candidateTitles.length>=40)break
   }
-  if(candidateTitles.length>=20)break
+  if(candidateTitles.length>=40)break
  }
 
  if(!candidateTitles.length)return {photos:[],rejected:[]}
@@ -1004,7 +1004,7 @@ export const VISION_FILTER_SCHEMA={
 }
 
 /** Bump when the vision prompt, scoring rule or model family changes. */
-export const VISION_POLICY_VERSION='vision-5'
+export const VISION_POLICY_VERSION='vision-6'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
@@ -1112,10 +1112,10 @@ export async function filterPhotosWithVision(photos,{
    sheets?'Each numbered tile is ONE separate candidate, not a collage. Match Image # to the manifest. Ignore white borders, labels and empty slots. Reject any uncertain or unclear image.':'Attached images in exact order:',
    manifest,
    '',
-   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph (score >= 4, rejectType="none").',
+   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate real photograph or historical painting (score >= 4, rejectType="none").',
    'Reject with rejectType:',
    '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
-   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
+   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots. A historical painting, fresco, mosaic or colour print that clearly shows this subject is NOT a diagram: judge it like a photograph.',
    '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece). Never use it for a country, place, organisation, profession or living topic: a photo from any decade of that subject is fine there.',
    '- "irrelevant": near-duplicate views of the same scene (keep only the strongest), ambiguous subjects, tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
    '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
@@ -1277,6 +1277,13 @@ export function freshPhotoPool(photos,usedImages=new Set()){
  }).map((p,i)=>({...p,imageId:'IMG_'+i}))
 }
 
+/** The first photo of every section before the second of any, returned in article order. */
+function spreadOverSections(photos,limit){
+ const seen=new Map()
+ return photos.map((photo,i)=>{const n=seen.get(photo.sectionIndex)||0;seen.set(photo.sectionIndex,n+1);return {photo,i,n}})
+  .sort((a,b)=>a.n-b.n||a.i-b.i).slice(0,limit).sort((a,b)=>a.i-b.i).map(x=>x.photo)
+}
+
 export async function collectTwoTierArticlePhotos(source,{
  queries=[],
  usedImages=new Set(),
@@ -1341,7 +1348,7 @@ export async function collectTwoTierArticlePhotos(source,{
   rejected.push(...tier3.rejected)
  }
 
- const numbered=combined.slice(0,12).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
+ const numbered=spreadOverSections(combined,Math.max(12,stopAt)).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
  const leadPhotos=numbered.filter(p=>p.sectionIndex===0)
  const bodyPhotos=numbered.filter(p=>p.sectionIndex>0)
  return {

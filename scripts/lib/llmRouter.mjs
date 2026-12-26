@@ -29,7 +29,7 @@ export const DEFAULT_GEMINI_MODELS = Object.freeze([
   'gemini-3.8-flash',
 ])
 
-export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
+export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|4-hydrogen|helium)|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
 
 export function assertFreeTierGuard({ env = process.env, models = [], requireConfirmation = true } = {}) {
   const uniqueModels = [...new Set((models || []).map(m => String(m || '').trim()).filter(Boolean))]
@@ -81,6 +81,7 @@ const estimateWriterTokens = (...texts) => Math.ceil(texts.join('').length / 3.8
 const HEAVY_PROMPT_TOKEN_THRESHOLD = 3000
 const MAX_WAIT_RECOVERY_ROUNDS = 4
 const MAX_SAME_ROUTE_TRANSIENT_RETRIES = 3
+const MODEL_HUNG_COOLDOWN_MS = 10 * 60_000
 const TRANSIENT_RETRY_BASE_MS = 1_000
 const TRANSIENT_RETRY_JITTER_MS = 500
 const TRANSIENT_RETRY_MAX_DELAY_MS = 15_000
@@ -745,7 +746,7 @@ export function createLLMRouter({
     // complete three-level drafts, multi-level patches, and multimodal vision calls stay on Gemini.
     // A writer call that fits one Groq minute window takes the strong text model first.
     const groqWriter = writerTokens > 0 && writerTokens + GROQ_WRITER_MIN_OUTPUT <= GROQ_WRITER_TOTAL_CAP
-    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review', 'glossary'].includes(role)
+    const geminiOnly = !groqWriter && ['single_pass', 'multi_level_patch', 'review_patch', 'final_review', 'glossary', 'substance'].includes(role)
       || (visionGeminiOnly && (role === 'vision' || hasExtraParts))
     let providerOrder = (geminiOnly
       ? activeProviders.filter(p => p === 'gemini') : [...activeProviders])
@@ -1128,7 +1129,9 @@ export function createLLMRouter({
             const modelAttempts = isModel503 ? (model503Attempts.get(modelId(route.provider, route.model)) || 0) + 1 : 0
             if (isModel503) model503Attempts.set(modelId(route.provider, route.model), modelAttempts)
             const modelCircuitOpen = circuitBreakerEnabled && modelAttempts >= MODEL_503_ATTEMPT_LIMIT
-            if (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503) {
+            // A model that hung for a minute or more hangs again: go to the next model instead of repeating it.
+            const modelHung = err.kind === 'timeout' && clampedTimeout >= 60_000
+            if (!modelHung && (err.kind === 'unavailable' || err.kind === 'timeout' || err.status === 503)) {
               // A recovery pass or sibling key must not silently retry the same failed model.
               if (!transientRetryEnabled) failedModels.add(modelId(route.provider, route.model))
               if (transientRetryEnabled && !modelCircuitOpen && (err.retryAfterMs ?? 0) <= TRANSIENT_RETRY_MAX_DELAY_MS && transientRetries < MAX_SAME_ROUTE_TRANSIENT_RETRIES) {
@@ -1181,7 +1184,9 @@ export function createLLMRouter({
               break
             }
             if (err.kind === 'timeout') {
-              routeCooldownUntil.set(rId, nowFn() + TEMP_429_COOLDOWN_MS)
+              for (const key of modelHung ? keysByProvider[route.provider] : [route.keyObj]) {
+                routeCooldownUntil.set(routeId(route.provider, route.model, key.label), nowFn() + (modelHung ? MODEL_HUNG_COOLDOWN_MS : TEMP_429_COOLDOWN_MS))
+              }
               break
             }
             if (err.kind === 'invalid_response') {

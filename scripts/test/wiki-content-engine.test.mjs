@@ -728,7 +728,7 @@ test('paired batch sends image parts once per unavailable vision model with retr
  const queueFile=path.join(root,'queue.json')
  const source=makeRichSource('Stone Citadel',9103)
  await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
- const photos=Array.from({length:6},(_,i)=>makeVerifiedPhoto(source,{
+ const photos=Array.from({length:9},(_,i)=>makeVerifiedPhoto(source,{
   fileTitle:'File:Stone_Citadel_'+i+'.jpg',caption:'Stone Citadel historic exterior '+i,imageId:'IMG_'+i,sectionIndex:i,
  }))
  const seen=[]
@@ -749,13 +749,16 @@ test('paired batch sends image parts once per unavailable vision model with retr
    return Response.json({error:{message:'Unavailable',code:503,status:'UNAVAILABLE'}},{status:503})
   },
  })
- // Four specific passages cannot fill five cards: skipped before any AI call.
+ // Four specific passages cannot fill eight cards: skipped before any AI call.
+ const full=source.paragraphDetails
+ source.paragraphDetails=full.map(p=>({...p,text:p.text.slice(0,560)}))
  const thin=await run()
+ source.paragraphDetails=full
  assert.match(thin.articleTelemetry[0].stopStage,/precheck/)
  assert.deepEqual(seen,[])
  await fs.writeFile(queueFile,JSON.stringify({version:1,items:[{title:'Stone Citadel',pageId:9103,topic:'History & Geography',status:'pending'}]}))
- source.paragraphDetails.push({sectionIndex:3,heading:'Visitors',text:'In 1950 the town of Alder opened the gate to visitors. About 300 people came on the first day, and most of them walked 12 kilometers from the station.'})
+ for(const year of [1950,1962,1971,1988])source.paragraphDetails.push({sectionIndex:3,heading:'Visitors',text:`In ${year} the town of Alder opened the gate to visitors. About 300 people came on the first day, and most of them walked 12 kilometers from the station.`})
  const result=await run()
  assert.deepEqual(result.articleTelemetry[0].callsByRole,{vision:2})
- assert.deepEqual(seen,[['gemini-3.1-flash-lite',6],['gemini-3.5-flash-lite',6]])
+ assert.deepEqual(seen,[['gemini-3.1-flash-lite',9],['gemini-3.5-flash-lite',9]])
 })

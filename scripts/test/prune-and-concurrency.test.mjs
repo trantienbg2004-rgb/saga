@@ -4,7 +4,6 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pruneLegacyArticles } from '../prune-legacy-articles.mjs'
 import { runPublishWikiBatch } from '../publish_wiki_batch.mjs'
 import {
   EDITORIAL_PROFILE_LORE_CARDS_V2,
@@ -43,52 +42,6 @@ function cloneStoryWithProfile(template, profile, uniqueIdx = 0) {
   }
   return s
 }
-
-test('pruneLegacyArticles disables auto-prune by default even when v3 >= 25, and only prunes when confirm:true', async () => {
-  const { stories: realStories } = await readWikiCatalog(ROOT)
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prune-test-'))
-  try {
-    const makeBatch = (count, profile, offset) =>
-      Array.from({ length: count }, (_, i) => cloneStoryWithProfile(realStories[i % realStories.length], profile, offset + i + 1))
-    const legacy = makeBatch(4, EDITORIAL_PROFILE_LORE_CARDS_V2, 0)
-    const v3Under = makeBatch(24, EDITORIAL_PROFILE_LORE_CARDS_V3, 100)
-    await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under])
-
-    const keepRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })
-    assert.equal(keepRes.pruned, false)
-    assert.equal(keepRes.v3Count, 24)
-    assert.equal(keepRes.legacyCount, 4)
-    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 28)
-
-    // Crossing 25 V3 articles must NOT auto-delete legacy V2 articles by default
-    const extraV3 = makeBatch(2, EDITORIAL_PROFILE_LORE_CARDS_V3, 200)
-    await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under, ...extraV3])
-
-    const defaultOverThreshold = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })
-    assert.equal(defaultOverThreshold.pruned, false)
-    assert.equal(defaultOverThreshold.reason, 'manual-confirmation-required')
-    assert.equal(defaultOverThreshold.v3Count, 26)
-    assert.equal(defaultOverThreshold.legacyCount, 4)
-    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 30)
-
-    const dryRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25, dryRun: true })
-    assert.equal(dryRes.pruned, false)
-    assert.equal(dryRes.dryRun, true)
-    assert.equal(dryRes.removedIds.length, 4)
-    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 30)
-
-    // Controlled manual prune with confirm: true still works
-    const pruneRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25, confirm: true })
-    assert.equal(pruneRes.pruned, true)
-    assert.equal(pruneRes.v3Count, 26)
-    assert.equal(pruneRes.legacyCount, 4)
-    const afterStories = (await readWikiCatalog(tmpDir)).stories
-    assert.equal(afterStories.length, 26)
-    assert.equal(afterStories.every(s => s.editorialProfile === EDITORIAL_PROFILE_LORE_CARDS_V3), true)
-  } finally {
-    await fs.rm(tmpDir, { recursive: true, force: true })
-  }
-})
 
 test('runPublishWikiBatch with concurrency=2 processes candidates without duplicate IDs or overshooting target', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-conc-test-'))

@@ -143,7 +143,7 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
         evidence,
         verifiedPhotos: photos,
         checkpointDir: tmpDir,
-        checkpointKey: '7771',
+        checkpointKey: '7771', minCards: 5,
         sourceVersionToken: '9001',
         photoSig: 'abc123',
         invokeGemini: async (_prompt, opts) => {
@@ -177,7 +177,7 @@ test('generateLoreCardsV2ThreeStep resumes from checkpoint after 503 abort witho
       evidence,
       verifiedPhotos: photos,
       checkpointDir: tmpDir,
-      checkpointKey: '7771',
+      checkpointKey: '7771', minCards: 5,
       sourceVersionToken: '9001',
       photoSig: 'abc123',
       maxRepairsPerLevel: 0,

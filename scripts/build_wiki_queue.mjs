@@ -11,7 +11,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {canonicalStoryKey,readWikiCatalog} from './wiki/catalog.mjs'
-import {wikiJson} from './wiki/source.mjs'
+import {wikiJson,wikiQueryAll} from './wiki/source.mjs'
 import {fetchOpenSourceCandidates} from './wiki/openSources.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
@@ -20,7 +20,7 @@ const WIKI_API='https://en.wikipedia.org/w/api.php'
 const PAGEVIEWS_API='https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access'
 
 const UNSUITABLE_TITLE=/^(?:main page|special:|wikipedia:|portal:|file:|help:|category:|template:|draft:|talk:|module:|book:|timedtext:|list of |lists of |index of |outline of |timeline of |glossary of |history of the |deaths in |20\d{2} in |19\d{2} in |\d{4}$|\.[a-z0-9-]+$)|\b202[4-9]\b.*\belections?\b|\((?:film series|franchise)\)$/i
-const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
+const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|sexual (?:intercourse|activity|harassment)|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
 const DISAMBIG_SUFFIX=/\((?:disambiguation|surname|given name)\)$/i
 export const isSkippedTitle=title=>!title||title.includes(':')||UNSUITABLE_TITLE.test(String(title).trim())||BRAND_UNSAFE_TITLE.test(title)||DISAMBIG_SUFFIX.test(title)
 
@@ -231,7 +231,7 @@ async function fetchPageviewsCandidates({days=4,fetchImpl=fetch,spacingMs=250}={
    inprop:'url',piprop:'name',imlimit:'max',cllimit:'20',clshow:'!hidden',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
-   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   const data=await wikiQueryAll(u.href,{fetchImpl,spacingMs})
    const viewMap=new Map(batch.map(x=>[normalizeTitleKey(x.title),x.views]))
    for(const page of data?.query?.pages||[]){
     if(page.missing||page.ns!==0||page.pageprops?.disambiguation!==undefined)continue
@@ -281,7 +281,7 @@ async function enrichCandidates(candidates,{fetchImpl=fetch,spacingMs=250}={}){
    inprop:'url',piprop:'name',imlimit:'max',ppprop:'disambiguation'
   }))u.searchParams.set(k,v)
   try{
-   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   const data=await wikiQueryAll(u.href,{fetchImpl,spacingMs})
    const redirectToFrom=new Map((data?.query?.redirects||[]).map(r=>[normalizeTitleKey(r.to),normalizeTitleKey(r.from)]))
    const normToFrom=new Map((data?.query?.normalized||[]).map(r=>[normalizeTitleKey(r.to),normalizeTitleKey(r.from)]))
    for(const page of data?.query?.pages||[]){

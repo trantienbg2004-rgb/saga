@@ -153,6 +153,23 @@ test('llmRouter retries timeout on the same route and succeeds on retry #2 witho
   assert.equal(waits.length, 2)
 })
 
+test('llmRouter leaves a model that hung for a minute instead of repeating it on any key', async () => {
+  const calls = []
+  const router = createLLMRouter({
+    env: { GEMINI_API_KEYS: 'k1,k2' },
+    geminiModels: ['gemini-4-hydrogen', 'gemini-helium'],
+    waitImpl: async () => {},
+    callGeminiImpl: async (_prompt, { model }) => {
+      calls.push(model)
+      if (model === 'gemini-4-hydrogen') throw Object.assign(new Error('timed out'), { kind: 'timeout' })
+      return { draft: { ok: true } }
+    },
+  })
+  const res = await router.invoke('hello', { role: 'single_pass', timeoutMs: 240_000 })
+  assert.equal(res.model, 'gemini-helium')
+  assert.deepEqual(calls, ['gemini-4-hydrogen', 'gemini-helium'])
+})
+
 test('SAGA_ROUTER_TRANSIENT_RETRY=0 disables same-route 503 retries', async () => {
   let geminiCalls = 0
   const router = createLLMRouter({

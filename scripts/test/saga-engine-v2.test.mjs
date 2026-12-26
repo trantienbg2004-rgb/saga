@@ -650,6 +650,7 @@ test('8. Single-Pass Editorial + Surgical Page-Patch repair cuts AI calls from 5
       topic: 'Environment',
       evidence,
       verifiedPhotos: photos.slice(0, 5),
+      minCards: 5,
       cache,
       invokeGemini: async (prompt, { role }) => {
         rolesSeen.push(role)
@@ -791,6 +792,11 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
   assert.throws(
     () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-2.5-pro'], requireConfirmation: true }),
     err => err.code === 'PAID_MODEL_BLOCKED'
+  )
+  assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-hydrogen', 'gemini-helium'] })
+  assert.throws(
+    () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-carbon'] }),
+    /non-free-tier/
   )
   const okGuard = assertFreeTierGuard({
     env: { SAGA_FREE_TIER_CONFIRMED: '1' },
@@ -1106,50 +1112,80 @@ test('Writer packs complete source sentences and prioritizes photographed sectio
   const intro='The city has a river. '
   const evidence=[{id:'P1',text:intro+'Word '.repeat(140)+'ends here.'},{id:'P2',text:'A bridge spans it.',sectionIndex:3}]
   const selected=pairedPassages([...evidence,evidence[0]],[{sectionIndex:3}])
-  assert.deepEqual(selected.map(p=>p.id),['P2','P1'])
-  assert.equal(selected[1].text,intro.trim())
+  assert.deepEqual(selected.map(p=>p.id),['P1','P2'])
+  assert.equal(selected[0].text,intro.trim())
   const longSection=Array.from({length:18},(_,i)=>({sectionIndex:2,id:'P'+i,text:'Town number '+i+' has a park.'}))
   longSection.push({sectionIndex:2,id:'P18',text:'Workers built a suspension bridge over the river.'})
   assert.ok(pairedPassages(longSection,[{sectionIndex:2,caption:'Suspension bridge'}]).some(r=>r.id==='P18'))
-  assert.notEqual(selected[1].text,evidence[0].text)
+  assert.notEqual(selected[0].text,evidence[0].text)
 })
 
 test('Paired generation checks the pool before spending, rejects unsupported evidence and reused photos', async () => {
   const { generatePairedCards } = await import('../publish_wiki_batch.mjs')
   const source = { sourceTitle: 'Rain' }
-  const evidence = Array.from({length:5}, (_,i)=>({id:'P'+i,text:'Passage '+i}))
+  const evidence = Array.from({length:5}, (_,i)=>({id:'P'+i,text:'Passage '+i+' tells how rain fell on hill number '+i}))
   const verifiedPhotos = makeSamplePhotos()
   const levels = ['A1-A2','B1-B2','C1-C2']
   const headlines = Object.fromEntries(levels.map(l=>[l,makeSamplePages(l)[0].text.slice(0,35)]))
-  const cards = evidence.map((e,i)=>({fact:e.text,hasUncertainty:false,caption:'Mountain stream',imageId:'IMG_'+i,evidenceIds:[e.id],
+  const cards = evidence.map((e,i)=>({hasUncertainty:false,caption:'Mountain stream',
     ...Object.fromEntries(levels.map(l=>[l,l==='C1-C2'?makeSamplePages(l)[i].text.split(/(?<=[.!?]) /):makeSamplePages(l)[i].text]))}))
+  const words=makeSamplePages('B1-B2')
+  const plan={feasible:true,question:'Why does the rain matter here?',answer:'It fills the river that the town needs.',
+    steps:evidence.map((e,i)=>({imageId:'IMG_'+i,evidenceId:e.id,quote:e.text,link:'cause',point:'Rain fell on hill '+i,follows:'because it rained'}))}
+  const verdict={question:'Why does the rain matter here?',answerQuote:words.at(-1).text.split(/(?<=[.!?]) /)[0],emptySentences:[],
+    cards:cards.map((_,i)=>({page:i+1,kind:'cause',detailQuote:words[i].text.split(' ')[0],servesQuestion:true}))}
   let calls = 0
-  const invokeGemini = async (_, {schema}) => {
+  const invokeGemini = async (prompt, {role,schema}) => {
+    if(role==='substance')return {model:'judge',draft:verdict}
     calls++
-    const slots = schema.properties.cards.properties
-    assert.deepEqual(slots.IMG_0.properties.evidenceIds.items.enum, evidence.map(e=>e.id))
-    assert.deepEqual(Object.keys(slots), verifiedPhotos.map(p=>p.imageId))
-    assert.equal(slots.IMG_0.properties.imageId, undefined)
-    return {model:'writer',draft:{cards:Object.fromEntries(cards.map(({imageId,...card})=>[imageId,card])),headlines,glossary:[]}}
+    assert.match(prompt,/FIRST PLAN THE ARGUMENT/)
+    const step = schema.properties.steps.items.properties
+    assert.deepEqual(step.evidenceId.enum, evidence.map(e=>e.id))
+    assert.deepEqual(step.imageId.enum, verifiedPhotos.map(p=>p.imageId))
+    assert.equal(schema.properties.cards.items.properties.imageId, undefined)
+    return {model:'writer',draft:{...structuredClone(plan),cards,headlines,glossary:[]}}
   }
-  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,...opts})
+  const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,minCards:5,...opts})
   assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
   assert.equal((await run({evidence:evidence.slice(0,2)})).ok,false)
   assert.equal(calls,0)
-  cards[2].imageId='IMG_0'
-  assert.match((await run()).quality.errors[0], /Invalid number of supported cards: 4/)
-  cards[2].imageId='IMG_2'
-  cards[3].evidenceIds=['unverified']
-  assert.match((await run()).quality.errors[0], /Invalid evidence on page 4/)
-  assert.equal(calls,2)
-  cards[3].evidenceIds=['P3']
+  plan.steps[2].imageId='IMG_0'
+  assert.match((await run()).quality.errors[0], /Plan: step 3: unknown or repeated photo/)
+  plan.steps[2].imageId='IMG_2'
+  plan.steps[3].quote='a passage that nobody ever wrote'
+  assert.match((await run()).quality.errors[0], /Plan: step 4: the quote is not in passage/)
+  plan.steps[3].quote=evidence[3].text
+  plan.feasible=false
+  assert.match((await run()).quality.errors[0], /no story/)
+  plan.feasible=true
+  // A faulty plan is corrected once; a topic without a story is not asked again.
+  assert.equal(calls,5)
+  calls=0
+  verdict.answerQuote=''
+  assert.match((await run()).quality.errors[0], /Substance: the last page does not answer/)
+  assert.equal(calls,2,'a loose draft is rewritten once before it is given up')
+  verdict.answerQuote=words.at(-1).text.split(/(?<=[.!?]) /)[0]
+  verdict.wrongPhotos=[2]
+  calls=0
+  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2 show another subject/)
+  assert.equal(calls,2,'no spare photo: one rewrite, then the topic is dropped')
+  const spare={...verifiedPhotos[0],imageId:'IMG_9',url:'https://upload.wikimedia.org/spare.jpg',provenance:{...verifiedPhotos[0].provenance,imagePageUrl:'https://commons.wikimedia.org/wiki/File:Spare.jpg'}}
+  const asked=[]
+  await run({verifiedPhotos:[...verifiedPhotos,spare],invokeGemini:async(prompt,opts)=>{
+    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.schema.properties.card_2){asked.push('swap');return {model:'judge',draft:{card_2:{imageId:'IMG_9',caption:'A better mountain view'}}}}
+    if(opts.role==='substance'){asked.push(prompt.includes('Spare')||asked.includes('swap')?'again':'judge');return {model:'judge',draft:{...verdict,wrongPhotos:asked.includes('swap')?[]:[2]}}}
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).catch(e=>assert.match(e.message,/quota/))
+  assert.deepEqual(asked,['write','judge','swap','again'],'a wrong photo is changed without another draft')
+  delete verdict.wrongPhotos
   cards[1]['A1-A2']='Too short.'
   const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
   try {
     const roles=[]
     const interrupted=async (prompt,opts)=>{
       roles.push(opts.role)
-      if(opts.role==='single_pass')return invokeGemini(prompt,opts)
+      if(['single_pass','substance'].includes(opts.role))return invokeGemini(prompt,opts)
       throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
     }
     for(let i=0;i<2;i++){
@@ -1157,7 +1193,8 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
       assert.equal(createEngineCache({cacheDir}).get('editorial','same-inputs').pendingPaired.model,'writer')
     }
     assert.equal(roles.filter(r=>r==='single_pass').length,1)
-    assert.equal(roles.length,3)
+    assert.equal(roles.filter(r=>r==='substance').length,1)
+    assert.equal(roles.length,4)
     const resume=async(prompt,opts)=>{
       if(opts.role==='multi_level_patch')return {model:'copy-editor',draft:{variants:{}}}
       throw Error('unexpected additional request')
@@ -1277,17 +1314,6 @@ test('Reviewed meanings have a separate cache namespace from draft guesses',()=>
   cacheValidatedGlossaryEntries({chamber:{...item,en:'A group that makes laws.'}},{cache,reviewed:true})
   assert.equal(saved.get('reviewed-v1:chamber').en,'A group that makes laws.')
   assert.equal(saved.get('chamber').en,item.en)
-})
-
-test('Layout alternatives keep the prefix, numbers and qualifications; no automatic padding',async()=>{
- const {fitPairedEnding}=await import('../publish_wiki_batch.mjs')
- const prefix='The first two boats arrived at the port on Monday. More people came to the port that afternoon. The third boat had to wait until the next morning. '
- const body=prefix+'Only 12 people could board.'
- const end='Only 12 of the people waiting at the port could get on the third boat.'
- assert.equal(fitPairedEnding(body,end,'A1-A2'),prefix+end)
- for(const bad of [end.replace('12','13'),end.replace('Only ',''),end+' They left.',end.repeat(3),null])
-  assert.equal(fitPairedEnding(body,bad,'A1-A2'),body)
- assert.equal(fitPairedEnding(prefix+end,'Everyone left.','A1-A2'),prefix+end)
 })
 
 test('Beginner repair identifies B-level vocabulary without rewriting an easy page',async()=>{

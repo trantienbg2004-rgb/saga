@@ -8,7 +8,7 @@ import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { clearResume, loadResume, trackResume } from './lib/resumeReading.js'
 import { safeLocalStorage } from './lib/safeStorage.js'
-import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
+import { buildFeedQueue, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
@@ -1084,6 +1084,9 @@ function App() {
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
   const [vocabReady, setVocabReady] = useState(false)
+  // Sync and the dictionary index (1 MB) are downloaded after the first page, or as soon as another tab needs them.
+  const [firstPageShown, setFirstPageShown] = useState(false)
+  if (!firstPageShown && (stories.length > 0 || tab !== 'read')) setFirstPageShown(true)
   const [cloudAuth, setCloudAuth] = useState(() => ({ user: null, configured: isCloudConfigured(), ready: false }))
   const cloudUserRef = useRef(null)
   cloudUserRef.current = cloudAuth.user
@@ -1098,8 +1101,6 @@ function App() {
   const prevWordIdsRef = useRef(new Set())
   const prevWordSigsRef = useRef(new Map())
   const catalogByIdRef = useRef(new Map())
-  const [manifestArchives, setManifestArchives] = useState([])
-  const loadedArchiveMonthsRef = useRef(new Set())
   const [wordsQuery, setWordsQuery] = useState('')
   const [wordsStatus, setWordsStatus] = useState('all')
   const [wordsTopic, setWordsTopic] = useState('all')
@@ -1605,10 +1606,6 @@ function App() {
       if (checkDue) {
         const catalog = await refreshCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,pools:poolsRef.current})
         if (!catalog.hasAvailable) throw Error(`No curated DAILY LORE release yet: ${catalog.failures.join('; ')}`)
-        if (catalog.hasAvailable) {
-          const nextArchives = catalog.pools?.[0]?.manifest?.archives || []
-          setManifestArchives(nextArchives)
-        }
         poolsRef.current = catalog.pools
         newIds = catalog.newIds || []
         lastManifestCheckRef.current = catalog.checkedAt
@@ -1620,7 +1617,9 @@ function App() {
         let result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
           pools:poolsRef.current,seen:seenRef.current,loaded:loadedRef.current,seenAt:seenAtRef.current,
           profile:recommendationProfileRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1),
-          target:storiesRef.current.length===0?Math.max(40,BUFFER_TARGET):Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
+          target:storiesRef.current.length===0?12:Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
+          // The first visit waits for two files only; the rest of the queue follows while the reader reads.
+          ...(storiesRef.current.length===0&&{maxShards:2}),
           newsOnly:false,
           priorityIds:new Set(newIds)})
         if (!result.items.length && result.done && !storiesRef.current.length && result.pools.some(p => (p.manifest?.total || p.manifest?.count || 0) > 0)) {
@@ -1862,11 +1861,12 @@ function App() {
 
   // Subscribe to Firebase Auth state (auto-degrades to Local-First when unconfigured)
   useEffect(() => {
+    if (!firstPageShown) return undefined
     return subscribeAuthState(next => {
       setCloudAuth(next)
       if (!next.user) setCloudSyncStatus('idle')
     })
-  }, [])
+  }, [firstPageShown])
 
   // Coordinate account isolation, guest/account ownership, initial sync, and realtime updates
   useEffect(() => {
@@ -1961,6 +1961,7 @@ function App() {
         syncFn: syncLocalAndCloud,
         flushFn: flushOutboxToCloud,
         subscribeFn: subscribeUserCloud,
+        flushDelayMs: 300_000,
         signOutFn: signOutGoogle,
         getCurrentAuthUser,
         onStatus: setCloudSyncStatus,
@@ -1975,7 +1976,8 @@ function App() {
       if (cloudAuth.ready && cloudAuth.user?.uid) coordinator.triggerSync().catch(() => {})
     }
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && cloudAuth.ready && cloudAuth.user?.uid) {
+      // Hidden: send what is waiting before the phone freezes the tab. Visible: catch up.
+      if (cloudAuth.ready && cloudAuth.user?.uid) {
         coordinator.triggerSync().catch(() => {})
       }
     }
@@ -2133,26 +2135,6 @@ function App() {
     })
   }
 
-  const ensureArchiveShardsLoaded = async () => {
-    if (!manifestArchives.length) return []
-    const loaded = []
-    for (const shard of manifestArchives) {
-      if (!shard?.path || loadedArchiveMonthsRef.current.has(shard.month)) continue
-      loadedArchiveMonthsRef.current.add(shard.month)
-      try {
-        const raw = await fetchArchiveShard(fetch, import.meta.env.BASE_URL, shard.path)
-        const prepared = raw
-          .filter(item => item.contentType === 'wiki')
-          .map(item => paginateStory(applyNewsLevel(item, readingLevelRef.current)))
-        for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
-        loaded.push(...prepared)
-      } catch {
-        loadedArchiveMonthsRef.current.delete(shard.month)
-      }
-    }
-    return loaded
-  }
-
   // Auto-mark story completed after dwelling >= 1.5s on its final card (N/N).
   useEffect(() => {
     if (tab !== 'read' || !story || !Array.isArray(story.pages) || !story.pages.length) return undefined
@@ -2272,6 +2254,7 @@ function App() {
   }, [selected, sheetClosing])
 
   useEffect(() => {
+    if (!firstPageShown) return undefined
     let active = true
     Promise.all([loadPhraseMap(), loadLemmaMap()])
       .then(([phrases, lemmas]) => {
@@ -2281,7 +2264,7 @@ function App() {
       })
       .catch(() => {})
     return () => { active = false }
-  }, [])
+  }, [firstPageShown])
 
   useEffect(() => {
     if (!selected) return
@@ -2997,14 +2980,9 @@ function App() {
                 const shardItems = await res.json()
                 if (Array.isArray(shardItems)) found = shardItems.find(matchStory) || null
               }
-            } catch { /* fall through to archive shards */ }
+            } catch { /* offline: the story stays closed */ }
           }
         }
-      }
-      if (!found && manifestArchives.length) {
-        await ensureArchiveShardsLoaded()
-        found = (targetStoryId && catalogByIdRef.current.get(targetStoryId))
-          || [...catalogByIdRef.current.values()].find(matchStory)
       }
       if (found) {
         const prepared = paginateStory(applyNewsLevel(found, readingLevelRef.current))

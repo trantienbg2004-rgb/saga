@@ -49,6 +49,25 @@ export async function wikiJson(url,{fetchImpl=fetch,waitImpl=sleep,spacingMs=150
  return data
 }
 
+/** Runs a multi-title query to the end. MediaWiki caps images for the whole batch, so without this later titles look as if they had none. */
+export async function wikiQueryAll(url,options={}){
+ const first=await wikiJson(url,options)
+ const pages=new Map((first?.query?.pages||[]).map(p=>[p.title,p]))
+ let next=first?.continue
+ for(let i=0;next&&i<40;i++){
+  const u=new URL(url)
+  for(const [k,v] of Object.entries(next))u.searchParams.set(k,v)
+  const data=await wikiJson(u.href,options)
+  for(const p of data?.query?.pages||[]){
+   const known=pages.get(p.title)
+   if(!known)continue
+   for(const [k,v] of Object.entries(p))if(Array.isArray(v))known[k]=[...(known[k]||[]),...v];else known[k]??=v
+  }
+  next=data?.continue
+ }
+ return {...first,continue:next}
+}
+
 const clean=(node,$)=>$(node).text().replace(/\[[\d,\s]+\]/g,'').replace(/\s+/g,' ').trim()
 const nonContent='.navbox,.metadata,.hatnote,.shortdescription,.reflist,.references,.mw-references-wrap,.sidebar,.portal,.authority-control,.toc,.ambox,.mbox-image,.sisterproject,.noviewer,.noprint,.mw-empty-elt'
 const skipSectionRe=/^(?:references|notes|further reading|external links|bibliography|see also|citations|sources|gallery|footnotes|works cited|selected works|filmography|discography|awards and nominations)$/i
@@ -87,7 +106,7 @@ function extractImageCaption($,container,img,{isInfobox=false,sourceTitle=''}={}
   const alt=String(img.attr('alt')||'').trim().slice(0,250)
   return alt||String(sourceTitle||'').trim()
  }
- const capNode=$(container).find('figcaption,.thumbcaption').first()
+ const capNode=$(container).find('figcaption,.thumbcaption,.gallerytext').first()
  if(capNode.length){
   const clone=capNode.clone()
   clone.find('.magnify,sup,style,script,.mw-editsection').remove()
@@ -100,7 +119,7 @@ function extractImageCaption($,container,img,{isInfobox=false,sourceTitle=''}={}
 function addEmbeddedImage($,section,figureEl,{sourceTitle='',isInfobox=false,seenFiles,positionCounter}={}){
  const link=isInfobox?$(figureEl):$(figureEl).find('a[href*="File:"]').first()
  if(!link.length)return
- if(link.closest('.noviewer,.flagicon,.mbox-image,.metadata,.navbox,.ambox,.sisterproject,.gallery').length)return
+ if(link.closest('.noviewer,.flagicon,.mbox-image,.metadata,.navbox,.ambox,.sisterproject').length)return
  const title=fileTitle(link.attr('href'))
  if(!title||blockedFile.test(title))return
  const img=link.find('img').first().length?link.find('img').first():$(figureEl).find('img').first()
@@ -131,6 +150,7 @@ function addEmbeddedImage($,section,figureEl,{sourceTitle='',isInfobox=false,see
  section.embeddedImages.push(entry)
 }
 
+const GALLERY_SAMPLE=6
 function collectSectionElements($,container,section,{sourceTitle='',seenFiles,positionCounter}={}){
  const $el=$(container)
  // Skip non-content wrappers (except infoboxes inside Lead)
@@ -147,11 +167,18 @@ function collectSectionElements($,container,section,{sourceTitle='',seenFiles,po
  }
 
  // 2. Extract embedded <figure> and .thumb media bound to this exact section
- const mediaNodes=$el.is('figure,.thumb')?$el:$el.find('figure,.thumb')
+ const mediaNodes=$el.find('figure,.thumb,.tsingle,.gallerybox').add($el.is('figure,.thumb')?$el:[])
+ const perGallery=new Map()
  mediaNodes.each((_,node)=>{
   const $node=$(node)
-  if($node.closest(nonContent).length||$node.closest('table.infobox,.gallery').length)return
-  if($node.is('.thumb')&&$node.find('figure').length)return
+  if($node.closest(nonContent).length||$node.closest('table.infobox').length||$node.is('.thumb')&&$node.closest('.gallery').length)return
+  if($node.is('.gallerybox')){
+   // A gallery can hold a hundred pictures; a few of each keep every section represented.
+   const list=$node.parent()[0],taken=perGallery.get(list)||0
+   if(taken>=GALLERY_SAMPLE)return
+   perGallery.set(list,taken+1)
+  }
+  if($node.is('.thumb')&&$node.find('figure,.tsingle').length)return
   addEmbeddedImage($,section,node,{sourceTitle,isInfobox:false,seenFiles,positionCounter})
  })
 

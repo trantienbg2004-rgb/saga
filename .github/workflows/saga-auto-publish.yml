@@ -2,12 +2,9 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run every 3 hours at minute 55 (avoids top-of-hour queue congestion).
-    # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
-    # - Phase 1 (BOOTSTRAP, total < 200): 25 articles/run, maxCandidates 50
-    # - Phase 2 (GROWTH, 200 <= total < 1000): 15 articles/run, maxCandidates 35
-    # - Phase 3 (MAINTENANCE, total >= 1000): 3 articles/run, maxCandidates 10
-    - cron: '55 */3 * * *'
+    # Every 3 hours. The 08:10 UTC run comes right after Google renews the free daily quota (08:00 UTC in winter,
+    # 07:00 in summer) and does most of the day's work; the others use what is left and resume interrupted drafts.
+    - cron: '10 2-23/3 * * *'
   workflow_dispatch:
     inputs:
       count:
@@ -118,6 +115,8 @@ jobs:
           SAGA_EDITORIAL_MODE: 'paired' # one writer call for all three levels
           SAGA_AUTOPILOT_ADAPTIVE: '1'
           SAGA_VISION_FILTER: '1'
+          SAGA_REFRESH_OLD_EVERY: '4' # one in four candidates rewrites an article from before the 8-page standard
+          SAGA_PRECHECK_REQUIRE_IMAGES: '1' # a topic with under eight usable photos can never pass, so spend no AI on it
           SAGA_PROVIDER_STATE_CACHE: ${{ vars.SAGA_PROVIDER_STATE_CACHE || '1' }}
           SAGA_PAGE_CONTRACT: '0'
           SAGA_STRICT_FILL: '0'
@@ -255,7 +254,7 @@ jobs:
           fi
           TOTAL=$(node -e "const m=JSON.parse(require('fs').readFileSync('public/wiki-reader/manifest.json','utf8')); console.log(m.total)")
           if [ "$PUBLISHED_COUNT" -gt 0 ] 2>/dev/null; then
-            MSG="chore(wiki): auto-publish batch (${TOTAL} total articles, +${PUBLISHED_COUNT} new, ${STOP_REASON})"
+            MSG="chore(wiki): auto-publish batch (${TOTAL} total articles, ${PUBLISHED_COUNT} new or rewritten, ${STOP_REASON})"
           else
             MSG="chore(wiki): checkpoint queue progress (${TOTAL} total articles, ${STOP_REASON})"
           fi
@@ -326,6 +325,12 @@ jobs:
           fi
           if [ "$PUBLISH_OUTCOME" != "success" ] || [ "$STOP_REASON" = "infrastructure_failure" ]; then
             echo "ERROR: Publishing failed due to infrastructure error (stop_reason=${STOP_REASON}, publish_outcome=${PUBLISH_OUTCOME}). Any verified checkpointed progress was preserved before failing."
+            exit 1
+          fi
+          # A failed run is the free alarm: GitHub emails the owner. One empty run is normal, two silent days are not.
+          IDLE_HOURS=$(node -p "Math.floor((Date.now()-Date.parse(JSON.parse(require('fs').readFileSync('public/wiki-reader/manifest.json','utf8')).updatedAt))/36e5)")
+          if [ "$DRY_RUN" != "true" ] && [ "$IDLE_HOURS" -ge 48 ]; then
+            echo "ERROR: No new article for ${IDLE_HOURS} hours."
             exit 1
           fi
           echo "Auto Wiki Publish completed cleanly (stop_reason=${STOP_REASON}, published_count=${PUBLISHED_COUNT})."

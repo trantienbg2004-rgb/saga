@@ -6,7 +6,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 const EDGE=.04
 // Known-word share that reading research links to comfortable comprehension.
 const COVERAGE=94
-const MIN=203,MAX=282,PARITY=58,MAX_ROWS=26
+const MIN=203,MAX=282,PARITY=58,MAX_ROWS=36
 const over=(value,limit)=>Math.max(0,value-limit)
 const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
 export const splitSentences=text=>[...segmenter.segment(text)].map(s=>s.segment)

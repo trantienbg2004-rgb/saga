@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises'
-import {wikiJson, WikiApiPause} from './source.mjs'
+import {wikiJson, wikiQueryAll, WikiApiPause} from './source.mjs'
+import {V3_NEW_CARD_MIN} from '../../src/lib/v3ContentUiContract.js'
 
 export const WIKI_PROBE_BATCH_SIZE = 50
 export const WIKI_PROBE_DELAY_MS = 250
 export const MIN_PRECHECK_SOURCE_CHARS = 1200
-export const MIN_PRECHECK_PHOTOS = 5
+export const MIN_PRECHECK_PHOTOS = V3_NEW_CARD_MIN
 export const EXPLORATION_RATE = 0.15
 export const WIKI_USER_AGENT = 'SAGA-Editorial-Reader/1.0 (https://saga.id.vn; saga@saga.id.vn)'
 
@@ -69,9 +70,9 @@ export async function probePendingCandidatesBatch(items = [], {
   for (let i = 0; i < targets.length; i += WIKI_PROBE_BATCH_SIZE) {
     const chunk = targets.slice(i, i + WIKI_PROBE_BATCH_SIZE)
     const titlesParam = chunk.map(it => it.title).join('|')
-    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=info|images|pageprops|categories&cllimit=20&imlimit=50&redirects=1&maxlag=5&titles=${encodeURIComponent(titlesParam)}`
+    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=info|images|pageprops|categories&cllimit=max&imlimit=max&redirects=1&maxlag=5&titles=${encodeURIComponent(titlesParam)}`
     try {
-      const data = await wikiJson(url, { fetchImpl, spacingMs })
+      const data = await wikiQueryAll(url, { fetchImpl, spacingMs })
       const pagesByTitle = new Map()
       const redirectMap = new Map()
       for (const rd of data?.query?.redirects || []) {
@@ -90,7 +91,7 @@ export async function probePendingCandidatesBatch(items = [], {
         item.isDisambigOrStub = Boolean(page.pageprops?.disambiguation !== undefined || DISAMBIG_OR_STUB_CAT_RE.test(cats))
         const files = (page.images || []).map(im => String(im.title || '')).filter(f => !isBlockedPrecheckImageName(f))
         if (!data.continue) candidateImagesByTitle.set(item.title, files)
-        for (const f of files.slice(0, 15)) allCandidateFiles.add(f)
+        for (const f of files.slice(0, 40)) allCandidateFiles.add(f)
         item.precheckedAt = new Date().toISOString()
       }
     } catch (err) {
@@ -178,7 +179,9 @@ export function scoreAndOrderTopicBucket(items = [], {
     const bKey = getCandidateBucketKey(item)
     const laplace = rates.get(bKey)?.rate ?? (typeof item.usableImgCount === 'number' && item.usableImgCount >= 5 ? 0.55 : 0.45)
     const imgBonus = typeof item.usableImgCount === 'number' ? Math.min(item.usableImgCount, 12) * 0.01 : 0
-    return { item, idx, score: laplace + imgBonus }
+    // What many people look up is what many readers want: 10 views a day add 0.08, 10,000 add 0.3.
+    const viewBonus = item.views > 0 ? Math.min(0.3, Math.log10(item.views + 1) * 0.075) : 0
+    return { item, idx, score: laplace + imgBonus + viewBonus }
   })
 
   const byScore = [...scored].sort((a, b) => (b.score - a.score) || ((b.item.readinessScore || 0) - (a.item.readinessScore || 0)) || ((b.item.priority || 0) - (a.item.priority || 0)) || (a.idx - b.idx))
