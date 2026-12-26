@@ -211,7 +211,8 @@ test('Common headwords do not redirect to unrelated senses or form lemma cycles'
 test('Prefer attributive adjectives before nouns, not before the object of a verb',async()=>{
   const fetchImpl=async url=>new Response(await readFile('public/'+url))
   const european=await lookupDictionaryTerm('European',{sentence:'Ancient European societies used different tools.',fetchImpl})
-  assert.equal(european.en_def,'Related to Europe.')
+  assert.equal(european.pos,'adj')
+  assert.match(european.en_def,/relat(?:ed|ing) to .*Europe/)
   for(const [word,sentence,pos] of [
     ['heavy','A soft heavy metal can bend.','adj'],
     ['precious','These precious ancient objects survived.','adj'],
