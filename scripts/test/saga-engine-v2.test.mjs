@@ -499,10 +499,10 @@ test('6. Decoupled preparePool populates ready pool with 0 AI calls and filters 
         { title: 'Rich Photo Article', pageId: 102, topic: 'Environment', status: 'pending', readinessScore: 90 },
       ],
     }))
-    const photos = makeSamplePhotos(5)
+    const photos = makeSamplePhotos(8)
     const fetchPageImpl = async title => {
       const isRich = title === 'Rich Photo Article'
-      const usePhotos = isRich ? photos : photos.slice(0, 2)
+      const usePhotos = isRich ? photos : photos.slice(0, 5)
       return {
         pageId: isRich ? 102 : 101,
         sourceTitle: title,
@@ -567,8 +567,9 @@ test('6. Decoupled preparePool populates ready pool with 0 AI calls and filters 
     })
     assert.equal(res.ready, 1)
     assert.equal(res.skippedNoImage, 1)
-    assert.equal(isPreparedPacketFresh({ preparedAt: new Date().toISOString() }), true)
-    assert.equal(isPreparedPacketFresh({ preparedAt: new Date(Date.now() - 10 * 86400_000).toISOString() }), false)
+    assert.equal(isPreparedPacketFresh({ evidenceRules: 'story-1', preparedAt: new Date().toISOString() }), true)
+    assert.equal(isPreparedPacketFresh({ evidenceRules: 'story-1', preparedAt: new Date(Date.now() - 10 * 86400_000).toISOString() }), false)
+    assert.equal(isPreparedPacketFresh({ preparedAt: new Date().toISOString() }), false)
     const updatedQ = JSON.parse(await fs.readFile(queueFile, 'utf8'))
     assert.equal(updatedQ.items.find(i => i.pageId === 101).status, 'skipped_no_lead_image')
   } finally {

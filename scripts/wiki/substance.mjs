@@ -40,7 +40,7 @@ export function substanceFaults(reply,texts){
  const explaining=cards.filter(c=>EXPLAINS.has(c.kind)).length
  if(explaining<n/2||loose.length>n/4)faults.push('reads as a summary: pages '+(list(loose)||'?')+' state facts without a reason, consequence or comparison')
  const off=[...cards.keys()].filter(i=>cards[i].servesQuestion===false)
- if(off.length>n/4)faults.push('pages '+list(off)+' do not serve the question')
+ if(off.length>n/4)faults.push('pages '+list(off)+' do not serve the question: word the question and the headline so that these steps belong to the answer, or replace the steps')
  const vague=[...cards.keys()].filter(i=>{const q=plain(cards[i].detailQuote);return !q||!pages[i].includes(q)&&!q.split(' ').every(w=>pages[i].includes(w))})
  if(vague.length>1)faults.push('pages '+list(vague)+' have no concrete detail')
  const empty=(reply.emptySentences||[]).map(plain).filter(s=>s.length>12&&all.includes(s))

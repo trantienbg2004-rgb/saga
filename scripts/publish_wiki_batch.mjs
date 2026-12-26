@@ -20,7 +20,7 @@ import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIA
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,freshPhotoPool,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption,preselectCardPhotos} from './wiki/batch-media.mjs'
 import {applyPhotoSwap,photoSwapPrompt,sparePhotos,withoutPhotoIssues,wrongPhotoPages} from './wiki/photoSwap.mjs'
 import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
-import {groundSteps,planFaults,selectStoryRows,splitPassage,stepRules,stepSchema} from './wiki/storyPlan.mjs'
+import {groundSteps,planFaults,stepRules,stepSchema,storyEvidence} from './wiki/storyPlan.mjs'
 import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt} from './wiki/substance.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
@@ -93,7 +93,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_V3_MIN_PHOTOS=V3_NEW_CARD_MIN
-export const EDITORIAL_PROMPT_VERSION='v3-paired-42'
+export const EDITORIAL_PROMPT_VERSION='v3-paired-43'
 export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 // Three contact sheets hold twelve photos for the image tokens of nine.
 const VISION_POOL=22 // about half the photos pass, and every article needs eight
@@ -1158,15 +1158,7 @@ export function trimWikipediaEvidence(source,{targetMinWords=1200,targetMaxWords
 
  if(!rows.length)throw Error('Wikipedia article lacks narrative paragraphs')
 
- if(story){
-  const photoSections=new Set((source?.sections||[]).filter(s=>s.embeddedImages?.length).map(s=>s.sectionIndex))
-  const evidence=selectStoryRows(rows,{maxWords:targetMaxWords,photoSections}).flatMap(row=>splitPassage(row.text).map(text=>({
-   sectionIndex:Number.isInteger(row.sectionIndex)?row.sectionIndex:1,heading:String(row.heading||'Lead').trim()||'Lead',text,hash:sha256(text),excerpt:text.slice(0,140)
-  }))).map((row,i)=>({id:'P'+(i+1),...row}))
-  const words=evidence.reduce((sum,row)=>sum+wordCount(row.text),0)
-  if(evidence.length<3||words<220)throw Error('Wikipedia source too short after trimming ('+words+' words)')
-  return {evidence,wordCount:words}
- }
+ if(story)return storyEvidence(rows,source,targetMaxWords)
 
  const lead=rows.slice(0,3)
  const body=rows.slice(3)
@@ -1386,7 +1378,7 @@ function pageImageToken(page){
 const FACT_STOPWORDS=new Set('about after again also among another because before being between could every first from great have into just later long made make many more most much must never often only other over people same should since some still such than that their them then there these they this those through time today under very well were what when where which while with would years'.split(' '))
 const UNCERTAINTY_SOURCE_RE=/\b(?:disputed|debated|uncertain|unclear|estimated|approximately|roughly|allegedly|possibly|probably|may cause|can cause|could cause|side effects?|risk of|adverse effects?|safety concerns?|overdose|toxic|fatal|warning|caution|contraindicated|not proven|unproven|scholars disagree|historians disagree|experts disagree|controversial|some (?:scholars|historians|scientists|researchers|critics|experts)|except (?:for|when)|under certain conditions)\b/i
 const ABSOLUTE_OVERCLAIM_RE=/\b(?:always safe|100%\s*safe|completely safe|entirely harmless|without any risk|zero risk|guaranteed to|definitely proved|proven beyond doubt|all scientists agree|all historians agree|never fails|always works|certainly true for everyone)\b/i
-const HEDGE_OR_CAUTION_RE=/\b(?:about|around|approximately|roughly|nearly|estimated|some|many|most|often|usually|sometimes|may|might|can|could|possible|possibly|likely|risk|risky|danger|dangerous|harm|harmful|careful|caution|warning|safe|safety|side effect|debate|debated|dispute|disputed|uncertain|unclear|not sure|not certain|believe|believed|suggest|suggested|appear|appears|except|however|although|though|according to|historical sources|historical accounts|reported|reports|indicate|indicates|still|limit|limits|doctor|medical|strict|unless|depending)\b/i
+const HEDGE_OR_CAUTION_RE=/\b(?:about|around|circa|perhaps|presum(?:ed|ably)|seem(?:s|ed|ingly)?|supposed(?:ly)?|thought to|said to|approximately|roughly|nearly|estimated|some|many|most|often|usually|sometimes|may|might|can|could|possible|possibly|likely|risk|risky|danger|dangerous|harm|harmful|careful|caution|warning|safe|safety|side effect|debate|debated|dispute|disputed|uncertain|unclear|not sure|not certain|believe|believed|suggest|suggested|appear|appears|except|however|although|though|according to|historical sources|historical accounts|reported|reports|indicate|indicates|still|limit|limits|doctor|medical|strict|unless|depending)\b/i
 const UNSUPPORTED_EXCLUSIVITY_RE=/\b(?:no other\s+[a-z-]+|other\s+[a-z-]+\s+(?:were|was|are|is|did|do|have|had)\s+not|nobody else|no one else|the only\s+[a-z-]+|sole\s+[a-z-]+|first ever|first\s+(?:person|inventor|scientist|company|team|country)\s+to)\b/gi
 
 function extractSpecificYears(text){
@@ -1535,7 +1527,12 @@ export function validateFactualConsistency(draft,{source=null,evidence=[],indepe
   const selectedUncertainty=selectedFactIds.some(id=>uncertainFactIds.has(id))
   const sourceHasUncertainty=UNCERTAINTY_SOURCE_RE.test(citedText)||selectedUncertainty
   if(sourceHasUncertainty&&ABSOLUTE_OVERCLAIM_RE.test(fullText))errors.push(level+': absolute overclaim contradicts source uncertainty or safety conditions')
-  if(selectedUncertainty&&!HEDGE_OR_CAUTION_RE.test(fullText))errors.push(level+': omits source uncertainty/safety qualification from selected facts')
+  if(selectedUncertainty&&!HEDGE_OR_CAUTION_RE.test(fullText)){
+   // Naming the page lets the editor add "about" or "may" there instead of rewriting the level.
+   const cited=new Set(factSheetFacts.filter(f=>uncertainFactIds.has(f.id)&&selectedFactIds.includes(f.id)).flatMap(f=>f.evidenceIds||[]))
+   const page=draft.variants[level].pages.findIndex(p=>p?.evidenceIds?.some(id=>cited.has(id)))
+   errors.push(level+(page<0?'':' page '+(page+1))+': omits source uncertainty/safety qualification from selected facts; keep the "about", "may" or "reported" of the passage')
+  }
  }
 
  if(hasGlobalCaveats){
@@ -4523,7 +4520,7 @@ async function repairAndHydrateLoreCardsDraft({
    sourceTitle:source.sourceTitle,
    variants:normalizedDraft.variants,
    // Names no dictionary holds are explained in the same request, so a tap never comes back empty.
-   missingLemmas:[...new Set([...(hydration.remainingMissing||[]),...guessed,...(quality.dictionaryCheck?.missingWords||[]).slice(0,12)])],
+   missingLemmas:[...new Set([...(hydration.remainingMissing||[]),...guessed,...[...(quality.dictionaryCheck?.missingWords||[]),...(quality.dictionaryCheck?.nameWords||[])].slice(0,12)])],
    nonA1B1Definitions:hydration.remainingNonSimple
   })
   const gRes=await invokeGemini(fillPrompt+'\nReturn /IPA/ for each base lemma (never a plural pronunciation for a singular noun), correct POS and contextual Vietnamese. Use inflections to link surface forms.',{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA,role:'glossary',maxOutputTokens:4096}).catch(err=>{
