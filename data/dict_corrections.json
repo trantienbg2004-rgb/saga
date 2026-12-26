@@ -17,7 +17,11 @@
   "integrating": "integrate",
   "lubricating": "lubricate",
   "oxidizing": "oxidize",
-  "paralyzing": "paralyze"
+  "paralyzing": "paralyze",
+  "nanometers": "nanometer",
+  "nanometre": "nanometer",
+  "nanometres": "nanometer",
+  "commanderies": "commandery"
  },
  "overrideLemmas": {
   "founded": "found",
@@ -3392,7 +3396,9 @@
   "zany": "Z EY1 N IY0",
   "zoological": "Z UW2 L AA1 JH IH0 K AH0 L",
   "zoologist": "Z OW0 AA1 L AH0 JH AH0 S T",
-  "zoology": "Z OW0 AA1 L AH0 JH IY0"
+  "zoology": "Z OW0 AA1 L AH0 JH IY0",
+  "hong": "HH AO1 NG",
+  "nanometer": "N AE1 N OW0 M IY2 T ER0"
  },
  "heteronyms": {
   "lead": {
