@@ -9,13 +9,12 @@ import { fileURLToPath } from 'node:url'
 import { canonicalStoryKey, readWikiCatalog } from './catalog.mjs'
 import { WIKI_TOPICS } from './discovery.mjs'
 import { fetchWikipediaParsePage, WikiApiPause, deferWikimedia } from './source.mjs'
-import { collectTwoTierArticlePhotos } from './batch-media.mjs'
+import { collectTwoTierArticlePhotos, MIN_OWN_PHOTOS } from './batch-media.mjs'
 import { fetchOpenSourceArticle, fetchOpenSourceCandidates } from './openSources.mjs'
 import { createEngineCache } from './engineCache.mjs'
 import { createBrowserPixelDecoder, filterPhotosByPixels } from '../lib/pixelDiagramDetector.mjs'
 import { evaluateCandidatePrecheck, probePendingCandidatesBatch } from './precheckAndScore.mjs'
-import { storyEvidence } from './storyPlan.mjs'
-import { V3_NEW_CARD_MIN } from '../../src/lib/v3ContentUiContract.js'
+import { byStory, storyEvidence } from './storyPlan.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEFAULT_PREPARED_POOL_FILE = path.join(ROOT, 'data', 'engine-cache', 'prepared_pool.json')
@@ -104,7 +103,7 @@ export async function prepareArticleCandidate(item, {
   pixelDecoder = null,
   cache = null,
   bufferCache = null,
-  minPhotos = V3_NEW_CARD_MIN,
+  minPhotos = MIN_OWN_PHOTOS,
   targetPhotos = 16,
   skipPixel = false,
 } = {}) {
@@ -177,7 +176,7 @@ export async function runPreparePool({
   targetReady = 40,
   maxScan = 80,
   maxRuntimeMs = 8 * 60_000,
-  minPhotos = V3_NEW_CARD_MIN,
+  minPhotos = MIN_OWN_PHOTOS,
   includeOpenSources = false,
   fetchImpl = fetch,
   fetchPageImpl = fetchWikipediaParsePage,
@@ -236,6 +235,7 @@ export async function runPreparePool({
 
   for (const list of buckets.values()) {
     list.sort((a, b) =>
+      byStory(a, b) ||
       ((b.readinessScore || 0) - (a.readinessScore || 0)) ||
       ((b.embeddedPhotoEstimate || 0) - (a.embeddedPhotoEstimate || 0)) ||
       (Number(!!b.hasLeadImage) - Number(!!a.hasLeadImage)) ||

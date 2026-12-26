@@ -80,8 +80,16 @@ jobs:
           if [ "$FORCE_REBUILD" = "true" ] || [ ! -f data/wiki_queue.json ]; then
             node scripts/build_wiki_queue.mjs --target-per-topic=160 --include-open-sources
           else
-            node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=200 --include-open-sources
+            node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=500 --include-open-sources
           fi
+
+      - name: Rank new topics by the story they hold (small model, at most 3 requests' worth of titles)
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+        run: node scripts/rank_wiki_queue.mjs --batches=3
 
       - name: Install Chromium for pixel diagram detector and editorial measurement
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}

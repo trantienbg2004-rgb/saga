@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {groundSteps,planFaults,selectStoryRows,splitPassage} from '../wiki/storyPlan.mjs'
+import {applyRanks,needsRank} from '../rank_wiki_queue.mjs'
+import {byStory,groundSteps,planFaults,selectStoryRows,splitPassage,withClosing} from '../wiki/storyPlan.mjs'
 
 const passages=[{id:'P1',heading:'Coins',text:'The king of Lydia stamped a lion on each lump of metal. Because the stamp promised the weight, traders stopped using scales.'},{id:'P2',heading:'Trade',text:'Markets grew quickly after coins reached the Greek cities around 600 BC.'}]
 const photos=['A','B','C'].map(imageId=>({imageId}))
@@ -44,4 +45,24 @@ test('only a full-length passage may carry three steps',()=>{
  const plan=text=>planFaults({...good(),steps:[step('A','P1','one two three four five','scene'),step('B','P1','six seven eight nine ten'),step('C','P1','red blue green black white','effect')]},{...bounds,passages:[{id:'P1',text}]})
  assert.match(plan(words).join(),/P1 carries 3 steps, at most 2/)
  assert.deepEqual(plan(words+'The rest of the passage tells more. '.repeat(13)),[])
+})
+test('the closing page carries the answer, cites known passages and may return to one already used',()=>{
+ const {steps,...plan}=good()
+ const draft=withClosing({...plan,steps:steps.slice(0,2),cards:['a','b'],closing:{evidenceIds:['P1','P2'],imageId:'C',follows:'so'},closingCard:'c'})
+ assert.equal(draft.steps.at(-1).point,plan.answer)
+ assert.deepEqual(draft.cards,['a','b','c'])
+ assert.deepEqual(planFaults(draft,bounds),[])
+ draft.steps.at(-1).evidenceIds=['P9']
+ assert.match(planFaults(draft,bounds).join(),/step 3: the closing cites no known passage/)
+})
+test('topics with a story come first and unranked ones wait in the middle',()=>{
+ assert.deepEqual([{t:'a',storyRank:1},{t:'b'},{t:'c',storyRank:5},{t:'d',storyRank:3}].sort(byStory).map(x=>x.t),['c','b','d','a'])
+})
+test('ranking settles each waiting title once and ignores rows it cannot trust',()=>{
+ const items=[{status:'pending'},{status:'pending'},{status:'published'},{status:'pending',sourceOrigin:'nasa'}].filter(needsRank)
+ assert.equal(items.length,2)
+ assert.equal(applyRanks(items,{topics:[{n:0,rank:5,angle:'Why did the lens blur every star at first?'},{n:0,rank:1,angle:''},{n:1,rank:9,angle:'x'},{n:7,rank:3,angle:'x'}]}),1)
+ assert.deepEqual(items[0],{status:'pending',storyRank:5,storyAngle:'Why did the lens blur every star at first?'})
+ assert.ok(needsRank(items[1]))
+ assert.equal(applyRanks(items,null),0)
 })

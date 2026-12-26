@@ -858,6 +858,61 @@ export function assignIndependentBatchPhotos(levelVariants, options={}) {
 
 const GENERIC_SECTION_RE=/^(?:lead|overview|introduction|history|background|etymology|references|notes|see also|external links|further reading|bibliography|sources|gallery|legacy|impact|reception|culture|modern|summary|conclusion)$/i
 
+/** Photos an article must bring along itself; the others are searched for the cards that lack one. */
+export const MIN_OWN_PHOTOS=5
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+
+/** File titles for one search. Commons often answers "too busy" with HTTP 200, which used to look like "no photo exists". */
+async function searchCommonsFiles(query,{fetchImpl,spacingMs,limit=20,waitImpl=sleep}){
+ const u=new URL(COMMONS_API)
+ for(const [k,v] of Object.entries({
+  action:'query',format:'json',formatversion:'2',
+  list:'search',srnamespace:'6',srlimit:String(limit),srsearch:query+' filetype:bitmap'
+ }))u.searchParams.set(k,v)
+ for(let n=1;;n++){
+  try{
+   const data=await wikiJson(u.href,{fetchImpl,spacingMs})
+   return (data?.query?.search||[]).map(row=>String(row?.title||'').trim())
+    .filter(title=>/^File:/i.test(title)&&!BLOCKED_EXT.test(title)&&!BLOCKED_FILE_NAME.test(title.replace(/^File:/i,'')))
+  }catch(err){
+   if(err instanceof WikiApiPause)throw err
+   if(n>4||!/too-busy/.test(err.message))return []
+   await waitImpl(n*4000)
+  }
+ }
+}
+
+/**
+ * Photos for single cards: each card names what a reader should see, Commons finds files whose own page says so.
+ * Rights, size, safety and period are proved exactly as for the photos of the article.
+ */
+export async function searchCardPhotos(source,cards,{usedImages=new Set(),fetchImpl=fetch,spacingMs=1000,perCard=5,cache=null,waitImpl=sleep}={}){
+ const wanted=[]
+ for(const {page,query,text} of cards){
+  const words=String(query||'').replace(/[^\p{L}\p{N}' -]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,5)
+  let titles=[]
+  // Every word must stand on the file page, so a search without a hit is repeated with fewer words.
+  for(let k=words.length;k>=Math.min(2,words.length)&&k>0&&titles.length<3;k--)titles=[...new Set([...titles,...await searchCommonsFiles(words.slice(0,k).join(' '),{fetchImpl,spacingMs,waitImpl})])]
+  wanted.push({page,text,wantedFor:words.join(' '),titles:titles.slice(0,20)})
+ }
+ const info=await fetchCommonsImageInfo(wanted.flatMap(w=>w.titles),{fetchImpl,spacingMs,cache})
+ const taken=new Set(usedImages),photos=[]
+ for(const {page,text,wantedFor,titles} of wanted){
+  let n=0
+  for(const fileTitle of titles){
+   if(n>=perCard)break
+   const check=verifyRealPhoto({fileTitle,sectionIndex:1,sectionHeading:'Commons'},info.get(fileTitle),{
+    sourceUrl:source.sourceUrl,sourceRevisionUrl:source.sourceRevisionUrl,originType:'wikimedia-commons',minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+   const keys=check.ok?[check.photo.url,check.photo.provenance.imagePageUrl]:[]
+   if(!check.ok||keys.some(k=>taken.has(k))||!eraCompatible(check.photo,[text]))continue
+   keys.forEach(k=>taken.add(k))
+   photos.push({...check.photo,forPage:page,wantedFor})
+   n++
+  }
+ }
+ return photos
+}
+
 /**
  * Tier 2 (Relevant Wikimedia Commons Fallback):
  * Queries Wikimedia Commons (srnamespace=6 + imageinfo/extmetadata) using specific
@@ -908,23 +963,9 @@ export async function searchCommonsRelevantPhotos(source,{
  const candidateTitles=[]
  const seenTitles=new Set(existingTitles)
  for(const q of searchQueries.slice(0,4)){
-  const u=new URL(COMMONS_API)
-  for(const [k,v] of Object.entries({
-   action:'query',format:'json',formatversion:'2',
-   list:'search',srnamespace:'6',srlimit:'20',srsearch:q+' filetype:bitmap'
-  }))u.searchParams.set(k,v)
-  let data=null
-  try{
-   data=await wikiJson(u.href,{fetchImpl,spacingMs})
-  }catch(err){
-   if(err instanceof WikiApiPause)throw err
-   continue
-  }
-  for(const row of data?.query?.search||[]){
-   const title=String(row?.title||'').trim()
+  for(const title of await searchCommonsFiles(q,{fetchImpl,spacingMs})){
    const key=title.toLowerCase()
-   if(!title||!/^File:/i.test(title)||seenTitles.has(key))continue
-   if(BLOCKED_EXT.test(title)||BLOCKED_FILE_NAME.test(title.replace(/^File:/i,'')))continue
+   if(seenTitles.has(key))continue
    seenTitles.add(key)
    candidateTitles.push(title)
    if(candidateTitles.length>=40)break
@@ -1102,7 +1143,7 @@ export async function filterPhotosWithVision(photos,{
   const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
   const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
   const sheets=contactSheets&&extraParts.length>=3?await contactSheets(extraParts).catch(()=>null):null
-  const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
+  const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"${p.wantedFor?` | for a page about: "${p.wantedFor}"`:''}`).join('\n')
 
   const prompt=[
    `Evaluate these ${fetchedPhotos.length} candidate photos for an editorial learning article about "${source?.sourceTitle||''}" (Category: ${topic||'General'}).`,
