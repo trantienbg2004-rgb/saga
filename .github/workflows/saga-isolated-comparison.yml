@@ -42,7 +42,7 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           SAGA_FREE_TIER_CONFIRMED: ${{ vars.SAGA_FREE_TIER_CONFIRMED }}
-          SAGA_MAX_HTTP_AI_REQUESTS: '150'
+          SAGA_MAX_HTTP_AI_REQUESTS: '200'
           SAGA_GEMINI_RPM: ${{ vars.SAGA_GEMINI_RPM }}
           SAGA_GEMINI_TPM: ${{ vars.SAGA_GEMINI_TPM }}
           SAGA_GEMINI_RPD: ${{ vars.SAGA_GEMINI_RPD }}
