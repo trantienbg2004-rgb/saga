@@ -1,1 +1,1 @@
-node scripts/probe_substance.mjs
+node scripts/build_learner_dictionary.mjs --minutes=50

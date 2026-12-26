@@ -187,9 +187,24 @@ export function normalizeGlossaryIpa(raw) {
   return /[/[\]\\]/u.test(ipa) ? '' : `/${ipa}/`
 }
 
+const IPA_LEARNER_SYMBOLS = {
+  ɹ: 'r', ɻ: 'r', ɫ: 'l', ʤ: 'dʒ', ʧ: 'tʃ', ɾ: 't', ɨ: 'ɪ', ᵻ: 'ɪ', ʉ: 'u', ɐ: 'ə', ɵ: 'ə', ε: 'ɛ', ı: 'i', ':': 'ː', "'": 'ˈ',
+}
+
+/** Dictionary records mix narrow phonetic notations; show the plain symbols that learner dictionaries use. */
+export function learnerIpa(raw) {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/([lmnŋrɹ])[\u0329\u030d]/gu, 'ə$1') // syllabic consonant: /ˈbʌtn̩/ -> /ˈbʌtən/
+    .replace(/əə/gu, 'ə')
+    .replace(/(?![\u0303\u0327])\p{M}|[ʰʷʳʲʱˑ‿ˠˤ]/gu, '')
+    .replace(/[ɹɻɫʤʧɾɨᵻʉɐɵεı:']/gu, ch => IPA_LEARNER_SYMBOLS[ch])
+    .normalize('NFC')
+}
+
 // Guard against attaching a plural/inflected IPA (e.g. /ˈrɒkɪts/) to a singular lemma ("rocket").
 export function sanitizeIpaForHeadword(ipa, headword) {
-  const cleanIpa = String(ipa || '').trim()
+  const cleanIpa = learnerIpa(ipa).trim()
   const w = normalizeToken(headword)
   if (!cleanIpa || !w || w.includes(' ')) return cleanIpa
   const singularNoSibilant = !/(?:s|z|x|ce|se|xe|ze|ch|sh)$/u.test(w)
