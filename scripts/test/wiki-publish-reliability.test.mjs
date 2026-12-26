@@ -490,6 +490,17 @@ test('error classification distinguishes temp 429, hard quota, timeout, auth, 40
   ()=>callGeminiFlashLite('x',{apiKey:'k',fetchImpl:async()=>mkResp(429,'RESOURCE_EXHAUSTED: free tier daily quota exceeded')}),
   err=>err instanceof GeminiQuotaExhausted
  )
+ // Google words a minute limit and a day limit the same way; the quota id decides.
+ const google429=quotaId=>mkResp(429,JSON.stringify({error:{code:429,status:'RESOURCE_EXHAUSTED',message:'You exceeded your current quota, please check your plan and billing details.',
+  details:[{violations:[{quotaId}]},{retryDelay:'21.5s'}]}}))
+ await assert.rejects(
+  ()=>callGeminiFlashLite('x',{apiKey:'k',fetchImpl:async()=>google429('GenerateRequestsPerMinutePerProjectPerModel-FreeTier')}),
+  err=>err instanceof GeminiRateLimitError&&err.retryAfterMs===21500
+ )
+ await assert.rejects(
+  ()=>callGeminiFlashLite('x',{apiKey:'k',fetchImpl:async()=>google429('GenerateRequestsPerDayPerProjectPerModel-FreeTier')}),
+  err=>err instanceof GeminiQuotaExhausted
+ )
  await assert.rejects(
   ()=>callGeminiFlashLite('x',{apiKey:'k',fetchImpl:async()=>mkResp(401,'API_KEY_INVALID')}),
   err=>err instanceof GeminiAuthError&&err.status===401

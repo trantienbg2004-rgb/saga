@@ -33,6 +33,8 @@ const isPreferredPhotoAspect=p=>{
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow|col?lage|multi[\s_-]*panel|infographic)(?:$|[\s_\-/.0-9])/i
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
+// Racist or antisemitic propaganda is no illustration for a language lesson, whatever its licence.
+const HATE_IMAGERY=/\banti-?semit|\bjewish (?:facial|features|bolshevi)|\bracist\b|\bracial (?:stereotype|caricature)|\bblackface\b|\bminstrel show|\bnazi (?:german )?propaganda/i
 const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art|multi-wavelength|spectral plot|collage of)\b/i
 const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye|facial[\s_-]*scarring|child[\s_-]*with[\s_-]*smallpox|smallpox[\s_-]*patient|disease[\s_-]*lesions?|medical[\s_-]*procedure|smallpox[\s_-]*and[\s_-]*cowpox)\b/i
 const BLOCKED_VIOLENCE_GORE=/\b(?:dead[\s_-]*bod(?:y|ies)|human[\s_-]*corpses?|beheading|decapitation|public[\s_-]*execution|execution[\s_-]*of|lynching|mutilat(?:ed|ion)|dismember(?:ed|ment)|torture[\s_-]*victim|massacre[\s_-]*victims?|war[\s_-]*casualties|dead[\s_-]*soldiers?|bloody[\s_-]*body|graphic[\s_-]*violence|self[\s_-]*harm|suicide[\s_-]*victim)\b/i
@@ -140,6 +142,7 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
 
  if(/^true$/i.test(nonFreeFlag))return {ok:false,reason:'non-free-flag',fileTitle}
  if(BLOCKED_META.test(`${license} ${usageTerms} ${restrictions} ${categories}`))return {ok:false,reason:'blocked-rights-terms',fileTitle}
+ if(HATE_IMAGERY.test(`${fileTitle} ${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))return {ok:false,reason:'blocked-hate-imagery',fileTitle}
  if(BLOCKED_GRAPHIC_DESC.test(`${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))return {ok:false,reason:'blocked-graphic-description',fileTitle}
  const safetyBlob=`${fileTitle.replace(/^File:/i,'').replace(/_/g,' ')} ${objectName} ${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`
  if(BLOCKED_CLINICAL_GRAPHIC.test(safetyBlob))
@@ -372,6 +375,9 @@ export function formatCompleteCaption(rawCaption,{maxChars=CAPTION_MAX_CHARS,max
  // Next try before the first comma if that yields a complete phrase
  const beforeComma=cleaned.split(/,\s+/)[0].trim().replace(/[,;:\-–—\s]+$/g,'')
  const bcWords=beforeComma.split(/\s+/).filter(Boolean)
+ // "Every year on March 17, fighters honour ...": the part before the comma does not name what is shown.
+ const opensWithTime=/^(?:every|each|in|on|at|during|after|before|by|from|since|when|while|as|until|around)\b/i.test(beforeComma)
+ if(opensWithTime&&cleaned.includes(', '))return formatCompleteCaption(cleaned.slice(cleaned.indexOf(', ')+2).replace(/^\p{L}/u,c=>c.toUpperCase()).replace(/\.$/,''),{maxChars,maxWords})
  if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
 
  // Try stripping a trailing participial/prepositional modifier cleanly (e.g. "Detail of an Eastern Han mural showing two officials" -> "Detail of an Eastern Han mural")
@@ -617,6 +623,12 @@ function clampCaptionWords(value,maxChars=CAPTION_MAX_CHARS){
  }
  return acc.length>=4&&acc.length<=maxChars?acc:clean.slice(0,maxChars).trim()
 }
+// A caption may only name people, places and events that the photo's own record names.
+export function unsupportedCaptionNames(caption,record){
+ const plain=t=>String(t||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+ const known=plain(record)
+ return String(caption||'').split(/\s+/).slice(1).map(w=>w.replace(/['’]s$/,'').replace(/[^\p{L}\p{N}-]/gu,'')).filter(w=>/^\p{Lu}/u.test(w)&&!known.includes(plain(w).slice(0,4)))
+}
 function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
  const formatted=raw?formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10}):''
@@ -624,7 +636,7 @@ function chooseConciseCaption(pageCaption,photo){
  if(formatted&&formatted.length>=6&&formatted.length<=CAPTION_MAX_CHARS&&formatted.split(/\s+/).length>=2&&!isTruncatedCaptionPhrase(formatted)){
   const photoSubject=buildPhotoSubject(photo)
   const photoTerms=normalizeTerms(photoSubject)
-  if(!photoTerms.size||overlapCount(formatted,photoSubject)>=1||!photoFallback){
+  if(!photoFallback||(!unsupportedCaptionNames(formatted,photoSubject).length&&(!photoTerms.size||overlapCount(formatted,photoSubject)>=1))){
    return formatted
   }
  }
