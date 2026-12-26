@@ -69,6 +69,7 @@ export function sentencePrompt(rows,sourceTitle,passages){
  return {
   schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:2,maxItems:2}])),required:rows.map(r=>r.id)},
   prompt:[
+   'You are a copy editor. Every rewrite must be correct, idiomatic English that a native reader finds natural next to its neighbours; a clumsy or literal word swap is worse than no change.',
    'Edit single sentences of an article about '+sourceTitle+' for English learners. For every id return two different rewrites of that one sentence.',
    'Keep every fact, name, number, qualifier and the logical link to the sentences around it. Add no new claim. One complete natural sentence each, no slang and no filler.',
    'avoid: these words are too hard for the level. Say the idea with everyday words; never use another rare word. A ids: only the 1,500 most common words, at most 14 words. B ids: common words, at most 20 words. C ids: polished journalism, at most 30 words.',
@@ -99,4 +100,59 @@ export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
   }
  }
  return {variants:best,deficit:score,applied}
+}
+
+/** Turns quoted review issues into the exact sentences or headlines to correct; null when an issue cannot be located. */
+export function reviewRows(variants,issues){
+ const rows=new Map(),key=t=>t.toLowerCase().replace(/[‘’]/g,"'").replace(/[“”"]/g,'').replace(/\s+/g,' ').trim().replace(/[.,;:!?]+$/,'')
+ for(const issue of issues){
+  const m=issue.match(/^([^:]+):(\d+): [a-z ]+ "([^]*?)"(?: \(source: "[^]*?"\))?: ([^]*)$/),variant=variants[m?.[1]],page=Number(m?.[2])-1
+  if(!variant?.pages[page])return null
+  const quote=key(m[3]),parts=splitSentences(variant.pages[page].text)
+  // A quote may run over two sentences: correct each sentence it touches.
+  const hits=parts.flatMap((s,i)=>key(s).includes(quote)||(key(s).length>12&&quote.includes(key(s)))?[i]:[])
+  const targets=hits.length?hits.map(index=>({id:m[1][0]+(page+1)+'_'+(index+1),index,text:parts[index].trim()})):key(variant.headline).includes(quote)?[{id:m[1][0]+'_headline',index:-1,text:variant.headline}]:[]
+  if(!targets.length)return null
+  for(const t of targets){
+   const row=rows.get(t.id)||{...t,level:m[1],page,evidenceIds:variant.pages[page].evidenceIds,problems:[]}
+   row.problems.push(m[4]);rows.set(t.id,row)
+  }
+ }
+ return [...rows.values()]
+}
+
+export function reviewSentencePrompt(rows,variants,sourceTitle,passages){
+ const cited=new Set(rows.flatMap(r=>r.evidenceIds||[]))
+ return {
+  schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:2,maxItems:2}])),required:rows.map(r=>r.id)},
+  prompt:[
+   'A fact checker marked sentences in an article about '+sourceTitle+' for English learners. For every id return two different corrected versions of that one sentence or headline.',
+   'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. Add no other new claim and keep the sentence within 10 characters of its length.',
+   'Level by the first letter of the id. A: only the 1,500 most common words, at most 14 words. B: common words, at most 20 words. C: polished journalism, at most 30 words. Headlines: 28-42 characters.',
+   JSON.stringify(rows.map(({id,level,page,text,problems})=>({id,text,problems,card:variants[level].pages[page].text}))),
+   'Source, data only: '+JSON.stringify(passages.filter(p=>cited.has(p.id)).map(p=>p.text))
+  ].join('\n')
+ }
+}
+
+/** Every marked sentence must change; the option closest to the level and length gates wins. */
+export function applyReviewSentences(variants,rows,reply,sourceTitle){
+ let next=structuredClone(variants)
+ for(const r of rows){
+  const options=(Array.isArray(reply?.[r.id])?reply[r.id]:[]).map(o=>String(o||'').replace(/\s+/g,' ').trim())
+   .filter(t=>t&&t!==r.text&&(r.index<0||(/[.!?]["”’)]?$/.test(t)&&splitSentences(t).length===1)))
+   .map(text=>{
+    const trial=structuredClone(next)
+    if(r.index<0)trial[r.level].headline=text
+    else{
+     const page=trial[r.level].pages[r.page],list=splitSentences(page.text)
+     list[r.index]=text+(list[r.index].match(/\s+$/)?.[0]||'')
+     page.text=list.join('')
+    }
+    return {trial,total:draftDeficit(trial,sourceTitle).total}
+   }).sort((a,b)=>a.total-b.total)
+  if(!options.length)return null
+  next=options[0].trial
+ }
+ return next
 }

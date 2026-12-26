@@ -868,7 +868,7 @@ export function createLLMRouter({
         ...(/^gemini-3.*flash-lite/.test(model) && ['vision','single_pass','multi_level_patch','review_patch'].includes(role)
           ? { thinkingConfigOverride: { thinkingLevel: ['single_pass', 'vision', 'multi_level_patch', 'review_patch'].includes(role) ? 'LOW' : 'MINIMAL' } }
           // The article writer plans briefly; MEDIUM spent 13K tokens thinking and cut the article off.
-          : role === 'single_pass' ? { thinkingConfigOverride: { thinkingLevel: 'LOW' } } : {}),
+          : ['single_pass', 'multi_level_patch', 'review_patch'].includes(role) ? { thinkingConfigOverride: { thinkingLevel: 'LOW' } } : {}),
         timeoutMs,
         schema,
         maxOutputTokens,
