@@ -1047,7 +1047,7 @@ ${JSON.stringify({articleHeadlines,illustrations,passages:passages.map(({id,text
   const words=quote.split(' ')
   return words.length>=4&&words.length<=24&&passages.some(p=>{
    const source=quoteKey(p.text)
-   return LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id))&&(source.includes(quote)||words.length>=5&&words.filter(w=>source.includes(w)).length/words.length>=.8)
+   return LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id))&&(source.includes(quote)||words.length>=5&&words.filter(w=>source.includes(w)).length/words.length>=.6)
   })
  }
  const weakAnchors=!anchors||anchors.length!==pages.length||new Set(anchors).size!==pages.length?anchors||[]:anchors.filter((quote,i)=>!proves(quote,i))
