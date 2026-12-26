@@ -44,3 +44,15 @@ test('review corrections touch only the quoted sentences and headlines',()=>{
  const fixed=applyReviewSentences(variants,[row],{caption_1:['A bridge in Paris.','x']},'River')
  assert.equal(new Set(Object.values(fixed).map(v=>v.pages[0].caption)).size,1)
 })
+
+test('a card that says one thing twice and a clause without a main sentence are found', async () => {
+ const {proseIssues,reviewRows}=await import('../wiki/sentenceTuner.mjs')
+ const variants={'B1-B2':{headline:'H',pages:[
+  {text:'The walls were wide at the base. Which provided a broad foundation for the city. Whereas stone broke, soil absorbed the hits.'},
+  {text:'Independent traders smuggled the chests into China. Although it was illegal, independent traders smuggled the standardized chests of opium into China.'},
+  {text:'Which city built it? Nobody knows. The river froze in winter, so the mill stopped. In spring the river thawed and the mill opened again.'},
+ ]}}
+ const found=proseIssues(variants)
+ assert.deepEqual(found.map(x=>x.split(' "')[0]),['B1-B2:1: broken sentence','B1-B2:2: repeated sentence'])
+ assert.deepEqual(reviewRows(variants,found).map(r=>r.id),['B1_2','B2_2'])
+})

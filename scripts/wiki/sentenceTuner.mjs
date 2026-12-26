@@ -164,3 +164,18 @@ export function applyReviewSentences(variants,rows,reply,sourceTitle){
  }
  return next
 }
+
+const COMMON=new Set('about after again also another because been before being could does during each even from have here however into just like made make many more most much only other over people same should some soon still such than that their them then there these they this those through very were what when where which while will with without would year years'.split(' '))
+const stems=s=>new Set((s.toLowerCase().match(/\p{L}{4,}|\d+/gu)||[]).filter(w=>!COMMON.has(w)).map(w=>w.slice(0,5)))
+/** Faults of prose that code can prove: a sentence that says an earlier one again, and a clause left without its main sentence. */
+export function proseIssues(variants){
+ return Object.entries(variants).flatMap(([level,v])=>v.pages.flatMap((p,i)=>{
+  const list=splitSentences(p.text).map(t=>t.trim()),sets=list.map(stems)
+  return list.flatMap((s,n)=>{
+   const at=`${level}:${i+1}: `
+   if(/^(?:Which|Who|Whose)\b[^?]*$/.test(s))return [`${at}broken sentence "${s}": it is only a clause; make it a complete sentence that begins with its own subject`]
+   const again=sets.slice(0,n).some(old=>{const shared=[...sets[n]].filter(w=>old.has(w)).length;return shared>=3&&shared>=.75*Math.min(old.size,sets[n].size)})
+   return again?[`${at}repeated sentence "${s}": it says again what this card has already said; give another true detail from the source instead`]:[]
+  })
+ }))
+}
