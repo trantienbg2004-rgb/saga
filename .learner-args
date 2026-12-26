@@ -1,1 +1,1 @@
---limit=60 --minutes=20
+--limit=260 --batch=25 --minutes=20
