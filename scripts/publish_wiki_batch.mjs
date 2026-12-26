@@ -63,7 +63,7 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.6-flash'
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
-export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.5-flash','gemini-2.5-flash']
+export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.5-flash']
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
