@@ -1181,6 +1181,20 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
   }}).catch(e=>assert.match(e.message,/quota/))
   assert.deepEqual(asked,['write','judge','swap'],'a wrong photo is changed without another draft or verdict')
+  // A writer that returns the middle level is asked for the other two once the article is accepted, and not before.
+  const roles=[],middle=()=>{const d=written(),only=c=>({caption:c.caption,hasUncertainty:false,'B1-B2':[c['B1-B2']].flat()});return {...d,headlines:{'B1-B2':[headlines['B1-B2']]},cards:d.cards.map(only),closingCard:only(d.closingCard)}}
+  delete verdict.wrongPhotos
+  await run({invokeGemini:async(prompt,opts)=>{
+    roles.push(opts.role)
+    if(opts.role==='substance')return {model:'judge',draft:verdict}
+    if(opts.role==='single_pass'&&opts.schema.properties.steps)return {model:'writer',draft:middle()}
+    if(opts.role==='single_pass'){
+      assert.match(prompt,/SAME STORY/);assert.match(prompt,/Passage 4 tells/)
+      return {model:'teller',draft:{headlines,cards:cards.map(c=>({'A1-A2':[c['A1-A2']].flat(),'C1-C2':[c['C1-C2']].flat()}))}}
+    }
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).then(r=>assert.ok(r.modelsUsed.includes('teller')),e=>assert.match(e.message,/quota/))
+  assert.deepEqual(roles.slice(0,3),['single_pass','substance','single_pass'])
   // A step without a photo is written anyway; its photo is searched, checked and joins the caller's list.
   const own=[...verifiedPhotos],searched=[]
   plan.steps.forEach(s=>{s.photoSearch='rain on hill'})

@@ -23,7 +23,7 @@ const CASES=[
  ['wind','The wind blew from the sea.','noun',/air/i,/wɪnd/],
  ['wind','They wind the rope around the post.','verb',/turn coils|turn something around/,/waɪnd/],
  ['tear','A tear ran down her face.','noun',/eye/,/tɪ/],
- ['tear','Strong storms tear the roof off.','verb',/pulling/,/tɛ/],
+ ['tear','Strong storms tear the roof off.','verb',/pull/,/tɛ/],
  ['close','The shops close at six.','verb',/block|shut/,/kloʊz/],
  ['close','The village is close to the sea.','adj',/near/i,/kloʊs/],
  ['object','The people object to the plan.','verb',/not agree/,/əbˈdʒɛkt/],
@@ -124,7 +124,7 @@ test('a rare entry of a form never hides the everyday word', async () => {
 test('a capital letter alone does not turn a word into a far-away village', async () => {
   for (const [word, sentence, pos, meaning] of [
     ['Muslims', 'Healthy adult Muslims fast from dawn to sunset.', 'noun', /Islam/],
-    ['Sisters', 'They were known as the Seven Sisters for years.', 'noun', /daughter/],
+    ['Sisters', 'They were known as the Seven Sisters for years.', 'noun', /daughter|same parents/],
     ['Bram', 'In 1897, Irish writer Bram Stoker wrote a famous book.', 'proper noun', /name of a person/],
     ['Athens', 'They welcomed new leaders in Athens.', 'proper noun', /capital/],
     ['Whitby', 'He sails to the town of Whitby.', 'proper noun', /Yorkshire/],

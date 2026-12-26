@@ -50,6 +50,7 @@ export function isTruncatedCaptionPhrase(caption){
  if(/\b(?:showing|depicting|featuring|holding|wearing|carrying|containing|representing|including|displaying|illustrating)$/i.test(c))return true
  // Ends with a dangling small spelled-out numeral after a participle/preposition/article, or known truncated prenominal modifier
  if(/\b(?:showing|depicting|with|of|the|and)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten)$/i.test(c))return true
+ if(/\bas\s+seen$/i.test(c))return true
  if(/\b(?:the\s+molten|ceramic\s+mounted|painted\s+mounted)$/i.test(c))return true
  return false
 }

@@ -62,6 +62,17 @@ test('multimodal plumbing forwards extraParts through callGeminiWithFailover and
  assert.deepEqual(capturedBody.contents[0].parts[1],extraParts[0])
 })
 
+test('an old photo of a modern subject is not a wrong period',async()=>{
+ const photo={imageId:'IMG_0',url:'https://upload.wikimedia.org/wikipedia/commons/0/a.jpg',fileTitle:'File:Mark I tank 1916.jpg',mime:'image/jpeg',wikiCaption:'A tank',sectionIndex:1,provenance:{imagePageUrl:'https://commons.wikimedia.org/wiki/File:A.jpg'}}
+ const bytes=new Uint8Array([0xff,0xd8,0xff,0xe0]),run=(paragraph,score)=>filterPhotosWithVision([photo],{
+  source:{sourceTitle:'Tank',paragraphs:[paragraph]},topic:'Technology',
+  fetchImpl:async()=>({ok:true,status:200,headers:{get:h=>h==='content-type'?'image/jpeg':'4'},arrayBuffer:async()=>bytes.buffer}),
+  callVision:async()=>({decisions:[{imageId:'IMG_0',keep:false,score,rejectType:'era_mismatch'}]})}).then(r=>r.photos.length)
+ assert.equal(await run('A tank is an armoured vehicle first used in 1916.',3),1)
+ assert.equal(await run('A tank is an armoured vehicle first used in 1916.',2),0)
+ assert.equal(await run('Siege engines of the 3rd century BC were pushed by hand.',3),0)
+})
+
 test('filterPhotosWithVision rejects text_scan, map_or_diagram, era_mismatch, score < 4, and re-indexes surviving IMG_0..',async()=>{
  const photos=Array.from({length:8},(_,i)=>({
   imageId:`IMG_${i}`,
