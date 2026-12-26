@@ -1042,9 +1042,16 @@ ${JSON.stringify({articleHeadlines,illustrations,passages:passages.map(({id,text
  // Reviewers change quotation marks, spacing or add an ellipsis; the words themselves must still be in the passage.
  const anchors=Array.isArray(draft.anchors)?draft.anchors.map(q=>typeof q==='string'?q.split(/…|\.{3}/).map(quoteKey).sort((a,b)=>b.length-a.length)[0]:''):null
  const pages=story.levelVariants[LEVELS[0]].pages
- if(!Array.isArray(anchors)||anchors.length!==pages.length||new Set(anchors).size!==pages.length||anchors.some((quote,i)=>
-quote.split(' ').length<4||quote.split(' ').length>24||!passages.some(p=>quoteKey(p.text).includes(quote)&&LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id)))
- ))throw Object.assign(Error('Independent final review incomplete: missing distinct source anchors'),{repeatReview:true})
+ // Small copying slips are tolerated: most of the quoted words must stand in one passage cited by the page at every level.
+ const proves=(quote,i)=>{
+  const words=quote.split(' ')
+  return words.length>=4&&words.length<=24&&passages.some(p=>{
+   const source=quoteKey(p.text)
+   return LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id))&&(source.includes(quote)||words.length>=5&&words.filter(w=>source.includes(w)).length/words.length>=.8)
+  })
+ }
+ const weakAnchors=!anchors||anchors.length!==pages.length||new Set(anchors).size!==pages.length?anchors||[]:anchors.filter((quote,i)=>!proves(quote,i))
+ if(!anchors||anchors.length!==pages.length||weakAnchors.length)throw Object.assign(Error('Independent final review incomplete: missing distinct source anchors '+JSON.stringify(weakAnchors).slice(0,600)),{repeatReview:true})
  const mismatch=LEVELS.filter(l=>!l.split('-').includes(draft.bands[l]))
  if(mismatch.length)throw Object.assign(Error('Independent CEFR review rejected: '+mismatch.map(l=>l+' rated '+draft.bands[l]).join(', ')),{reviewRejected:true})
  return draft.bands
@@ -6549,7 +6556,7 @@ export async function runPublishWikiBatch({
      const trySentenceEdit=async issues=>{
       const glossaryIssues=issues.filter(i=>/^[^:]+:\d+: GLOSSARY\[/.test(i))
       const terms=[...new Set(glossaryIssues.map(i=>i.match(/GLOSSARY\[([^\]]+)\]/)[1].toLowerCase()))].filter(k=>Object.hasOwn(enrichedGlossary.glossary,k))
-      const rows=reviewRows(normalizedDraft.variants,issues.filter(i=>!glossaryIssues.includes(i)),story.levelVariants[LEVELS[0]].pages.map(p=>p.imageProvenance?.evidence?.articleCaption))
+      const rows=reviewRows(normalizedDraft.variants,issues.filter(i=>!glossaryIssues.includes(i)),story.levelVariants[LEVELS[0]].pages.map(p=>({caption:p.caption,record:p.imageProvenance?.evidence?.articleCaption})))
       if(!rows||!rows.length&&!terms.length||rows.length>14||terms.length>8)return false
       const {schema,prompt}=reviewSentencePrompt(rows,normalizedDraft.variants,source.sourceTitle,trimmed.evidence)
       let senses=''

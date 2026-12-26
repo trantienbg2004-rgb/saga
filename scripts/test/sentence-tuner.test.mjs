@@ -39,7 +39,7 @@ test('review corrections touch only the quoted sentences and headlines',()=>{
  assert.equal(applyReviewSentences(variants,rows,{...reply,A1_6:['Many people work there.']},'River'),null)
  // A photo caption is corrected once and stays identical on the three levels.
  for(const l of Object.keys(variants))variants[l].pages[0].caption='A bridge in Rome'
- const [row]=reviewRows(variants,['B1-B2:1: wrong photo "A bridge in Rome": shows Paris'],['Bridge in Paris'])
+ const [row]=reviewRows(variants,['B1-B2:1: wrong photo "A bridge in Rome": shows Paris'],[{record:'Bridge in Paris'}])
  assert.deepEqual([row.id,row.photoRecord],['caption_1','Bridge in Paris'])
  const fixed=applyReviewSentences(variants,[row],{caption_1:['A bridge in Paris.','x']},'River')
  assert.equal(new Set(Object.values(fixed).map(v=>v.pages[0].caption)).size,1)

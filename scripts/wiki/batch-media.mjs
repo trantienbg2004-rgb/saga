@@ -372,7 +372,8 @@ export function formatCompleteCaption(rawCaption,{maxChars=CAPTION_MAX_CHARS,max
  // Next try before the first comma if that yields a complete phrase
  const beforeComma=cleaned.split(/,\s+/)[0].trim().replace(/[,;:\-–—\s]+$/g,'')
  const bcWords=beforeComma.split(/\s+/).filter(Boolean)
- if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
+ // "Every year on March 17, fighters honour ...": the part before the comma does not name what is shown.
+ if(!/^(?:every|each|in|on|at|during|after|before|by|from|since|when|while|as|until|around)\b/i.test(beforeComma)&&bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
 
  // Try stripping a trailing participial/prepositional modifier cleanly (e.g. "Detail of an Eastern Han mural showing two officials" -> "Detail of an Eastern Han mural")
  const withoutTail=cleaned.replace(/\s+(?:showing|depicting|featuring|during|between|through|under|near|with|from)\s+.+$/i,'').trim().replace(/[,;:\-–—\s]+$/g,'')
