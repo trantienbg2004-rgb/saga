@@ -1049,6 +1049,8 @@ export const VISION_POLICY_VERSION='vision-6'
 /** Rejections that hold for the image itself, whichever article uses it. */
 const CONTEXT_FREE_REJECTS=new Set(['text_scan','map_or_diagram','low_quality','unsafe_content'])
 
+const OLD_TOPIC_RE=/\b(?:BCE?|ancient|medieval|antiquity|prehistoric|(?:[1-9]|1[0-5])(?:st|nd|rd|th)[ -]centur(?:y|ies)|\d{1,3} (?:AD|CE)|1[0-4]\d\d)\b/i
+
 /**
  * Single batched Vision relevance gatekeeper for candidate photos.
  * Fetches up to `maxImages` verified thumbnails as base64 inlineData, sends them
@@ -1185,7 +1187,9 @@ export async function filterPhotosWithVision(photos,{
  for(const photo of candidates){
   if(!fetchedPhotos.includes(photo)&&!cachedDecisions.has(photo.imageId.toUpperCase()))continue
   const d=decisions.get(photo.imageId.toUpperCase())
-  const keep=Boolean(d&&d.keep===true&&Number(d.score)>=4&&d.rejectType==='none')
+  // The image model calls old photos of a modern subject (a 1916 tank) a wrong period; that rule is for ancient and medieval topics.
+  const falseEra=d?.rejectType==='era_mismatch'&&Number(d.score)>=3&&!OLD_TOPIC_RE.test(`${source?.sourceTitle||''} ${leadSnippet}`)
+  const keep=Boolean(d&&(falseEra||d.keep===true&&Number(d.score)>=4&&d.rejectType==='none'))
   if(keep){
    surviving.push(photo)
   }else{

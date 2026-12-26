@@ -21,7 +21,7 @@ import {MIN_OWN_PHOTOS,searchCardPhotos,assignBatchPhotos,assignFixedCardPhotos,
 import {applyPhotoSwap,photoSwapPrompt,sparePhotos,withoutPhotoIssues,wrongPhotoPages} from './wiki/photoSwap.mjs'
 import {applyReviewSentences,applySentences,draftDeficit,reviewRows,reviewSentencePrompt,sentencePrompt,weakSentences} from './wiki/sentenceTuner.mjs'
 import {byStory,closingSchema,groundSteps,planFaults,stepRules,stepSchema,storyEvidence,withClosing} from './wiki/storyPlan.mjs'
-import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt} from './wiki/substance.mjs'
+import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt,isNarrowQuestion,widerQuestionPrompt,applyWiderQuestion} from './wiki/substance.mjs'
 import {editorialBrief,hardSourceWords,isUsablePassage,openingFor,pickHeadline} from './wiki/editorialBrief.mjs'
 import {sourceVocabulary,CEFR_ABSOLUTE_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {fetchOpenSourceArticle} from './wiki/openSources.mjs'
@@ -4761,7 +4761,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   if(editorialCacheKey&&cache)cache.set('editorial',editorialCacheKey,{})
   return {...reject(reason,[model]),geminiCalls:writes-replayed}
  }
- for(let fault='',rewritten=false,swapped=false,approved=false;;){
+ for(let fault='',rewritten=false,swapped=false,approved=false,widened=false;;){
   if(!model||fault){
    const again=fault?'\nYOUR LAST DRAFT WAS REFUSED: '+fault+'. Correct the faulty steps and cards so that each gives its reason or result and serves the question, keep the sound ones, and return the whole feature again. Drop a step that drifts away and put a nearer cause or effect in its place. Last draft: '+JSON.stringify({question:draft.question,answer:draft.answer,steps:draft.steps.slice(0,-1),closing:draft.steps.at(-1),cards:draft.cards?.slice(0,-1),closingCard:draft.cards?.at(-1)}):''
    const reply=await invokeGemini(prompt+again,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(stopWithoutWriter)
@@ -4806,6 +4806,17 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   const faults=substanceFaults(verdict?.draft,texts)
   console.log('[editorial] Substance: '+(faults===null?'no verdict':faults.join(' | ')||'question, causal chain and answer found'))
   if(!faults)throw Object.assign(Error('Substance check returned no usable verdict'),{kind:'invalid_response'})
+  // Two small requests decide whether only the question was too narrow; a new article costs a scarce writer request.
+  if(!widened&&isNarrowQuestion(faults)){
+   widened=true
+   const wide=widerQuestionPrompt(source.sourceTitle,draft.question,Object.fromEntries(LEVELS.map(l=>[l,variants[l].pages.map(p=>p.text)])))
+   const reply=await resumeEdit(wide.prompt,{role:'substance',schema:wide.schema,reserveMs:minRetryBudgetMs,maxOutputTokens:1500,modelChainOverride:SUBSTANCE_JUDGES})
+   writes++
+   if(applyWiderQuestion(draft,reply?.draft,LEVELS)){
+    console.log('[editorial] Wider question: '+draft.question)
+    continue
+   }
+  }
   const missing=photos.flatMap((p,i)=>p?[]:[i])
   let wrong=[...new Set([...missing,...(verdict.draft.wrongPhotos||[]).map(n=>n-1).filter(n=>photos[n])])].sort((a,b)=>a-b)
   if(!faults.length&&wrong.length){
@@ -4838,8 +4849,8 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   if(!faults.length)break
   if(rewritten)return refuse('Substance: '+faults.join(' | '))
   fault=faults.join('; ')
-  // A new draft may need new photos.
-  swapped=false
+  // A new draft may need new photos and brings its own question.
+  swapped=widened=false
  }
  const distance=draftDeficit(variants,source.sourceTitle).total
  if(distance>30*draft.steps.length)return refuse('Draft too far from the level and length gates ('+distance+')')
