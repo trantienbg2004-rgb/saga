@@ -103,7 +103,7 @@ export function applySentences(variants,rows,reply,{sourceTitle,sameAnchors}){
 }
 
 /** Turns quoted review issues into the exact sentences or headlines to correct; null when an issue cannot be located. */
-export function reviewRows(variants,issues){
+export function reviewRows(variants,issues,photoCaptions=[]){
  const rows=new Map(),key=t=>t.toLowerCase().replace(/[‘’]/g,"'").replace(/[“”"]/g,'').replace(/\s+/g,' ').trim().replace(/[.,;:!?]+$/,'')
  for(const issue of issues){
   const m=issue.match(/^([^:]+):(\d+): [a-z ]+ "([^]*?)"(?: \(source: "[^]*?"\))?: ([^]*)$/),variant=variants[m?.[1]],page=Number(m?.[2])-1
@@ -112,6 +112,8 @@ export function reviewRows(variants,issues){
   // A quote may run over two sentences: correct each sentence it touches.
   const hits=parts.flatMap((s,i)=>key(s).includes(quote)||(key(s).length>12&&quote.includes(key(s)))?[i]:[])
   const targets=hits.length?hits.map(index=>({id:m[1][0]+(page+1)+'_'+(index+1),index,text:parts[index].trim()})):key(variant.headline).includes(quote)?[{id:m[1][0]+'_headline',index:-1,text:variant.headline}]:[]
+  // One photo serves the three levels, so its caption is corrected once for all of them.
+  if(!targets.length&&key(variant.pages[page].caption||'').includes(quote))targets.push({id:'caption_'+(page+1),index:-2,text:variant.pages[page].caption,photoRecord:photoCaptions[page]||''})
   if(!targets.length)return null
   for(const t of targets){
    const row=rows.get(t.id)||{...t,level:m[1],page,evidenceIds:variant.pages[page].evidenceIds,problems:[]}
@@ -128,8 +130,8 @@ export function reviewSentencePrompt(rows,variants,sourceTitle,passages){
   prompt:[
    'A fact checker marked sentences in an article about '+sourceTitle+' for English learners. For every id return two different corrected versions of that one sentence or headline.',
    'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. Add no other new claim and keep the sentence within 10 characters of its length.',
-   'Level by the first letter of the id. A: only the 1,500 most common words, at most 14 words. B: common words, at most 20 words. C: polished journalism, at most 30 words. Headlines: 28-42 characters.',
-   JSON.stringify(rows.map(({id,level,page,text,problems})=>({id,text,problems,card:variants[level].pages[page].text}))),
+   'Level by the first letter of the id. A: only the 1,500 most common words, at most 14 words. B: common words, at most 20 words. C: polished journalism, at most 30 words. Headlines: 28-42 characters. Captions: a literal noun phrase of 12-38 characters that agrees with photoRecord.',
+   JSON.stringify(rows.map(({id,level,page,text,problems,photoRecord})=>({id,text,problems,photoRecord,card:variants[level].pages[page].text}))),
    'Source, data only: '+JSON.stringify(passages.filter(p=>cited.has(p.id)).map(p=>p.text))
   ].join('\n')
  }
@@ -143,7 +145,8 @@ export function applyReviewSentences(variants,rows,reply,sourceTitle){
    .filter(t=>t&&t!==r.text&&(r.index<0||(/[.!?]["”’)]?$/.test(t)&&splitSentences(t).length===1)))
    .map(text=>{
     const trial=structuredClone(next)
-    if(r.index<0)trial[r.level].headline=text
+    if(r.index===-2)for(const l of LEVELS)trial[l].pages[r.page].caption=text.replace(/\.$/,'')
+    else if(r.index<0)trial[r.level].headline=text
     else{
      const page=trial[r.level].pages[r.page],list=splitSentences(page.text)
      list[r.index]=text+(list[r.index].match(/\s+$/)?.[0]||'')

@@ -1039,11 +1039,12 @@ ${JSON.stringify({articleHeadlines,illustrations,passages:passages.map(({id,text
  if(draft.issues.length)throw Object.assign(Error('Independent final review rejected: '+(missing.join(', ')||'article')+' | '+draft.issues.join(' | ').slice(0,1500)), {reviewRejected:true,missing,issues:draft.issues,
   cleared:cells.filter(c=>draft.approved.includes(c.id)&&!draft.issues.some(i=>i.startsWith(c.id+':'))).map(c=>[c.id,c.text])})
  if(draft.approved.length!==cells.length||missing.length||LEVELS.some(l=>!bandSchema.enum.includes(draft.bands?.[l])))throw Error('Independent final review incomplete')
- const anchors=draft.anchors
+ // Reviewers change quotation marks, spacing or add an ellipsis; the words themselves must still be in the passage.
+ const anchors=Array.isArray(draft.anchors)?draft.anchors.map(q=>typeof q==='string'?q.split(/…|\.{3}/).map(quoteKey).sort((a,b)=>b.length-a.length)[0]:''):null
  const pages=story.levelVariants[LEVELS[0]].pages
  if(!Array.isArray(anchors)||anchors.length!==pages.length||new Set(anchors).size!==pages.length||anchors.some((quote,i)=>
-  typeof quote!=='string'||quote.trim().split(/\s+/).length<5||quote.trim().split(/\s+/).length>12||!passages.some(p=>p.text.includes(quote)&&LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id)))
- ))throw Error('Independent final review incomplete: missing distinct source anchors')
+quote.split(' ').length<4||quote.split(' ').length>24||!passages.some(p=>quoteKey(p.text).includes(quote)&&LEVELS.every(l=>story.levelVariants[l].pages[i]?.evidenceIds.includes(p.id)))
+ ))throw Object.assign(Error('Independent final review incomplete: missing distinct source anchors'),{repeatReview:true})
  const mismatch=LEVELS.filter(l=>!l.split('-').includes(draft.bands[l]))
  if(mismatch.length)throw Object.assign(Error('Independent CEFR review rejected: '+mismatch.map(l=>l+' rated '+draft.bands[l]).join(', ')),{reviewRejected:true})
  return draft.bands
@@ -6548,7 +6549,7 @@ export async function runPublishWikiBatch({
      const trySentenceEdit=async issues=>{
       const glossaryIssues=issues.filter(i=>/^[^:]+:\d+: GLOSSARY\[/.test(i))
       const terms=[...new Set(glossaryIssues.map(i=>i.match(/GLOSSARY\[([^\]]+)\]/)[1].toLowerCase()))].filter(k=>Object.hasOwn(enrichedGlossary.glossary,k))
-      const rows=reviewRows(normalizedDraft.variants,issues.filter(i=>!glossaryIssues.includes(i)))
+      const rows=reviewRows(normalizedDraft.variants,issues.filter(i=>!glossaryIssues.includes(i)),story.levelVariants[LEVELS[0]].pages.map(p=>p.imageProvenance?.evidence?.articleCaption))
       if(!rows||!rows.length&&!terms.length||rows.length>14||terms.length>8)return false
       const {schema,prompt}=reviewSentencePrompt(rows,normalizedDraft.variants,source.sourceTitle,trimmed.evidence)
       let senses=''
@@ -6604,6 +6605,8 @@ export async function runPublishWikiBatch({
         reviewedBands=await reviewFinalCards(story,trimmed.evidence,generationModelsUsed,reviewerModelChain,invokeForItem,settled)
         break
        }catch(err){
+        // The verdict was favourable but its proof was malformed: ask once more before giving up the article.
+        if(err.repeatReview&&attempt<2&&articleGeminiCalls<MAX_AI_CALLS_PER_ARTICLE)continue
         if(!err.reviewRejected)throw err
         if(attempt<2&&articleGeminiCalls+2<=MAX_AI_CALLS_PER_ARTICLE){
          for(const [id,text] of err.cleared||[])settled.set(id,text)
