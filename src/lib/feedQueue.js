@@ -88,7 +88,8 @@ const FRESH_WINDOW_MS = 72 * 3600 * 1000
 /**
  * 3-Tier Personal Feed Queue:
  * - Tier 1: Unread stories published within <= 72h, newest-first.
- * - Tier 2: Remaining unread backlog, deterministically topic-interleaved so
+ * - Tier 2: Remaining unread backlog, articles of the current standard before the older short ones, each part
+ *   deterministically topic-interleaved so
  *   consecutive stories never share the same category when others are available.
  * - Tier 3: Completed stories are excluded from the Read feed (shown in Profile Archive).
  */
@@ -116,9 +117,16 @@ export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now
 
   fresh.sort((a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0))
 
-  // Deterministic topic interleaving for Tier 2 backlog
+  const current = backlog.filter(s => s.cardFloorVersion >= 3)
+  const older = backlog.filter(s => !(s.cardFloorVersion >= 3))
+  const queue = [...fresh]
+  for (const part of [current, older]) queue.push(...interleaveTopics(part, queue.at(-1)))
+  return queue
+}
+
+function interleaveTopics(items, previous) {
   const buckets = new Map()
-  for (const item of backlog) {
+  for (const item of items) {
     const cat = String(item.category || item.topic || 'General').trim()
     if (!buckets.has(cat)) buckets.set(cat, [])
     buckets.get(cat).push(item)
@@ -128,7 +136,7 @@ export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now
   }
 
   const interleaved = []
-  let lastCat = fresh.length ? String(fresh[fresh.length - 1].category || fresh[fresh.length - 1].topic || '') : ''
+  let lastCat = String(previous?.category || previous?.topic || '')
 
   while (buckets.size > 0) {
     const candidates = [...buckets.entries()]
@@ -140,7 +148,7 @@ export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now
     if (!arr.length) buckets.delete(cat)
   }
 
-  return [...fresh, ...interleaved]
+  return interleaved
 }
 
 async function fetchChunk(fetchImpl, baseUrl, chunkNumber, updatedAt, feedPath = 'feed') {

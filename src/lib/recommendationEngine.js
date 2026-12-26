@@ -18,7 +18,8 @@ export function rememberReading(profile,story,storage){
 }
 function freshness(item,now){
  const t=Date.parse(item?.publishedAt||item?.date||'')
- return item?.contentType==='news'&&Number.isFinite(t)?32*Math.exp(-Math.max(0,now-t)/86400000/4):0
+ // Articles of eight pages or more follow the current standard; the short older ones wait until those are read.
+ return (item?.contentType==='wiki'&&item.cardCount>=8?60:0)+(Number.isFinite(t)?32*Math.exp(-Math.max(0,now-t)/86400000/4):0)
 }
 function interest(item,profile){return Math.min(18,Math.log2(1+(profile?.categories?.[category(item)]||0))*4)}
 function diverseScore(item,recent){
