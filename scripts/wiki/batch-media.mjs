@@ -627,12 +627,14 @@ function clampCaptionWords(value,maxChars=CAPTION_MAX_CHARS){
 export function unsupportedCaptionNames(caption,record){
  const plain=t=>String(t||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
  const known=plain(record)
- return String(caption||'').split(/\s+/).slice(1).map(w=>w.replace(/['’]s$/,'').replace(/[^\p{L}\p{N}-]/gu,'')).filter(w=>/^\p{Lu}/u.test(w)&&!known.includes(plain(w).slice(0,4)))
+ return String(caption||'').split(/\s+/).slice(1).map(w=>w.replace(/['’]s$/,'').replace(/[^\p{L}\p{N}-]/gu,'')).filter(w=>/^\p{Lu}/u.test(w)&&!/^(?:Earth|Moon|Sun)$/.test(w)&&!known.includes(plain(w).slice(0,4)))
 }
-function chooseConciseCaption(pageCaption,photo){
+export function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
  const formatted=raw?formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10}):''
- const photoFallback=formatCompleteCaption(photo?.caption||photo?.wikiCaption||'',{maxChars:CAPTION_MAX_CHARS,maxWords:10})
+ // "D. Lyndsay" is the artist, and "Blood finally going in." and "Hubble, as seen" are cut remains: none says what is shown.
+ const ofPhoto=formatCompleteCaption(photo?.caption||photo?.wikiCaption||'',{maxChars:CAPTION_MAX_CHARS,maxWords:10})
+ const photoFallback=isTruncatedCaptionPhrase(ofPhoto.replace(/\.$/,''))||/^\p{Lu}\.\s*\p{Lu}\p{Ll}+$/u.test(ofPhoto)?'':ofPhoto
  if(formatted&&formatted.length>=6&&formatted.length<=CAPTION_MAX_CHARS&&formatted.split(/\s+/).length>=2&&!isTruncatedCaptionPhrase(formatted)){
   const photoSubject=buildPhotoSubject(photo)
   const photoTerms=normalizeTerms(photoSubject)
