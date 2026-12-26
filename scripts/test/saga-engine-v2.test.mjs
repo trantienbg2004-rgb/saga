@@ -792,6 +792,11 @@ test('12. Zero-cost assertFreeTierGuard fails closed on unconfirmed keys or paid
     () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-2.5-pro'], requireConfirmation: true }),
     err => err.code === 'PAID_MODEL_BLOCKED'
   )
+  assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-hydrogen', 'gemini-helium'] })
+  assert.throws(
+    () => assertFreeTierGuard({ env: { SAGA_FREE_TIER_CONFIRMED: '1' }, models: ['gemini-4-carbon'] }),
+    /non-free-tier/
+  )
   const okGuard = assertFreeTierGuard({
     env: { SAGA_FREE_TIER_CONFIRMED: '1' },
     models: [

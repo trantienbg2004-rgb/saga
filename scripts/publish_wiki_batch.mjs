@@ -63,7 +63,7 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
  'gemini-3.6-flash'
 ]
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
-export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview']
+export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-4-hydrogen','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-helium','gemini-3-flash-preview']
 // Rewrites that readers will see need the full writer: the small model forced list words into sentences they did not fit.
 // Reversed, so edits do not use up the first writer's daily quota.
 const PROSE_EDITORS=DEFAULT_WRITER_MODELS.toReversed()
@@ -855,15 +855,15 @@ export function buildGeminiGenerationConfig(model=DEFAULT_GEMINI_MODEL,{
  if(!omitThinkingConfig){
   if(thinkingConfigOverride){
    config.thinkingConfig={...thinkingConfigOverride}
-  }else if(/^gemini-4(?:\b|-)/.test(name)){
-   // Gemini 4 defaults to deep reasoning; LOW preserves token budget for structured reviewer output.
+  }else if(/^gemini-(?:4|helium)\b/.test(name)){
+   // Gemini 4 and Helium default to deep reasoning; LOW preserves token budget for structured reviewer output.
    config.thinkingConfig={thinkingLevel:'LOW'}
   }else if(/^gemini-(?:2\.5|3(?:\.\d+)?)(?:\b|-)/.test(name)){
    // Gemini 2.5/3.x thinking tokens count against maxOutputTokens; cap thinkingBudget so JSON output is never starved.
    config.thinkingConfig={thinkingBudget:Math.min(DEFAULT_THINKING_BUDGET,Math.floor(resolvedMaxTokens/4))}
   }
  }
- if(!/^gemini-4(?:\b|-)/.test(name)){
+ if(!/^gemini-(?:4|helium)\b/.test(name)){
   config.temperature=0.35
  }
  return config
@@ -3679,7 +3679,7 @@ export async function callGeminiWithFailover(
       if(isMaxTokens){
        const baseCap=activeMaxOutputTokens||buildGeminiGenerationConfig(activeModel,{schema}).maxOutputTokens
        activeMaxOutputTokens=Math.max(baseCap*2,MAX_TOKENS_RETRY_OUTPUT_TOKENS)
-       activeThinkingOverride=/^gemini-4(?:\b|-)/.test(String(activeModel||'').trim().toLowerCase())
+       activeThinkingOverride=/^gemini-(?:4|helium)\b/.test(String(activeModel||'').trim().toLowerCase())
         ?{thinkingLevel:'LOW'}
         :{thinkingBudget:0}
        console.warn(`[batch]   -> Gemini truncated output at MAX_TOKENS (${err.message}). Retrying once on ${activeModel} (${current.label}) with maxOutputTokens=${activeMaxOutputTokens} and minimized thinking...`)
@@ -3691,7 +3691,7 @@ export async function callGeminiWithFailover(
      if(isMaxTokens&&nextModel){
       console.warn(`[batch]   -> Gemini output still hit MAX_TOKENS on ${activeModel} even at maxOutputTokens=${activeMaxOutputTokens}; falling back to ${nextModel}...`)
       malformedResponseRetryUsed=false
-      activeThinkingOverride=/^gemini-4(?:\b|-)/.test(String(nextModel||'').trim().toLowerCase())
+      activeThinkingOverride=/^gemini-(?:4|helium)\b/.test(String(nextModel||'').trim().toLowerCase())
        ?{thinkingLevel:'LOW'}
        :{thinkingBudget:0}
       break

@@ -29,7 +29,7 @@ export const DEFAULT_GEMINI_MODELS = Object.freeze([
   'gemini-3.8-flash',
 ])
 
-export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
+export const FREE_TIER_ALLOWED_MODEL_RE = /^(?:gemini-(?:(?:2\.0|2\.5|3\.[0-9]+)-flash(?:-lite)?|4-hydrogen|helium)|llama-3\.[13]-(?:8b-instant|70b-versatile)|meta-llama\/llama-4-scout-17b-16e-instruct|openai\/gpt-oss-(?:20b|120b)|qwen\/qwen3-32b)$/i
 
 export function assertFreeTierGuard({ env = process.env, models = [], requireConfirmation = true } = {}) {
   const uniqueModels = [...new Set((models || []).map(m => String(m || '').trim()).filter(Boolean))]
