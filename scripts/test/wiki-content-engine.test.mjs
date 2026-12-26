@@ -100,7 +100,7 @@ function makeVerifiedPhoto(source,{fileTitle,caption,sectionIndex=0,sectionHeadi
 }
 
 function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertainty=false}={}){
- const a1P3=`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall for guests to admire.`
+ const a1P3=`Later in 1912, good workers added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall for guests to admire.`
  const b1P3=`During the 1912 expansion, experienced builders constructed tall stone arches, strong bronze gates, and covered walks around ${title}. Those shaded halls reduced summer heat while artists carved detailed patterns.`
  const c1P3=`Throughout its 1912 architectural expansion, prominent designers incorporated vaulted stone arches, cast bronze gates, and shaded colonnades around ${title} to moderate summer heat while artisans carved stone reliefs.`
 
@@ -141,7 +141,7 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
     headline:`How ${title} Shaped Life`,
     pages:[
      {text:`Back in 1884, local workers built ${title} from pale stone on a hill. They added strong wood beams and deep water paths. Soon, people met near the tall walls. This bold work changed daily life across the valley.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
-     {text:`In 1892, old town books told a warm story about trade. Traders walked 40 kilometers down dusty roads to reach ${title} each spring. They set up busy stalls along the wide open square to sell cloth, grain, and fresh food.`,imageId:null,caption:'',evidenceIds:['P2']},
+     {text:`In 1892, old town books told a warm story about trade. Traders walked 40 kilometers down long roads to reach ${title} each spring. They set up busy stalls along the wide open square to sell cloth, grain, and fresh food.`,imageId:null,caption:'',evidenceIds:['P2']},
      {text:a1P3,imageId:p2ImgId,caption:p2ImgId?'Stone arches along north wing':'',evidenceIds:['P3']},
      {text:a1P4,imageId:null,caption:'',evidenceIds:['P4']},
      {text:`Today, ${title} stands as a clear lesson in smart planning and patient care. Plain stone and wood can last for ages when towns work together to guard them. Each guest sees how past skill still shapes public spaces daily.`,imageId:null,caption:'',evidenceIds:['P1','P4']}

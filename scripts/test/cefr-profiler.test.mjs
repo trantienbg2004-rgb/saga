@@ -476,3 +476,12 @@ test('Part 1 gates: Unicode tokenizer, -ing/-ed lemmas, abbreviation-safe captio
  assert.equal(badRes.ok,false)
  assert.ok(badRes.errors.some(e=>/A1-A2/.test(e)))
 })
+
+test('level A fails when too many running words are unknown; names and key terms count as known', () => {
+  const gate = text => evaluateAbsoluteCEFRGate({ 'A1-A2': { headline: 'A Day in Town', pages: [{ text }] }, 'B1-B2': { pages: [{ text }] }, 'C1-C2': { pages: [{ text }] } }, { sourceTitle: 'Town' })
+  const easy = gate('In May, Anna and Tom go to the old town. They see a big house near the river. The food is good and the people are kind.')
+  const hard = gate('Severe turmoil disrupted commerce. Merchants endured scarcity while magistrates imposed stringent measures on the town.')
+  assert.ok(easy.metrics['A1-A2'].coveragePct >= 95)
+  assert.ok(!easy.errors.some(e => e.includes('known-word coverage')))
+  assert.ok(hard.errors.some(e => e.startsWith('A1-A2 known-word coverage')))
+})
