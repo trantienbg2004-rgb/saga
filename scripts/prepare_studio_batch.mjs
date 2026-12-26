@@ -10,7 +10,7 @@
  *
  * Usage:
  *   npm run studio:prepare
- *   npm run studio:prepare -- --count=5 --max-pages=6
+ *   npm run studio:prepare -- --count=5 --max-pages=10
  *   npm run studio:prepare -- --topic="Health" --count=5
  */
 import fs from 'node:fs/promises'
@@ -21,7 +21,8 @@ import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import { readWikiCatalog } from './wiki/catalog.mjs'
 import { CEFR_ABSOLUTE_THRESHOLDS } from './wiki/cefrProfiler.mjs'
-import { CONTRACT_PAGE_CHAR_BOUNDS as bounds, CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
+import { CONTRACT_PAGE_CHAR_BOUNDS as bounds, CONTRACT_MAX_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
+import { V3_NEW_CARD_MIN } from '../src/lib/v3ContentUiContract.js'
 import { createBrowserPixelDecoder, inspectImageUrlPixels } from './lib/pixelDiagramDetector.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -165,7 +166,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
      }
 
 2. 1:1 PHOTO-TO-PAGE & SOURCE-SECTION LOCK (CRITICAL FOR VISUAL-TEXT HARMONY):
-   - Each article specifies an exact "pageCount" (5 or 6). ALL THREE levels ("A1-A2", "B1-B2", "C1-C2") MUST contain EXACTLY "pageCount" pages.
+   - Each article specifies an exact "pageCount" (8 to 10). ALL THREE levels ("A1-A2", "B1-B2", "C1-C2") MUST contain EXACTLY "pageCount" pages.
    - NEVER output image URLs (verified real photographs are attached automatically in exact 1:1 order).
    - EVERY page P (Page 1 -> IMG_0, Page 2 -> IMG_1, ..., Page N -> IMG_{N-1}) is paired with BOTH its real photograph description AND its exact [PAGE P SOURCE FACTS] from the original Wikipedia article.
    - On Page P, you MUST directly illuminate the specific person, place, event, object, or theme shown in IMG_{P-1} using facts strictly grounded in [ARTICLE OVERVIEW] + [PAGE P SOURCE FACTS].
@@ -259,7 +260,7 @@ export async function prepareStudioBatch({
   queueFile = DEFAULT_QUEUE_FILE,
   inboxDir = DEFAULT_INBOX_DIR,
   count = 5,
-  maxPages = 6,
+  maxPages = 10,
   topicFilter = '',
   pixelCheck = true,
   fresh = false,
@@ -269,7 +270,7 @@ export async function prepareStudioBatch({
   fetchImpl = fetch,
 } = {}) {
   const targetCount = Math.max(1, Math.min(10, Number(count) || 5))
-  const cappedPages = Math.max(CONTRACT_MIN_PAGES, Math.min(CONTRACT_MAX_PAGES, Number(maxPages) || 6))
+  const cappedPages = Math.max(V3_NEW_CARD_MIN, Math.min(CONTRACT_MAX_PAGES, Number(maxPages) || 10))
 
   const [catalog, queueRaw] = await Promise.all([
     readWikiCatalog(root),
@@ -326,7 +327,7 @@ export async function prepareStudioBatch({
       const media = await collectPhotosImpl(parsed, {
         usedImages,
         fetchImpl,
-        minPhotos: CONTRACT_MIN_PAGES,
+        minPhotos: V3_NEW_CARD_MIN,
         targetPhotos: Math.max(cappedPages, 8),
       }).catch(() => ({ photos: [] }))
 
@@ -352,7 +353,7 @@ export async function prepareStudioBatch({
         if (validPhotos.length >= cappedPages) break
       }
 
-      if (validPhotos.length < CONTRACT_MIN_PAGES) continue
+      if (validPhotos.length < V3_NEW_CARD_MIN) continue
 
       const pageCount = Math.min(cappedPages, validPhotos.length)
       const chosenPhotos = validPhotos.slice(0, pageCount)
@@ -407,7 +408,7 @@ async function main() {
   const noPixel = args.includes('--no-pixel-check')
   const fresh = args.includes('--fresh')
   const count = readNum('--count', 5)
-  const maxPages = readNum('--max-pages', 6)
+  const maxPages = readNum('--max-pages', 10)
   const res = await prepareStudioBatch({ count, maxPages, topicFilter, pixelCheck: !noPixel, fresh })
   console.log(JSON.stringify(res, null, 2))
 }
