@@ -94,6 +94,11 @@ test('Phase 2: scoreAndOrderTopicBucket uses Laplace smoothing + 15% exploration
   assert.equal(ordered[6].title, 'LowRate') // 7th slot (~15%) reserved for exploration
 })
 
+test('between topics of equal quality the one more people look up is written first', () => {
+  const row = (title, views) => ({ title, views, srcChars: 15000, usableImgCount: 6 })
+  assert.deepEqual(scoreAndOrderTopicBucket([row('Louroux Priory', 1), row('No data'), row('Chess', 5717), row('Coin', 400)]).map(i => i.title), ['Chess', 'Coin', 'Louroux Priory', 'No data'])
+})
+
 test('throttled imageinfo is not cached as zero usable photos', async () => {
   const item = { title: 'Example', status: 'pending' }
   const fetchImpl = async url => url.includes('prop=imageinfo')

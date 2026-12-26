@@ -179,7 +179,9 @@ export function scoreAndOrderTopicBucket(items = [], {
     const bKey = getCandidateBucketKey(item)
     const laplace = rates.get(bKey)?.rate ?? (typeof item.usableImgCount === 'number' && item.usableImgCount >= 5 ? 0.55 : 0.45)
     const imgBonus = typeof item.usableImgCount === 'number' ? Math.min(item.usableImgCount, 12) * 0.01 : 0
-    return { item, idx, score: laplace + imgBonus }
+    // What many people look up is what many readers want: 10 views a day add 0.08, 10,000 add 0.3.
+    const viewBonus = item.views > 0 ? Math.min(0.3, Math.log10(item.views + 1) * 0.075) : 0
+    return { item, idx, score: laplace + imgBonus + viewBonus }
   })
 
   const byScore = [...scored].sort((a, b) => (b.score - a.score) || ((b.item.readinessScore || 0) - (a.item.readinessScore || 0)) || ((b.item.priority || 0) - (a.item.priority || 0)) || (a.idx - b.idx))

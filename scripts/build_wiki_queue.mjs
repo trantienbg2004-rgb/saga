@@ -20,7 +20,7 @@ const WIKI_API='https://en.wikipedia.org/w/api.php'
 const PAGEVIEWS_API='https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access'
 
 const UNSUITABLE_TITLE=/^(?:main page|special:|wikipedia:|portal:|file:|help:|category:|template:|draft:|talk:|module:|book:|timedtext:|list of |lists of |index of |outline of |timeline of |glossary of |history of the |deaths in |20\d{2} in |19\d{2} in |\d{4}$|\.[a-z0-9-]+$)|\b202[4-9]\b.*\belections?\b|\((?:film series|franchise)\)$/i
-const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
+const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|sexual (?:intercourse|activity|harassment)|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
 const DISAMBIG_SUFFIX=/\((?:disambiguation|surname|given name)\)$/i
 export const isSkippedTitle=title=>!title||title.includes(':')||UNSUITABLE_TITLE.test(String(title).trim())||BRAND_UNSAFE_TITLE.test(title)||DISAMBIG_SUFFIX.test(title)
 
