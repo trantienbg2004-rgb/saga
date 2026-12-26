@@ -2,28 +2,6 @@
 // Automatically degrades to Local-First mode with zero errors when VITE_FIREBASE_*
 // environment variables are absent (e.g. GitHub Actions CI or local dev without .env).
 
-import { initializeApp, getApps } from 'firebase/app'
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth'
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  initializeFirestore,
-  onSnapshot,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  setDoc,
-  writeBatch,
-} from 'firebase/firestore'
 import {
   computeSenseDiff,
   mergePreferences,
@@ -35,6 +13,26 @@ import {
   serializeSenseForFirestore,
 } from '../lib/cloudSyncMerge.js'
 import { acknowledgeSentOps, markOpsFailed } from '../lib/cloudOutbox.js'
+
+// The Firebase SDK is as large as the rest of the app, so it is downloaded after the first page is on screen.
+let initializeApp, getApps, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
+let collection, deleteDoc, doc, getDoc, getDocs, getFirestore, initializeFirestore, onSnapshot
+let persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch
+let sdkLoading = null
+
+export function loadFirebase() {
+  sdkLoading ||= import('./firebaseSdk.js').then(sdk => {
+    ;({
+      initializeApp, getApps, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
+      collection, deleteDoc, doc, getDoc, getDocs, getFirestore, initializeFirestore, onSnapshot,
+      persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch,
+    } = sdk)
+  }).catch(error => {
+    sdkLoading = null // offline: the next call tries again
+    throw error
+  })
+  return sdkLoading
+}
 
 const DIRTY_KEY = 'sagaCloudDirtyV1'
 const DELETED_KEY = 'sagaCloudDeletedV1'
@@ -162,6 +160,7 @@ export function isCloudConfigured(env = import.meta.env) {
 
 function getFirebaseClient() {
   if (cachedClient !== undefined) return cachedClient
+  if (!initializeApp) return null // not downloaded yet
   const config = readFirebaseEnvConfig(import.meta.env)
   if (!config) {
     cachedClient = null
@@ -247,27 +246,33 @@ export function getCurrentAuthUser() {
 }
 
 export function subscribeAuthState(callback) {
-  const client = getFirebaseClient()
-  if (!client) {
+  if (!isCloudConfigured()) {
     callback({ user: null, configured: false, ready: true })
     return () => {}
   }
-  return onAuthStateChanged(client.auth, fbUser => {
-    const user = fbUser
-      ? {
-          uid: fbUser.uid,
-          email: fbUser.email || '',
-          displayName: fbUser.displayName || fbUser.email || 'Google Reader',
-          photoURL: fbUser.photoURL || '',
-        }
-      : null
-    callback({ user, configured: true, ready: true })
+  let active = true
+  let stop = () => {}
+  // Until the SDK has answered nobody is told "signed out": that would hide a signed-in reader's words.
+  const start = () => loadFirebase().then(() => {
+    const client = active && getFirebaseClient()
+    if (client) stop = onAuthStateChanged(client.auth, () => callback({ user: getCurrentAuthUser(), configured: true, ready: true }))
+    else if (active) callback({ user: null, configured: false, ready: true })
+  }).catch(() => {
+    if (active) globalThis.addEventListener?.('online', start, { once: true })
   })
+  start()
+  return () => {
+    active = false
+    globalThis.removeEventListener?.('online', start)
+    stop()
+  }
 }
 
 let signInInFlight = null
 
 export async function signInWithGoogle() {
+  // Normally loaded long before the button is pressed; awaiting it then would make Safari block the popup.
+  if (!initializeApp && isCloudConfigured()) await loadFirebase().catch(() => {})
   const client = getFirebaseClient()
   if (!client) return { ok: false, reason: 'local-only' }
   if (signInInFlight) return signInInFlight

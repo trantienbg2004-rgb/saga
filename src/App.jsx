@@ -1084,6 +1084,9 @@ function App() {
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
   const [vocabReady, setVocabReady] = useState(false)
+  // Sync and the dictionary index (1 MB) are downloaded after the first page, or as soon as another tab needs them.
+  const [firstPageShown, setFirstPageShown] = useState(false)
+  if (!firstPageShown && (stories.length > 0 || tab !== 'read')) setFirstPageShown(true)
   const [cloudAuth, setCloudAuth] = useState(() => ({ user: null, configured: isCloudConfigured(), ready: false }))
   const cloudUserRef = useRef(null)
   cloudUserRef.current = cloudAuth.user
@@ -1620,7 +1623,9 @@ function App() {
         let result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
           pools:poolsRef.current,seen:seenRef.current,loaded:loadedRef.current,seenAt:seenAtRef.current,
           profile:recommendationProfileRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1),
-          target:storiesRef.current.length===0?Math.max(40,BUFFER_TARGET):Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
+          target:storiesRef.current.length===0?12:Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
+          // The first visit waits for two files only; the rest of the queue follows while the reader reads.
+          ...(storiesRef.current.length===0&&{maxShards:2}),
           newsOnly:false,
           priorityIds:new Set(newIds)})
         if (!result.items.length && result.done && !storiesRef.current.length && result.pools.some(p => (p.manifest?.total || p.manifest?.count || 0) > 0)) {
@@ -1862,11 +1867,12 @@ function App() {
 
   // Subscribe to Firebase Auth state (auto-degrades to Local-First when unconfigured)
   useEffect(() => {
+    if (!firstPageShown) return undefined
     return subscribeAuthState(next => {
       setCloudAuth(next)
       if (!next.user) setCloudSyncStatus('idle')
     })
-  }, [])
+  }, [firstPageShown])
 
   // Coordinate account isolation, guest/account ownership, initial sync, and realtime updates
   useEffect(() => {
@@ -2274,6 +2280,7 @@ function App() {
   }, [selected, sheetClosing])
 
   useEffect(() => {
+    if (!firstPageShown) return undefined
     let active = true
     Promise.all([loadPhraseMap(), loadLemmaMap()])
       .then(([phrases, lemmas]) => {
@@ -2283,7 +2290,7 @@ function App() {
       })
       .catch(() => {})
     return () => { active = false }
-  }, [])
+  }, [firstPageShown])
 
   useEffect(() => {
     if (!selected) return

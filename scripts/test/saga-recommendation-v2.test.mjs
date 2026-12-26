@@ -129,3 +129,10 @@ test('1000-story library and 10000-story library with 9000 read: all unread reac
   assert.equal(seen.size,total)
  }
 })
+test('the first visit waits for two shard files only and still gets several stories to swipe',async()=>{
+ const all=list(100),calls=[]
+ const pool={path:'lore-reader',version:'v1',manifest:{version:'v1',contentHash:'v1'},index:all,cache:new Map()}
+ const fetchImpl=async url=>{const shard=url.match(/(\d{4})\.json/)[1];calls.push(shard);return {ok:true,json:async()=>all.filter(x=>x.shard===shard).map(story)}}
+ const first=await refillCatalog({fetchImpl,baseUrl:'/',pools:[pool],target:12,maxShards:2,random:()=>.4})
+ assert.equal(calls.length,2);assert.ok(first.items.length>=5)
+})

@@ -52,7 +52,8 @@ const hook = registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { flushOutboxToCloud, subscribeUserCloud, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+const { flushOutboxToCloud, loadFirebase, subscribeUserCloud, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+await loadFirebase()
 hook.deregister()
 const { enqueueSenseUpsert } = await import('../../src/lib/cloudOutbox.js')
 const { createCloudSessionCoordinator } = await import('../../src/lib/cloudSessionCoordinator.js')

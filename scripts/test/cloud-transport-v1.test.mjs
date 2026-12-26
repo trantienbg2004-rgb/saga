@@ -27,7 +27,8 @@ const hook = registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { flushOutboxToCloud, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+const { flushOutboxToCloud, loadFirebase, syncLocalAndCloud } = await import('../../src/services/cloudSync.js')
+await loadFirebase()
 hook.deregister()
 
 test('only acknowledge valid senses actually sent in a mixed batch', async () => {
