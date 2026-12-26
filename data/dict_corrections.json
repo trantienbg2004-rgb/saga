@@ -430,7 +430,133 @@
   "needs": "need",
   "crickets": "cricket",
   "tales": "tale",
-  "furries": "furry"
+  "furries": "furry",
+  "accorded": "accord",
+  "amended": "amend",
+  "amending": "amend",
+  "arming": "arm",
+  "arrivals": "arrival",
+  "asses": "ass",
+  "barracked": "barrack",
+  "barracking": "barrack",
+  "bellowed": "bellow",
+  "bellowing": "bellow",
+  "boned": "bone",
+  "boning": "bone",
+  "booted": "boot",
+  "booting": "boot",
+  "bucked": "buck",
+  "bucking": "buck",
+  "burrowed": "burrow",
+  "burrowing": "burrow",
+  "cames": "come",
+  "canvasses": "canvass",
+  "cheered": "cheer",
+  "cheering": "cheer",
+  "cheeses": "cheese",
+  "clothed": "clothe",
+  "copped": "cop",
+  "copping": "cop",
+  "crackling": "crackle",
+  "crumbed": "crumb",
+  "crumbing": "crumb",
+  "cubbed": "cub",
+  "cubbing": "cub",
+  "cubs": "cub",
+  "dices": "dice",
+  "disses": "diss",
+  "dones": "do",
+  "draped": "drape",
+  "draping": "drape",
+  "ducking": "duck",
+  "erred": "err",
+  "erring": "err",
+  "forbidding": "forbid",
+  "forsaking": "forsake",
+  "gilded": "gild",
+  "giggled": "giggle",
+  "giggling": "giggle",
+  "goggled": "goggle",
+  "goggling": "goggle",
+  "grieves": "grieve",
+  "grinding": "grind",
+  "gutted": "gut",
+  "gutting": "gut",
+  "halved": "halve",
+  "halving": "halve",
+  "handcuffed": "handcuff",
+  "handcuffing": "handcuff",
+  "heeled": "heel",
+  "heeling": "heel",
+  "hoed": "hoe",
+  "hoeing": "hoe",
+  "hoes": "hoe",
+  "larped": "larp",
+  "larping": "larp",
+  "lengthening": "lengthen",
+  "lumbers": "lumber",
+  "marred": "mar",
+  "marring": "mar",
+  "mumbling": "mumble",
+  "normalities": "normality",
+  "nutted": "nut",
+  "nutting": "nut",
+  "opped": "op",
+  "panted": "pant",
+  "panting": "pant",
+  "peered": "peer",
+  "peering": "peer",
+  "pens": "pen",
+  "perked": "perk",
+  "perking": "perk",
+  "polled": "poll",
+  "polling": "poll",
+  "rectors": "rector",
+  "reined": "rein",
+  "reining": "rein",
+  "restarted": "restart",
+  "sawed": "saw",
+  "scissored": "scissor",
+  "scissoring": "scissor",
+  "shambled": "shamble",
+  "shambling": "shamble",
+  "sheared": "shear",
+  "shearing": "shear",
+  "shingled": "shingle",
+  "shingling": "shingle",
+  "snickered": "snicker",
+  "snickering": "snicker",
+  "socked": "sock",
+  "socking": "sock",
+  "sported": "sport",
+  "sporting": "sport",
+  "stoked": "stoke",
+  "stoking": "stoke",
+  "subtitled": "subtitle",
+  "subtitling": "subtitle",
+  "tearing": "tear",
+  "testaments": "testament",
+  "toed": "toe",
+  "tolled": "toll",
+  "tonights": "tonight",
+  "tooted": "toot",
+  "tooting": "toot",
+  "twenty-firsts": "twenty-first",
+  "twenty-seconds": "twenty-second",
+  "unbinding": "unbind",
+  "underselling": "undersell",
+  "unsaying": "unsay",
+  "waged": "wage",
+  "waging": "wage",
+  "waned": "wane",
+  "whooped": "whoop",
+  "whooping": "whoop",
+  "winged": "wing",
+  "winging": "wing",
+  "withholding": "withhold",
+  "worses": "worse",
+  "staves": "stave",
+  "stepfathers": "stepfather"
  },
  "removeLemmaLinks": {
   "species": "specie",
@@ -754,7 +880,36 @@
   "gooder": "good",
   "lefter": "left",
   "lookee": "look",
-  "aten": "eat"
+  "aten": "eat",
+  "dubious": "automatic",
+  "shove": "shave",
+  "empress": "impress",
+  "lump": "limp",
+  "grope": "gripe",
+  "pang": "ping",
+  "dung": "ding",
+  "clove": "clive",
+  "lope": "leap",
+  "bode": "bide",
+  "rave": "rive",
+  "rove": "reeve",
+  "swank": "swink",
+  "utmost": "utter",
+  "themselves": "himself",
+  "herself": "themselves",
+  "them": "it",
+  "they": "it",
+  "light-footed": "ran",
+  "heft": "heave",
+  "flexer": "influencer",
+  "mozzy": "magazine",
+  "matey": "friend",
+  "dee": "diz",
+  "bicyclist": "cyclist",
+  "quire": "choir",
+  "mae": "mary",
+  "sept": "seep",
+  "ani": "anus"
  },
  "excludeSenses": {
   "peaceful": [
@@ -1182,6 +1337,267 @@
     [
      "pron",
      "Short form of \"it is\" or \"it has\"."
+    ]
+   ]
+  },
+  "i'll": {
+   "ipa": "/aɪl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"I will\"."
+    ]
+   ]
+  },
+  "i'd": {
+   "ipa": "/aɪd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"I would\" or \"I had\"."
+    ]
+   ]
+  },
+  "i've": {
+   "ipa": "/aɪv/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"I have\"."
+    ]
+   ]
+  },
+  "you'll": {
+   "ipa": "/juːl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"you will\"."
+    ]
+   ]
+  },
+  "you'd": {
+   "ipa": "/juːd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"you would\" or \"you had\"."
+    ]
+   ]
+  },
+  "you're": {
+   "ipa": "/jʊər/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"you are\"."
+    ]
+   ]
+  },
+  "you've": {
+   "ipa": "/juːv/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"you have\"."
+    ]
+   ]
+  },
+  "he'll": {
+   "ipa": "/hiːl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"he will\"."
+    ]
+   ]
+  },
+  "he'd": {
+   "ipa": "/hiːd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"he would\" or \"he had\"."
+    ]
+   ]
+  },
+  "she'll": {
+   "ipa": "/ʃiːl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"she will\"."
+    ]
+   ]
+  },
+  "she'd": {
+   "ipa": "/ʃiːd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"she would\" or \"she had\"."
+    ]
+   ]
+  },
+  "we'll": {
+   "ipa": "/wiːl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"we will\"."
+    ]
+   ]
+  },
+  "we'd": {
+   "ipa": "/wiːd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"we would\" or \"we had\"."
+    ]
+   ]
+  },
+  "we're": {
+   "ipa": "/wɪər/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"we are\"."
+    ]
+   ]
+  },
+  "we've": {
+   "ipa": "/wiːv/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"we have\"."
+    ]
+   ]
+  },
+  "they'll": {
+   "ipa": "/ðeɪl/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"they will\"."
+    ]
+   ]
+  },
+  "they'd": {
+   "ipa": "/ðeɪd/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"they would\" or \"they had\"."
+    ]
+   ]
+  },
+  "they're": {
+   "ipa": "/ðeər/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"they are\"."
+    ]
+   ]
+  },
+  "they've": {
+   "ipa": "/ðeɪv/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"they have\"."
+    ]
+   ]
+  },
+  "i'm": {
+   "ipa": "/aɪm/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"I am\"."
+    ]
+   ]
+  },
+  "couldn't": {
+   "ipa": "/ˈkʊdənt/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"could not\"."
+    ]
+   ]
+  },
+  "mustn't": {
+   "ipa": "/ˈmʌsənt/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"must not\"."
+    ]
+   ]
+  },
+  "shouldn't": {
+   "ipa": "/ˈʃʊdənt/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"should not\"."
+    ]
+   ]
+  },
+  "wouldn't": {
+   "ipa": "/ˈwʊdənt/",
+   "m": [
+    [
+     "verb",
+     "Short form of \"would not\"."
+    ]
+   ]
+  },
+  "mr": {
+   "ipa": "/ˈmɪstər/",
+   "m": [
+    [
+     "noun",
+     "A title used before a man's family name."
+    ]
+   ]
+  },
+  "tv": {
+   "ipa": "/ˌtiːˈviː/",
+   "m": [
+    [
+     "noun",
+     "A machine with a screen that shows programmes, or the programmes themselves."
+    ]
+   ]
+  },
+  "o'clock": {
+   "ipa": "/əˈklɒk/",
+   "m": [
+    [
+     "adv",
+     "Used after a number from one to twelve to say what hour it is."
+    ]
+   ]
+  },
+  "t-shirt": {
+   "ipa": "/ˈtiːʃɜːrt/",
+   "m": [
+    [
+     "noun",
+     "A simple cotton shirt with short sleeves and no collar."
+    ]
+   ]
+  },
+  "tee-shirt": {
+   "ipa": "/ˈtiːʃɜːrt/",
+   "m": [
+    [
+     "noun",
+     "A simple cotton shirt with short sleeves and no collar."
     ]
    ]
   }
@@ -2767,6 +3183,13 @@
     "town in Greenland",
     "proper noun",
     "An early people of the Arctic; also a far northern land in old stories."
+   ]
+  ],
+  "arched": [
+   [
+    "^Curved\\.$",
+    "adj",
+    "Having a curved shape, like the top of a bridge."
    ]
   ]
  },
