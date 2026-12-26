@@ -931,7 +931,7 @@ export function rerankSensesByContext(
     if (opt.learnerRank != null && (norm === lemma || usageHits || !Object.hasOwn(IRREGULAR_LEMMAS,norm))) {
       lexBoost += (opt.learnerRank === 0 ? 8 : 1) + Math.min(16, usageHits * 8)
     }
-    const cueHits = opt.cues?.filter(w => lemma === 'who' ? prevWord === w : context.has(w)).length || 0
+    const cueHits = opt.cues?.filter(w => lemma === 'who' ? w === (prevWord || (isSentenceStart && 'sentencestart')) : context.has(w)).length || 0
     const total = pBoost + (pBoost > 0 || posBoosts.size === 0 ? lexBoost + Math.min(40, cueHits * 20) : 0)
     return { opt, idx, total }
   })
