@@ -1,0 +1,219 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did a game that its maker could not sell reach the whole world?",
+ "answer": "Free copies carried it out of Moscow, companies sold rights they did not really have, and at last one man went to Moscow and made a proper deal.",
+ "steps": [
+  {
+   "file": "File:Maker Faire, Berlin (BL7C0042).jpg",
+   "quotes": [
+    "He initially programmed it in Pascal for the Elektronika 60 in about three weeks",
+    "nor did it allow them to derive income from their creations"
+   ],
+   "quote": "He initially programmed it in Pascal for the Elektronika 60 in about three weeks",
+   "link": "scene",
+   "point": "In the mid-1980s, Alexey Pajitnov, a computer engineer in Moscow, created a simple game in about three weeks.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Home screen Tetris IBM.jpg",
+   "quotes": [
+    "falling pieces made up of four connected blocks",
+    "Once a horizontal line of the playfield is filled with blocks, the line disappears",
+    "spent over two months porting it to the IBM PC"
+   ],
+   "quote": "falling pieces made up of four connected blocks",
+   "link": "how",
+   "point": "The concept was easy to grasp.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Тетрис.jpg",
+   "quotes": [
+    "Floppy disk copies were distributed freely throughout Moscow before spreading to Eastern Europe",
+    "Unauthorized clones of Tetris were created by Soviet computer hobbyists"
+   ],
+   "quote": "Floppy disk copies were distributed freely throughout Moscow before spreading to Eastern Europe",
+   "link": "effect",
+   "point": "Since they could not sell the game, the three colleagues distributed it for free.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Tetris (PC-88VA) - Floppy disk and sleeve label.jpg",
+   "quotes": [
+    "Robert Stein of Andromeda Software saw Tetris in Hungary",
+    "Stein interpreted the response as granting him the license",
+    "marketing it as the first Soviet product to be sold in North America"
+   ],
+   "quote": "Robert Stein of Andromeda Software saw Tetris in Hungary",
+   "link": "cause",
+   "point": "In Hungary, a businessman named Robert Stein discovered the game and contacted Moscow.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:HVC-001 with BPS Tetris cartridge 20190714.jpg",
+   "quotes": [
+    "Elorg was unaware of the Famicom version and was receiving no royalties from Stein",
+    "selling 130,000 within a month"
+   ],
+   "quote": "Elorg was unaware of the Famicom version and was receiving no royalties from Stein",
+   "link": "effect",
+   "point": "Those companies then transferred rights to others, who sold them again.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "In February 1989, Rogers traveled to the Soviet Union and arrived at the Elorg offices uninvited",
+    "accused Rogers of illegal publication",
+    "Rogers provided a check of over $40,000 to Elorg"
+   ],
+   "quote": "In February 1989, Rogers traveled to the Soviet Union and arrived at the Elorg offices uninvited",
+   "link": "contrast",
+   "point": "Rogers now wanted Tetris for the Game Boy, Nintendo's new portable console.",
+   "follows": "because of the step before",
+   "photoSearch": "Moscow street 1989"
+  },
+  {
+   "file": "File:Video Game machines (51333057549).jpg",
+   "quotes": [
+    "Rogers provided a check of over $40,000 to Elorg as to remedy this breach of contract",
+    "Nintendo received a 5 year license",
+    "thousands of cartridges remained unsold in its warehouses"
+   ],
+   "quote": "Rogers provided a check of over $40,000 to Elorg as to remedy this breach of contract",
+   "link": "effect",
+   "point": "Rogers was surprised, but he offered the agency a payment of over 40,000 dollars for the copies already sold.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Game Boy and Tetris.jpg",
+   "quotes": [
+    "as a pack-in game in the United States on July 31, 1989",
+    "Tetris was the primary game promoted for the Game Boy, becoming its killer app"
+   ],
+   "quote": "as a pack-in game in the United States on July 31, 1989",
+   "link": "effect",
+   "point": "In the summer of 1989, the Game Boy was launched, and in the United States every box included a copy of Tetris.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Maya Rogers.jpg",
+   "quotes": [
+    "In 1991, with Rogers' help, Pajitnov and his family emigrated to Seattle",
+    "on January 1, 1996, made a formal agreement with Pajitnov to license Tetris"
+   ],
+   "quote": "In 1991, with Rogers' help, Pajitnov and his family emigrated to Seattle",
+   "link": "effect",
+   "point": "And the inventor?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "A big Tetris game in Berlin, 2018",
+   "hasUncertainty": true,
+   "A1-A2": "In the 1980s, a computer worker in Moscow wrote a small game in his free time. It took him about three weeks. The game was Tetris. By the law of his country, he could not earn money from it. So how did it get to the whole world?",
+   "B1-B2": "In the mid-1980s, Alexey Pajitnov, a computer engineer in Moscow, created a simple game in about three weeks. Under Soviet law, he was not permitted to make any profit from it. So how did Tetris become an international success?",
+   "C1-C2": "In the mid-1980s, Alexey Pajitnov, a software engineer in Moscow, programmed a puzzle game in roughly three weeks. Soviet law prevented individuals from deriving income from their creations. How, then, did Tetris become a worldwide commercial phenomenon?"
+  },
+  {
+   "caption": "First screen of Tetris for the IBM PC",
+   "hasUncertainty": true,
+   "A1-A2": "The idea was very simple. Pieces made of four blocks fall from the top. You turn them and try to fill a line. A full line disappears, and the game goes on. Pajitnov and two friends then made a new version for IBM computers, which many people used.",
+   "B1-B2": "The concept was easy to grasp. Pieces made of four blocks fall from the top, and the player must arrange them. Once a line is complete, it disappears. Pajitnov and two colleagues then spent over two months adapting the game for the IBM PC.",
+   "C1-C2": "Its appeal lay in its elegant simplicity. Pieces composed of four blocks descend, each completed line vanishes, and the accumulating stack must never reach the top. With two collaborators, Pajitnov devoted over two months to adapting it for the IBM PC."
+  },
+  {
+   "caption": "Later copies of the falling-block game",
+   "hasUncertainty": true,
+   "A1-A2": "The three friends could not sell the game, so they gave it away. People copied it from disk to disk, and soon it was all over Moscow. Other people even made their own versions. Then the free copies went to other countries, such as Hungary.",
+   "B1-B2": "Since they could not sell the game, the three colleagues distributed it for free. Copies spread from disk to disk through Moscow, and some computer enthusiasts even produced their own versions. Eventually, the game reached Eastern Europe.",
+   "C1-C2": "Prohibited from selling the game, the trio simply gave it away. Copies circulated from disk to disk throughout Moscow, and enthusiasts devised unauthorised versions of their own. Before long, it had spread beyond the Soviet Union into Eastern Europe."
+  },
+  {
+   "caption": "A Japanese Tetris disk in Soviet red",
+   "hasUncertainty": false,
+   "A1-A2": "In Hungary, a businessman called Robert Stein saw the game and wrote to Moscow. Pajitnov sent a friendly answer, but he did not say yes. Stein took it as a yes. He sold the game to two companies, and in 1988 it came out in Britain and the United States.",
+   "B1-B2": "In Hungary, a businessman named Robert Stein discovered the game and contacted Moscow. Pajitnov's response was positive but promised nothing. Stein interpreted it as permission and sold the rights to two companies, which released the game in the West in 1988.",
+   "C1-C2": "In Hungary, the entrepreneur Robert Stein encountered the game and contacted Moscow. Pajitnov's reply was deliberately noncommittal, yet Stein construed it as consent. He sold the rights to two companies, which released it commercially in the West in 1988."
+  },
+  {
+   "caption": "Tetris for a Japanese home console",
+   "hasUncertainty": true,
+   "A1-A2": "Those companies sold the rights to other companies, and those sold them again. In Japan, a version for a home console sold 130,000 copies in one month. But the state office in Moscow that could really sell the game did not know about this version.",
+   "B1-B2": "Those companies then transferred rights to others, who sold them again. In Japan, Henk Rogers released a version for a Nintendo console, and 130,000 copies were sold within a month. The Soviet agency responsible for such contracts was not aware of it.",
+   "C1-C2": "Those companies then licensed rights they did not legitimately possess. In Japan, Henk Rogers released a version for a Nintendo console that sold 130,000 copies within a month. Elorg, the Soviet agency authorised to conduct such trade, remained oblivious."
+  },
+  {
+   "caption": "Moscow in the late Soviet years",
+   "hasUncertainty": false,
+   "A1-A2": "Rogers wanted the game for a new small console, the Game Boy. In February 1989, he flew to Moscow and went to the state office. Nobody had asked him to come. He showed them his Japanese game. They were angry, because to them it was illegal.",
+   "B1-B2": "Rogers now wanted Tetris for the Game Boy, Nintendo's new portable console. In February 1989, he flew to Moscow and appeared at the state office without an invitation. When he proudly showed them his Japanese version, they accused him of selling it illegally.",
+   "C1-C2": "Rogers now coveted the rights for the Game Boy, Nintendo's forthcoming portable console. In February 1989, he arrived uninvited at Elorg's offices in Moscow. When he brandished his Japanese cartridge as proof of success, the director accused him of piracy."
+  },
+  {
+   "caption": "Tetris beside other old games",
+   "hasUncertainty": true,
+   "A1-A2": "Rogers was surprised, but he did the right thing. He gave the office more than 40,000 dollars for the games he had sold. After that, things went better. Nintendo got the rights, and another company, Atari Games, had to stop selling its version.",
+   "B1-B2": "Rogers was surprised, but he offered the agency a payment of over 40,000 dollars for the copies already sold. This improved the relationship considerably. Nintendo obtained an official licence, and a rival company, Atari Games, had to withdraw its own version.",
+   "C1-C2": "Though taken aback, Rogers presented a cheque for over 40,000 dollars to remedy the breach. The gesture transformed the negotiations. Nintendo secured an official licence, and after a court ruling its rival Atari Games withdrew its own version."
+  },
+  {
+   "caption": "Nintendo Game Boy with Tetris",
+   "hasUncertainty": false,
+   "A1-A2": "In the summer of 1989, the Game Boy arrived. In the United States, a copy of Tetris came in the box with it. Now people could play on a bus or in bed. The small console helped the game, and the game helped the small console.",
+   "B1-B2": "In the summer of 1989, the Game Boy was launched, and in the United States every box included a copy of Tetris. People could now play it anywhere. The console introduced the game to a wider audience, and the game encouraged people to buy the console.",
+   "C1-C2": "When the Game Boy was launched in the summer of 1989, American consumers found Tetris bundled with it. The pairing was mutually beneficial: the portable console exposed the game to a vast audience, while the game became the foremost incentive to purchase it."
+  },
+  {
+   "caption": "Maya Rogers, who later ran the company",
+   "hasUncertainty": true,
+   "A1-A2": "And what about the man who made it? In 1991, Rogers helped Pajitnov and his family move to the United States. In 1996, the two men made a formal deal about the rights to the game. Later, Rogers' daughter Maya led the family's company.",
+   "B1-B2": "And the inventor? In 1991, Rogers assisted Pajitnov and his family in moving to the United States. In 1996, the two men signed a formal agreement about the rights to Tetris, roughly a decade after its creation. Rogers' daughter Maya later ran the company.",
+   "C1-C2": "And the inventor himself? In 1991, with Rogers' assistance, Pajitnov emigrated to the United States with his family. In 1996, roughly a decade after creating the game, he concluded a formal licensing agreement with Rogers, whose daughter later led the firm."
+  }
+ ],
+ "closing": {
+  "file": "File:Tetris Post-it.jpg",
+  "quotes": [
+   "Floppy disk copies were distributed freely throughout Moscow",
+   "Approximately 220 versions of Tetris have been released across at least 70 platforms"
+  ],
+  "quote": "Floppy disk copies were distributed freely throughout Moscow",
+  "link": "effect",
+  "point": "So the game spread precisely because its maker could not sell it.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Tetris made of paper notes on a window",
+  "hasUncertainty": true,
+  "A1-A2": "So Tetris reached the world because it was free at first. People loved it and shared it, and companies fought over it later. In the end, one honest visit to Moscow put things right. Today there are about 220 versions of the game.",
+  "B1-B2": "So the game spread precisely because its maker could not sell it. Free copies made it popular, companies competed for the rights, and an honest agreement in Moscow finally resolved the conflict. Approximately 220 versions have been released.",
+  "C1-C2": "Tetris conquered the world, then, precisely because its creator was forbidden to sell it. Free copies generated the demand, dubious contracts exploited it, and candid negotiation in Moscow finally legitimised it. Some 220 versions have since been released."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How a Game From Moscow Won the World",
+   "The Free Game That Became a Big Hit"
+  ],
+  "B1-B2": [
+   "The Hit Game Its Maker Could Not Sell",
+   "How Tetris Escaped From Moscow"
+  ],
+  "C1-C2": [
+   "How Tetris Conquered a World of Lawyers",
+   "The Soviet Game That Everyone Claimed"
+  ]
+ },
+ "glossary": []
+}

@@ -1,0 +1,216 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why was the tallest building in the world almost empty for years?",
+ "answer": "It was built to be the tallest just as the economy collapsed, so nobody needed its offices; visitors and television kept it alive until the renters came.",
+ "steps": [
+  {
+   "file": "File:Empire State Building (aerial view).jpg",
+   "quotes": [
+    "The building's lights were continuously left on, even in the unrented spaces, to give the impression of occupancy",
+    "the building opened thirteen and a half months afterward on May 1, 1931"
+   ],
+   "quote": "The building's lights were continuously left on, even in the unrented spaces, to give the impression of occupancy",
+   "link": "scene",
+   "point": "In the early 1930s, the lights of the Empire State Building were always on.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Old timer structural worker2.jpg",
+   "quotes": [
+    "The design for the Empire State Building was changed fifteen times until it was ensured to be the world's tallest building",
+    "In 1929, Empire State Inc. acquired the site and devised plans for a skyscraper there"
+   ],
+   "quote": "The design for the Empire State Building was changed fifteen times until it was ensured to be the world's tallest building",
+   "link": "cause",
+   "point": "The project was planned in 1929, when business was still booming.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Waldorf Astoria, New York City LCCN2002699564.jpg",
+   "quotes": [
+    "Demolition of the old Waldorf–Astoria began on October 1, 1929",
+    "were dumped into the Atlantic Ocean near Sandy Hook, New Jersey"
+   ],
+   "quote": "Demolition of the old Waldorf–Astoria began on October 1, 1929",
+   "link": "how",
+   "point": "First, a famous hotel had to be removed.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Icarus, Empire State Building MET DP106525.jpg",
+   "quotes": [
+    "Construction started on March 17, 1930",
+    "the building opened thirteen and a half months afterward on May 1, 1931",
+    "because of the Great Depression and World War II, its owners did not make a profit until the early 1950s"
+   ],
+   "quote": "Construction started on March 17, 1930",
+   "link": "how",
+   "point": "The new tower then rose with amazing speed.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Empire State Building elevators 01.jpg",
+   "quotes": [
+    "there was no elevator service above the 45th floor, as the building above the 41st floor was empty except for the NBC offices and the Raskob/Du Pont offices on the 81st floor",
+    "there were only about 20 tenants at the time of opening"
+   ],
+   "quote": "there was no elevator service above the 45th floor, as the building above the 41st floor was empty except for the NBC offices and the Raskob/Du Pont offices on the 81st floor",
+   "link": "effect",
+   "point": "About 20 tenants had moved in when it opened in 1931, and the situation hardly improved.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:EmpireStateBuilding highest point-crop.jpg",
+   "quotes": [
+    "The idea was impractical and dangerous due to powerful updrafts caused by the building itself",
+    "its ballast spilled and the craft was rocked by unpredictable eddies"
+   ],
+   "quote": "The idea was impractical and dangerous due to powerful updrafts caused by the building itself",
+   "link": "contrast",
+   "point": "One idea for the roof was even stranger.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:EmpireStateBuilding202080thFloorSouthEastCorner.jpg",
+   "quotes": [
+    "one million people each paying one dollar to ride elevators to the observation decks in 1931",
+    "the observation deck made approximately $2 million in revenue, as much as its owners made in rent that year"
+   ],
+   "quote": "one million people each paying one dollar to ride elevators to the observation decks in 1931",
+   "link": "effect",
+   "point": "What saved the building was its view.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:NARA Empire State Building.jpg",
+   "quotes": [
+    "Fourteen people were killed in the incident, but the building escaped severe damage and was reopened two days later",
+    "a North American B-25 Mitchell bomber crashed into the north side of the Empire State Building"
+   ],
+   "quote": "Fourteen people were killed in the incident, but the building escaped severe damage and was reopened two days later",
+   "link": "evidence",
+   "point": "The tower also survived a disaster.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Empire State Building LED live election results Obama Romney Spire Close-up (8162616388).jpg",
+   "quotes": [
+    "By the 1940s, the Empire State Building was 98 percent occupied",
+    "A 222-foot (68 m) radio antenna was erected on top of the towers starting in 1950, allowing the area's television stations to be broadcast from the building"
+   ],
+   "quote": "By the 1940s, the Empire State Building was 98 percent occupied",
+   "link": "effect",
+   "point": "Eventually, conditions improved.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "The Empire State Building in 2017",
+   "hasUncertainty": true,
+   "A1-A2": "In the early 1930s, the lights of the Empire State Building were on day and night. But in many rooms, there was nobody. The owners wanted people to think it was busy. Why was the tallest building in the world so empty?",
+   "B1-B2": "In the early 1930s, the lights of the Empire State Building were always on. Yet many of the offices behind the windows were unoccupied. The owners simply wanted the building to appear successful. Why did the world's tallest building fail to attract tenants?",
+   "C1-C2": "Throughout the early 1930s, lights blazed continuously in the Empire State Building, even in offices that nobody had rented. The illusion was deliberate: the owners wished it to appear occupied. Why was the world's tallest building so deserted?"
+  },
+  {
+   "caption": "A worker in 1930, Chrysler Building behind",
+   "hasUncertainty": true,
+   "A1-A2": "The plan was made in 1929, when business was good. The owners wanted to win a race: their building had to be the tallest in the world. They changed the design fifteen times to make sure of that. Nobody asked first if the city needed so many offices.",
+   "B1-B2": "The project was planned in 1929, when business was still booming. The owners were determined to have the world's tallest building, and the design was changed fifteen times to guarantee it. Height, more than demand for offices, was the goal.",
+   "C1-C2": "The project was conceived in 1929, before the economy collapsed. Its backers were determined to own the world's tallest building, and the design was revised fifteen times to guarantee that distinction. Prestige, as much as demand, dictated its scale."
+  },
+  {
+   "caption": "The old hotel on the site, 1901",
+   "hasUncertainty": false,
+   "A1-A2": "First, a famous hotel had to go. Workers began to pull down the Waldorf-Astoria on 1 October 1929. The hotel was very strong, so this was hard work. Much of its stone was taken away by boat and dropped into the Atlantic Ocean.",
+   "B1-B2": "First, a famous hotel had to be removed. On 1 October 1929, workers began to demolish the Waldorf-Astoria, which was unusually solid and difficult to take apart. Much of its granite and bronze was finally dumped into the Atlantic Ocean.",
+   "C1-C2": "First, a celebrated hotel had to vanish. Demolition of the Waldorf-Astoria commenced on 1 October 1929 and proved arduous, since its materials were exceptionally rigid. Much of the granite and bronze was ultimately dumped in the Atlantic Ocean."
+  },
+  {
+   "caption": "A cable worker high over the city",
+   "hasUncertainty": true,
+   "A1-A2": "Then the new building went up very fast. The work began in March 1930, and in just over thirteen months, 102 floors were ready. But in those months the world changed. The Great Depression had come, and companies were losing money.",
+   "B1-B2": "The new tower then rose with amazing speed. Construction started in March 1930, and the 102 floors were completed in little more than thirteen months. During that time, however, the Great Depression had begun, and businesses were struggling.",
+   "C1-C2": "The new tower then rose at astonishing speed: construction began in March 1930, and all 102 storeys were finished in thirteen and a half months. By the time it opened, however, the Great Depression had devastated the market it was built to serve."
+  },
+  {
+   "caption": "Lifts on one of the floors",
+   "hasUncertainty": true,
+   "A1-A2": "When it opened in 1931, about 20 companies had moved in. Five years later, it was not much better. Above the 41st floor, almost all the rooms were empty. The lifts did not even go higher than the 45th floor. The owners lost a million dollars a year.",
+   "B1-B2": "About 20 tenants had moved in when it opened in 1931, and the situation hardly improved. In 1936, nearly everything above the 41st floor was empty, so there was no lift service beyond the 45th. The owners were losing a million dollars a year.",
+   "C1-C2": "Roughly 20 tenants had moved in when it opened in 1931, and prospects scarcely improved. By 1936, virtually everything above the 41st floor was vacant, and lift service ceased at the 45th. The enterprise was haemorrhaging a million dollars annually."
+  },
+  {
+   "caption": "The top, once planned for airships",
+   "hasUncertainty": true,
+   "A1-A2": "The owners also had a strange idea. Huge airships, full of travellers, would stop at the top of the building. In September 1931, a small one tried. But the wind up there was too strong. It threw the airship around, and the plan was dropped.",
+   "B1-B2": "One idea for the roof was even stranger. The owners imagined that airships full of passengers would stop at the top of the tower. In September 1931, a small navy airship tried, but the strong winds shook it so badly that the plan was abandoned.",
+   "C1-C2": "One scheme for the summit verged on fantasy: the spire was to serve as a terminal for passenger airships. When a small navy craft attempted to dock in September 1931, treacherous winds buffeted it so violently that the plan was abandoned."
+  },
+  {
+   "caption": "Visitors on the 80th floor",
+   "hasUncertainty": true,
+   "A1-A2": "But one part of the building was always busy: the view. In 1931, a million people paid one dollar each to go up and look at the city. In the first year, the view brought in about two million dollars. That was as much as all the rent.",
+   "B1-B2": "What saved the building was its view. In 1931, a million visitors paid a dollar each to ride up and admire the city. In its first year, the observation deck earned about two million dollars, as much as the owners received from all their tenants.",
+   "C1-C2": "What sustained the building was the very height that had seemed so extravagant. In 1931, a million visitors paid a dollar apiece to ascend. In its first year, the observation deck generated some two million dollars, equalling the entire rental income."
+  },
+  {
+   "caption": "The Empire State Building in 1932",
+   "hasUncertainty": false,
+   "A1-A2": "The building was strong, too. On 28 July 1945, a large army plane flew into it, near the 79th floor. Fourteen people died. One of the engines went right through the building. But the tower stood firm, and two days later it was open again.",
+   "B1-B2": "The tower also survived a disaster. On 28 July 1945, a bomber crashed into it near the 79th floor, and fourteen people were killed. One engine passed right through the building. Even so, the damage was limited, and it reopened two days later.",
+   "C1-C2": "The tower also withstood catastrophe. On 28 July 1945, a bomber crashed between the 79th and 80th floors, killing fourteen people, and one engine penetrated the entire building. Yet structural damage was limited, and it reopened within two days."
+  },
+  {
+   "caption": "The lit top of the tower in 2012",
+   "hasUncertainty": true,
+   "A1-A2": "At last, things got better. In the 1940s, companies came, and almost all the rooms were taken. Then came television. In 1950, workers began to put a tall antenna on the roof, and TV stations paid to use it. The height was useful after all.",
+   "B1-B2": "Eventually, conditions improved. During the 1940s, tenants occupied 98 percent of the building. Then television arrived. From 1950, a 68-metre antenna was built on the roof, and stations paid to broadcast from it. Its extraordinary height was finally useful.",
+   "C1-C2": "Fortunes eventually turned. During the 1940s, occupancy reached 98 percent. Then television supplied a lucrative purpose for the summit: from 1950, a 68-metre antenna was erected, and broadcasters paid handsomely to transmit from it."
+  }
+ ],
+ "closing": {
+  "file": "File:ESBandDowntown2015.jpg",
+  "quotes": [
+   "its owners did not make a profit until the early 1950s",
+   "The Empire State Building was the world's tallest building until the North Tower of the World Trade Center was topped out in 1970"
+  ],
+  "quote": "its owners did not make a profit until the early 1950s",
+  "link": "effect",
+  "point": "So the tower was empty because it was planned in good times and opened in bad ones.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "The tower and the city in 2015",
+  "hasUncertainty": true,
+  "A1-A2": "So why was the tallest building so empty? It was planned in good times and opened in bad ones. The offices had to wait about ten years for people. But visitors loved its height from the first day, and that helped it live until better times came.",
+  "B1-B2": "So the tower was empty because it was planned in good times and opened in bad ones. It made no profit until the early 1950s. But the height that had looked like a mistake attracted visitors and, later, television, and it kept the building alive.",
+  "C1-C2": "The tower stood empty, then, because it was conceived in prosperity and unveiled in depression. It yielded no profit until the early 1950s. Yet the extravagant height that made it seem a folly drew visitors and broadcasters, and ultimately redeemed it."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why the Tallest Building Stood Empty",
+   "The Tallest Building With Empty Rooms"
+  ],
+  "B1-B2": [
+   "The Tallest Building Nobody Wanted to Rent",
+   "Why the Empire State Building Was Empty"
+  ],
+  "C1-C2": [
+   "The Tallest Failure in New York City",
+   "How an Empty Skyscraper Was Saved"
+  ]
+ },
+ "glossary": []
+}

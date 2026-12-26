@@ -1,0 +1,261 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did engineers build a dam whose concrete should have taken 125 years to cool?",
+ "answer": "They built it from separate blocks, cooled each one with cold water in steel pipes, and joined the blocks only after they had stopped shrinking.",
+ "steps": [
+  {
+   "file": "File:Ansel Adams - National Archives 79-AAB-01.jpg",
+   "quotes": [
+    "the concrete would take 125 years to cool, and the resulting stresses would cause the dam to crack and crumble",
+    "Constructed between 1931 and 1936"
+   ],
+   "quote": "the concrete would take 125 years to cool, and the resulting stresses would cause the dam to crack and crumble",
+   "link": "scene",
+   "point": "The builders of Hoover Dam faced a strange problem.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Hoover-dam-site.jpg",
+   "quotes": [
+    "control floods, provide irrigation water, and produce hydroelectric power",
+    "Such a large concrete structure had never been built before",
+    "on the boundary between the U.S. states of Nevada and Arizona"
+   ],
+   "quote": "control floods, provide irrigation water, and produce hydroelectric power",
+   "link": "cause",
+   "point": "There were good reasons to try.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:2017 Aerial view Hoover Dam 4774.jpg",
+   "quotes": [
+    "caused a disastrous flood that killed up to 600 people",
+    "similar in design to the arch-gravity as was proposed",
+    "constructed on conservative if not ultra-conservative lines"
+   ],
+   "quote": "caused a disastrous flood that killed up to 600 people",
+   "link": "cause",
+   "point": "Safety was a serious worry.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:HooverDamJumboRig.jpg",
+   "quotes": [
+    "a site at which two thousand men might be at work",
+    "750 feet (230 m) thick at its base, thicker than the dam itself",
+    "the entrances to the two outer diversion tunnels"
+   ],
+   "quote": "a site at which two thousand men might be at work",
+   "link": "how",
+   "point": "First, the river had to be moved.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:HansenHooverMemorial.jpg",
+   "quotes": [
+    "weathered rock might provide pathways for water seepage",
+    "Falling objects were the most common cause of death on the dam site",
+    "the high-scalers climbed down the canyon walls and removed the loose rock with jackhammers and dynamite"
+   ],
+   "quote": "weathered rock might provide pathways for water seepage",
+   "link": "cause",
+   "point": "Next, the sides of the valley had to be cut back to solid rock, because old, weak rock could let water through.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Damforms.jpg",
+   "quotes": [
+    "Each five-foot form contained a set of 1-inch (25 mm) steel pipes; cool river water would be poured through the pipes, followed by ice-cold water from a refrigeration plant"
+   ],
+   "quote": "Each five-foot form contained a set of 1-inch (25 mm) steel pipes; cool river water would be poured through the pipes, followed by ice-cold water from a refrigeration plant",
+   "link": "how",
+   "point": "Then came the clever part.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Damupstream.jpg",
+   "quotes": [
+    "When an individual block had cured and had stopped contracting, the pipes were filled with grout. Grout was also used to fill the hairline spaces between columns"
+   ],
+   "quote": "When an individual block had cured and had stopped contracting, the pipes were filled with grout. Grout was also used to fill the hairline spaces between columns",
+   "link": "effect",
+   "point": "Each block shrank a little as it cooled.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Boulder Dam - A.jpg",
+   "quotes": [
+    "The first concrete was poured into the dam on June 6, 1933",
+    "More than 582 miles (937 km) of cooling pipes",
+    "more than two years ahead of schedule"
+   ],
+   "quote": "The first concrete was poured into the dam on June 6, 1933",
+   "link": "evidence",
+   "point": "The method was also fast.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Hoover Dam, photo by Ansel Adams",
+   "hasUncertainty": false,
+   "A1-A2": "In the 1930s, engineers in America had a strange problem. They wanted to build a huge dam with concrete. But concrete gets hot when it becomes hard. If they made the dam in one piece, it would need 125 years to cool. Then it would break.",
+   "B1-B2": "The builders of Hoover Dam faced a strange problem. Concrete heats up as it becomes hard, and engineers calculated that one continuous pour would take 125 years to cool. The stress inside would make the dam crack. So how did they build it?",
+   "C1-C2": "Engineers planning Hoover Dam confronted an alarming calculation. Poured as a single continuous mass, its concrete would require 125 years to cool, and the resulting stresses would make the structure crack and crumble. They needed a radically different method."
+  },
+  {
+   "caption": "The river canyon before the dam, 1904",
+   "hasUncertainty": true,
+   "A1-A2": "The dam had important work to do. It would stand across the Colorado River, between Nevada and Arizona. People wanted it to stop floods, bring water to farms and make electric power. But nobody had ever built such a big thing with concrete.",
+   "B1-B2": "There were good reasons to try. A dam in the Black Canyon of the Colorado River could control floods, bring water to dry farmland and produce electricity. But nobody had ever built such a large concrete structure, and some methods had never been tested.",
+   "C1-C2": "The incentives were considerable. A dam in the Black Canyon promised to restrain the Colorado River's floods, supply irrigation and generate hydroelectric power. Yet no concrete structure of such dimensions had ever been built, and several techniques remained unproven."
+  },
+  {
+   "caption": "Hoover Dam from the air",
+   "hasUncertainty": true,
+   "A1-A2": "People were also afraid. In March 1928, a dam built by the city of Los Angeles broke. The flood killed up to 600 people. That dam had a similar shape, so experts looked at the new plan very carefully. They said it must be built in a very safe way.",
+   "B1-B2": "Safety was a serious worry. In March 1928, a dam built by the city of Los Angeles failed, and the flood killed up to 600 people. Its design was similar, so a board of engineers warned that the new dam must be built with extreme care.",
+   "C1-C2": "Caution was essential. In March 1928, a dam of similar design, constructed by the city of Los Angeles, had collapsed in a flood that killed up to 600 people. A review board therefore insisted that the new one be built on conservative, even ultra-conservative, lines."
+  },
+  {
+   "caption": "Workers who drilled the river tunnels",
+   "hasUncertainty": true,
+   "A1-A2": "First, the builders had to move a river. The water went around the place through tunnels in the rock. Then workers built a thick wall to keep the ground dry. It was even thicker at the bottom than the dam, because 2,000 men might be working behind it.",
+   "B1-B2": "First, the river had to be moved. It was sent through tunnels in the rock, and a temporary dam kept the site dry. This barrier was even thicker at its base than the real dam, because a flood could hit a place where 2,000 men were working.",
+   "C1-C2": "Before construction could commence, the river itself had to be diverted through tunnels. A temporary barrier then shielded the site, its base exceeding that of the dam in thickness, since a sudden flood might engulf some 2,000 workers."
+  },
+  {
+   "caption": "Memorial to the workers who died",
+   "hasUncertainty": false,
+   "A1-A2": "Next, the dam needed solid rock on both sides, because old rock could let water through. Men called high scalers hung on ropes and broke the bad rock away. It was dangerous work. Falling objects killed more workers here than anything else.",
+   "B1-B2": "Next, the sides of the valley had to be cut back to solid rock, because old, weak rock could let water through. Men known as high scalers hung from ropes and broke it away with dynamite. Falling objects were the most common cause of death on the site.",
+   "C1-C2": "The canyon walls, destined to bear the immense force of the lake, were then stripped to solid rock. Suspended on ropes, high scalers dislodged unstable stone with jackhammers and dynamite, for falling objects were the most frequent cause of death on the site."
+  },
+  {
+   "caption": "Columns of concrete blocks, 1934",
+   "hasUncertainty": false,
+   "A1-A2": "Then came the answer to the heat problem. The builders did not make one big piece. They made many separate blocks, each only 5 feet high. Thin steel pipes ran through every block. Cool river water and then ice-cold water took the heat away.",
+   "B1-B2": "Then came the clever part. Instead of one giant mass, the dam was built as columns of separate blocks, each only five feet high. Thin steel pipes ran through every block, carrying cool river water and then ice-cold water to take away the heat.",
+   "C1-C2": "The ingenious solution was to divide the dam. Crews poured columns of separate blocks, each merely five feet high and threaded with narrow steel pipes. River water, followed by ice-cold water from a refrigeration plant, circulated through them and extracted the heat."
+  },
+  {
+   "caption": "The dam as the lake fills, May 1935",
+   "hasUncertainty": false,
+   "A1-A2": "A block became a little smaller as it cooled. When it stopped getting smaller, workers filled its pipes with grout, a thin kind of cement. They filled the small spaces between the columns too. In this way, many pieces became one strong wall.",
+   "B1-B2": "Each block shrank a little as it cooled. When it had stopped shrinking, workers filled its pipes with grout, a thin kind of cement. They also filled the narrow gaps between the columns, so that many separate blocks became one solid wall.",
+   "C1-C2": "Only once a block had cured and ceased contracting were its pipes filled with grout. The identical mixture sealed the hairline gaps between the columns, whose grooved faces reinforced the joints, so that separate blocks gradually merged into one mass."
+  },
+  {
+   "caption": "Hoover Dam holding back Lake Mead",
+   "hasUncertainty": true,
+   "A1-A2": "The plan worked very well. The first concrete went in on June 6, 1933, and the last on May 29, 1935. More than 582 miles of pipes lay inside it. In March 1936, the builders gave the dam to the government, more than two years early.",
+   "B1-B2": "The method was also fast. Workers poured the first concrete in June 1933 and the last in May 1935, with more than 582 miles of cooling pipe inside. The dam was handed over in March 1936, more than two years ahead of schedule.",
+   "C1-C2": "The approach proved remarkably efficient. Pouring began in June 1933 and ceased in May 1935, by which time more than 582 miles of cooling pipe lay embedded in the concrete. The government took possession in March 1936, more than two years ahead of schedule."
+  }
+ ],
+ "closing": {
+  "file": "File:Hoover dam (29484580111).jpg",
+  "quotes": [
+   "Concrete cores were removed from the dam for testing in 1995",
+   "concrete blocks in columns were poured",
+   "the concrete would take 125 years to cool"
+  ],
+  "quote": "Concrete cores were removed from the dam for testing in 1995",
+  "link": "effect",
+  "point": "So the answer to the 125-year problem was to think small.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Hoover Dam today",
+  "hasUncertainty": true,
+  "A1-A2": "So how did they beat the 125-year problem? They made the dam from many blocks and cooled each one with cold water. The plan was a success. In 1995, people tested some of the old concrete. It was still slowly getting stronger.",
+  "B1-B2": "So the answer to the 125-year problem was to think small. Engineers built the dam block by block and cooled each piece with cold water before they joined them. Tests in 1995 showed that the concrete was still slowly gaining strength.",
+  "C1-C2": "The 125-year problem was thus solved by division. Block after block was poured, chilled internally and only then united with its neighbours. Samples extracted in 1995 revealed that the concrete was, remarkably, still slowly gaining strength."
+ },
+ "headlines": {
+  "A1-A2": [
+   "The Dam That Needed 125 Years to Cool",
+   "How Cold Water Helped Build a Dam"
+  ],
+  "B1-B2": [
+   "How Cold Water Saved the Hoover Dam",
+   "Why Hoover Dam Is Made of Blocks"
+  ],
+  "C1-C2": [
+   "Hoover Dam and the 125-Year Heat Problem",
+   "Cooling the Hoover Dam From Within"
+  ]
+ },
+ "glossary": [
+  {
+   "surface": "grout",
+   "lemma": "grout",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ɡraʊt/",
+   "vi_context": "vữa lỏng",
+   "en_def": "A thin mixture of cement and water that fills small gaps.",
+   "cefr": "C2"
+  },
+  {
+   "surface": "concrete",
+   "lemma": "concrete",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈkɒŋkriːt/",
+   "vi_context": "bê tông",
+   "en_def": "A hard building material made from cement, sand, stones and water.",
+   "cefr": "B2"
+  },
+  {
+   "surface": "canyon",
+   "lemma": "canyon",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈkænjən/",
+   "vi_context": "hẻm núi",
+   "en_def": "A deep valley with steep rock sides, often with a river.",
+   "cefr": "B2"
+  },
+  {
+   "surface": "irrigation",
+   "lemma": "irrigation",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˌɪrɪˈɡeɪʃn/",
+   "vi_context": "tưới tiêu",
+   "en_def": "Bringing water to dry land so that plants can grow.",
+   "cefr": "C1"
+  },
+  {
+   "surface": "jackhammer",
+   "lemma": "jackhammer",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈdʒækhæmə/",
+   "vi_context": "búa khoan",
+   "en_def": "A heavy machine tool that breaks rock or hard ground.",
+   "cefr": "C2"
+  },
+  {
+   "surface": "dynamite",
+   "lemma": "dynamite",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈdaɪnəmaɪt/",
+   "vi_context": "thuốc nổ",
+   "en_def": "A strong material that explodes and is used to break rock.",
+   "cefr": "C1"
+  }
+ ]
+}

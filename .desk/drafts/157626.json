@@ -1,0 +1,201 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why does a bird of wild cliffs now live in cities?",
+ "answer": "People banned the poison that was killing it and raised young birds, and cities offered it high ledges and plenty of pigeons.",
+ "steps": [
+  {
+   "file": "File:African peregrine falcon (Falco peregrinus minor) Arusha.jpg",
+   "quotes": [
+    "Vodafone engineers despatched to repair a faulty transmitter mast discovered a nest in the mast",
+    "proceeding with repairs until the chicks fledged",
+    "the peregrine falcon became an endangered species in many areas"
+   ],
+   "quote": "Vodafone engineers despatched to repair a faulty transmitter mast discovered a nest in the mast",
+   "link": "scene",
+   "point": "In 2013, engineers went to repair a phone mast in Southampton, England, and found a peregrine falcon's nest inside it.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Peregrine Falcon, submelanogenys subspecies, Herdsman Lake near Perth, Western Austraila.jpg",
+   "quotes": [
+    "the fastest recorded falcon was at 242 mph",
+    "the peregrine falcon strikes its prey with a clenched foot",
+    "often hunts over open water, marshes, valleys, fields, and tundra"
+   ],
+   "quote": "the fastest recorded falcon was at 242 mph",
+   "link": "how",
+   "point": "The peregrine is built to hunt in open sky.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Falco peregrinus MWNH 0671.JPG",
+   "quotes": [
+    "Pesticide biomagnification caused organochlorine to build up in the falcons' fat tissues, reducing the amount of calcium in their eggshells",
+    "With thinner shells, fewer falcon eggs survived until hatching"
+   ],
+   "quote": "Pesticide biomagnification caused organochlorine to build up in the falcons' fat tissues, reducing the amount of calcium in their eggshells",
+   "link": "cause",
+   "point": "Speed could not protect it from chemicals, however.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Falco peregrinus nest USFWS.jpg",
+   "quotes": [
+    "this species became locally extinct as a result",
+    "only a single breeding pair was identified",
+    "southeastern US and Belgium"
+   ],
+   "quote": "this species became locally extinct as a result",
+   "link": "effect",
+   "point": "With so few chicks, old birds were not replaced.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:PeregrineTubercle.jpg",
+   "quotes": [
+    "Since the ban on DDT from the early 1970s, populations have recovered",
+    "with a hand puppet mimicking a peregrine's head, so they cannot see to imprint on the human trainers"
+   ],
+   "quote": "Since the ban on DDT from the early 1970s, populations have recovered",
+   "link": "contrast",
+   "point": "Then people began to repair the damage.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Falco peregrinus ernesti.JPG",
+   "quotes": [
+    "the rearing box is opened, allowing the bird to train its wings",
+    "feeding is reduced, forcing the bird to learn to hunt",
+    "the bird is placed in a special cage at the top of a tower or cliff ledge"
+   ],
+   "quote": "the rearing box is opened, allowing the bird to train its wings",
+   "link": "how",
+   "point": "The next step was to teach the birds to live without help.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Faucon pelerin 7 mai.jpg",
+   "quotes": [
+    "these human-made structures used for breeding closely resemble the natural cliff ledges that the peregrine prefers",
+    "No nest materials are added"
+   ],
+   "quote": "these human-made structures used for breeding closely resemble the natural cliff ledges that the peregrine prefers",
+   "link": "cause",
+   "point": "As numbers grew, more peregrines settled in cities.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Peregrine Falcon hunting Common Starlings, Rome 243839915.jpg",
+   "quotes": [
+    "the rock dove or feral pigeon comprises 80% or more of the dietary intake of peregrines",
+    "falcons benefit from artificial illumination, which allows the raptors to extend their hunting periods into the dusk"
+   ],
+   "quote": "the rock dove or feral pigeon comprises 80% or more of the dietary intake of peregrines",
+   "link": "cause",
+   "point": "Cities also offer plenty of food.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Peregrine falcon on a branch",
+   "hasUncertainty": true,
+   "A1-A2": "In 2013, workers went to repair a phone mast in the English city of Southampton. They found a peregrine falcon's nest in it. By law, they had to wait until the young birds could fly. Peregrines once almost died out in many places. Why are they in our cities now?",
+   "B1-B2": "In 2013, engineers went to repair a phone mast in Southampton, England, and found a peregrine falcon's nest inside it. The law made them wait until the young birds could fly. This bird of wild cliffs had once almost disappeared. What was it doing in a city?",
+   "C1-C2": "In 2013, engineers sent to repair a phone mast in Southampton discovered a peregrine falcon's nest and were legally barred from continuing until the chicks had flown. How had a cliff-nesting bird, once endangered, come to occupy a city mast?"
+  },
+  {
+   "caption": "Peregrine falcon in fast flight",
+   "hasUncertainty": true,
+   "A1-A2": "The peregrine is made for open sky. It looks for other birds from high up. Then it pulls in its wings and drops. One falcon reached almost 390 kilometres an hour. It hits the other bird in the air with a closed foot.",
+   "B1-B2": "The peregrine is built to hunt in open sky. It watches for other birds from high up, folds back its wings and dives. One falcon was recorded at nearly 390 kilometres an hour. It strikes in mid-air with a closed foot, like a fist.",
+   "C1-C2": "The peregrine is a specialist of open terrain. Having detected its prey from above, it folds back its wings and plunges, striking in mid-air with a clenched foot. The fastest individual on record attained nearly 390 kilometres an hour."
+  },
+  {
+   "caption": "Peregrine falcon egg in a museum",
+   "hasUncertainty": false,
+   "A1-A2": "But speed could not save it from a poison. In the 1950s, farmers began to use DDT to kill insects. The poison passed into the birds that falcons ate, and then into the falcons. Their eggs got thin shells, and fewer young birds were born.",
+   "B1-B2": "Speed could not protect it from chemicals, however. From the 1950s, DDT was widely used to kill insects. It passed from smaller birds into the falcons that ate them and stayed in their fat. Their eggshells became thinner, so fewer chicks were born.",
+   "C1-C2": "Speed offered no protection against pesticides. From the 1950s, DDT accumulated along the food chain and lodged in the falcons' fatty tissue, depriving their eggshells of calcium. The shells grew thinner, and fewer eggs survived until hatching."
+  },
+  {
+   "caption": "Peregrine falcon on a rocky cliff",
+   "hasUncertainty": true,
+   "A1-A2": "Year after year, there were fewer young falcons to replace the old ones. The birds disappeared from Belgium and from the southeast of the United States. In 1978, people in the Yukon, in northern Canada, found just one pair with a nest.",
+   "B1-B2": "With so few chicks, old birds were not replaced. Peregrines disappeared completely from some regions, including Belgium and the southeastern United States. In 1978, people in Canada's Yukon territory could find just one breeding pair.",
+   "C1-C2": "With too few chicks to replace ageing adults, entire populations collapsed. Peregrines became locally extinct in Belgium and the southeastern United States, and in 1978 a mere single breeding pair was identified in Canada's Yukon territory."
+  },
+  {
+   "caption": "Close view of a peregrine's head",
+   "hasUncertainty": true,
+   "A1-A2": "Then people changed what they were doing. Countries began to ban DDT in the early 1970s. Teams also raised young falcons by hand. They often fed them with a puppet that looked like a falcon's head. The birds must not think people were their parents.",
+   "B1-B2": "Then people began to repair the damage. DDT was banned from the early 1970s, and special teams raised falcon chicks. They often fed them with a hand puppet shaped like a peregrine's head, so that the chicks would not see humans as their parents.",
+   "C1-C2": "Recovery commenced with a ban on DDT in the early 1970s, but conservationists went further and bred falcons in captivity. Chicks were often fed with a puppet resembling a peregrine's head, which prevented them from becoming attached to their human carers."
+  },
+  {
+   "caption": "Young peregrine falcon on a rock",
+   "hasUncertainty": false,
+   "A1-A2": "Next, the young birds had to learn to live alone. People put them in a box on a high tower or cliff. When the birds were old enough, the box was opened. They got less and less food, so they had to learn to hunt.",
+   "B1-B2": "The next step was to teach the birds to live without help. They were placed in a box or cage on a tower or a high cliff. Later it was opened, so they could practise flying. Then they were given less food, which made them learn to hunt.",
+   "C1-C2": "Independence had to be learned gradually. Captive-bred falcons were installed in a cage on a tower or cliff ledge to grow accustomed to their surroundings. Once they could fly, their food was deliberately reduced, compelling them to hunt."
+  },
+  {
+   "caption": "Peregrine with chick on a cliff nest",
+   "hasUncertainty": true,
+   "A1-A2": "As their numbers grew, some falcons chose cities. For a peregrine, a tall building is much like a cliff. It has high, narrow places where the bird can lay its eggs. The falcon does not even build a nest. It needs just a small hollow.",
+   "B1-B2": "As numbers grew, more peregrines settled in cities. To a falcon, a tall building or a bridge looks very much like a cliff, with high, narrow ledges. The bird does not collect sticks for a nest, so a flat place with a small hollow is enough.",
+   "C1-C2": "As populations recovered, many peregrines settled in cities, where skyscrapers and bridges closely resemble the natural ledges they prefer. Since the species adds no nesting material, a shallow scrape on a sheltered ledge is entirely adequate."
+  },
+  {
+   "caption": "Peregrine hunting starlings over Rome",
+   "hasUncertainty": false,
+   "A1-A2": "There is also a lot of food in a city. City falcons eat mostly pigeons, and there are many of them. The lights of the city help too. When the sun goes down, a falcon can still see other birds and keep hunting.",
+   "B1-B2": "Cities also offer plenty of food. Pigeons live there in large numbers, and they make up most of what city peregrines eat. Street lights help as well, because the falcons can go on hunting in the evening, when it would normally be too dark.",
+   "C1-C2": "Cities also provide an abundant supply of prey. Pigeons can constitute 80 percent or more of an urban peregrine's diet, while artificial illumination prolongs the hunting day, enabling falcons to pursue birds after natural light has faded."
+  }
+ ],
+ "closing": {
+  "file": "File:Peregrine Falcon La Cañada.jpg",
+  "quotes": [
+   "The peregrine falcon was removed from the U.S. Endangered Species list on 25 August 1999",
+   "there were 1,402 breeding pairs in the UK in 2011",
+   "taking advantage of tall buildings as nest sites, and an abundance of prey such as pigeons and ducks"
+  ],
+  "quote": "The peregrine falcon was removed from the U.S. Endangered Species list on 25 August 1999",
+  "link": "effect",
+  "point": "So the falcon in the phone mast was not lost.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Peregrine falcon flying overhead",
+  "hasUncertainty": true,
+  "A1-A2": "So why do cliff birds live in our cities? People stopped using the poison and helped young falcons grow. The cities then gave them high places and many pigeons. In 1999, the United States took the peregrine off its list of animals in danger.",
+  "B1-B2": "So the falcon in the phone mast was not lost. People had stopped the poison and raised new birds, and the city gave them cliffs of another kind, full of pigeons. By 2011, there were about 1,400 breeding pairs in the United Kingdom.",
+  "C1-C2": "The falcon in the mast, then, was hardly out of place. Banning a pesticide and rearing chicks had revived the species, and cities supplied artificial cliffs stocked with pigeons. By 2011, Britain alone supported an estimated 1,402 breeding pairs."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why a Cliff Bird Moved to the City",
+   "The Fast Bird That Came to Town"
+  ],
+  "B1-B2": [
+   "How a Lost Falcon Found the City",
+   "The Falcon That Came Back to Towers"
+  ],
+  "C1-C2": [
+   "How the Falcon Traded Cliffs for Towers",
+   "From Poisoned Cliffs to City Towers"
+  ]
+ },
+ "glossary": []
+}

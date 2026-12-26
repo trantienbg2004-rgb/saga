@@ -1,0 +1,221 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why did so many people die when the Titanic took over two hours to sink?",
+ "answer": "There were too few lifeboats, many left with empty seats, the nearest ship did not hear the calls, and the water was deadly cold.",
+ "steps": [
+  {
+   "file": "File:RMS Titanic sea trials April 2, 1912 (cropped).jpg",
+   "quotes": [
+    "with over 2,200 people on board when she struck an iceberg at 23:40",
+    "She sank two hours and forty minutes later",
+    "resulting in the deaths of around 1,500 people"
+   ],
+   "quote": "with over 2,200 people on board when she struck an iceberg at 23:40",
+   "link": "scene",
+   "point": "Late on 14 April 1912, the Titanic struck an iceberg with over 2,200 people on board.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:La Perte du Plus Grand Paquebot du Monde - Le \"Titanic\" a sombré après êntré en collison avec un iceberg (1912, Le Petit Journal) (cropped).jpg",
+   "quotes": [
+    "received seven warnings of sea ice",
+    "travelling at a speed of roughly 22 knots",
+    "Unable to turn quickly enough"
+   ],
+   "quote": "received seven warnings of sea ice",
+   "link": "cause",
+   "point": "The crew had been warned about the danger.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Stöwer Titanic.jpg",
+   "quotes": [
+    "opened six of her sixteen compartments to the sea",
+    "rather like water spilling across the top of an ice cube tray",
+    "Titanic had been designed to stay afloat with up to four of her forward compartments flooded"
+   ],
+   "quote": "opened six of her sixteen compartments to the sea",
+   "link": "how",
+   "point": "The lower part of the ship was divided into sixteen sections.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Titanic Lifeboats - Louis Ogden 8.webp",
+   "quotes": [
+    "was not designed to hold everyone on board simultaneously, but rather to ferry passengers to nearby rescue vessels",
+    "the ship was equipped with only twenty lifeboats"
+   ],
+   "quote": "was not designed to hold everyone on board simultaneously, but rather to ferry passengers to nearby rescue vessels",
+   "link": "cause",
+   "point": "The Titanic was equipped with twenty lifeboats, too few for everyone on board.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Leaving the sinking liner.jpg",
+   "quotes": [
+    "\"We are safer here than in that little boat.\"",
+    "lifeboat no. 7 was rowed away from Titanic with an estimated 28 passengers on board",
+    "It was not clear whether the ship was sinking"
+   ],
+   "quote": "\"We are safer here than in that little boat.\"",
+   "link": "cause",
+   "point": "Even these boats were not filled.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:EJ Smith2.jpg",
+   "quotes": [
+    "Murdoch took it to mean women and children first, while Lightoller took it to mean women and children only",
+    "Lightoller lowered lifeboats with empty seats if there were no women and children waiting to board"
+   ],
+   "quote": "Murdoch took it to mean women and children first, while Lightoller took it to mean women and children only",
+   "link": "cause",
+   "point": "Captain Smith ordered women and children into the boats, but his two officers interpreted this differently.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Titanic lifeboat.jpg",
+   "quotes": [
+    "missed the Titanic's distress calls due to having only one wireless operator aboard",
+    "RMS Carpathia arrived about an hour and a half after the sinking and rescued all of the 712 survivors"
+   ],
+   "quote": "missed the Titanic's distress calls due to having only one wireless operator aboard",
+   "link": "contrast",
+   "point": "The closest ship, the Californian, had a single radio operator on board and missed the Titanic's emergency signals.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Reuterdahl - Sinking of the Titanic.jpg",
+   "quotes": [
+    "The water was lethally cold, with a temperature of −2 °C",
+    "Almost all of those who ended up in the water died within minutes",
+    "with only around 40 being eventually rescued by nearby lifeboats"
+   ],
+   "quote": "The water was lethally cold, with a temperature of −2 °C",
+   "link": "effect",
+   "point": "For those in the water, that was far too late.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:TITANIC disaster. Senate Investigating Committee questioning individuals at the Waldorf Astoria LCCN2002721385.jpg",
+   "quotes": [
+    "Subsequent inquiries recommended sweeping changes to maritime regulations",
+    "in 1914 which still governs maritime safety today",
+    "had not previously been shown to be unsafe"
+   ],
+   "quote": "Subsequent inquiries recommended sweeping changes to maritime regulations",
+   "link": "effect",
+   "point": "The public was furious, and both Britain and the United States investigated the disaster.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "The Titanic on 2 April 1912",
+   "hasUncertainty": true,
+   "A1-A2": "Late on 14 April 1912, the Titanic hit a huge piece of ice in the Atlantic. More than 2,200 people were on the ship. It took two hours and forty minutes to sink. Yet about 1,500 people died. Why did so few get away in that time?",
+   "B1-B2": "Late on 14 April 1912, the Titanic struck an iceberg with over 2,200 people on board. The ship did not sink immediately. It remained on the surface for two hours and forty minutes, yet about 1,500 people died. Why was that time not enough to rescue them?",
+   "C1-C2": "Shortly before midnight on 14 April 1912, the Titanic collided with an iceberg while carrying over 2,200 people. She remained afloat for two hours and forty minutes, yet around 1,500 perished. Why did such a prolonged sinking spare comparatively few lives?"
+  },
+  {
+   "caption": "Drawing of the ship hitting the ice",
+   "hasUncertainty": true,
+   "A1-A2": "The ship had known about the danger. Its radio workers got seven messages about ice before that night. But the Titanic was still moving fast, at about 41 kilometres an hour. When the men on watch saw the ice, the ship could not turn in time.",
+   "B1-B2": "The crew had been warned about the danger. Radio operators had received seven separate messages about ice. Nevertheless, the Titanic was travelling at roughly 41 kilometres an hour when the iceberg was spotted, and it could not turn quickly enough.",
+   "C1-C2": "The hazard was hardly unforeseen. Titanic's wireless operators had received seven warnings of sea ice, yet she was still travelling at roughly 41 kilometres an hour. When lookouts sighted the iceberg, so massive a vessel could not turn in time to evade it."
+  },
+  {
+   "caption": "Drawing of the sinking ship, 1912",
+   "hasUncertainty": true,
+   "A1-A2": "Under the deck, the ship was cut into sixteen parts by strong walls. It could float with water in the first four. But the ice opened six of them. The walls were not closed at the top, so the water ran over from one part to the next.",
+   "B1-B2": "The lower part of the ship was divided into sixteen sections. It could still float with the first four flooded, but the iceberg had damaged six. The barriers between them were not sealed at the top, so water flowed from one section into the next.",
+   "C1-C2": "The hull comprised sixteen compartments and was designed to withstand the flooding of the first four. The iceberg had breached six. Because the partitions were not sealed at the top, water spilled from each into its neighbour, as in an ice cube tray."
+  },
+  {
+   "caption": "Two Titanic lifeboats, 15 April 1912",
+   "hasUncertainty": false,
+   "A1-A2": "The Titanic had twenty lifeboats. That was too few for all the people. In those days, no one thought this was strange. The small boats were meant to carry people to another ship close by, and then come back for more. But that night, help was hours away.",
+   "B1-B2": "The Titanic was equipped with twenty lifeboats, too few for everyone on board. This was standard practice at the time. Lifeboats were intended to transfer passengers to a nearby rescue ship and then return. That night, however, help was still hours away.",
+   "C1-C2": "The Titanic carried twenty lifeboats, insufficient for everyone aboard. This reflected prevailing practice: boats were intended to ferry passengers to a nearby rescue vessel rather than accommodate them all simultaneously. That night, assistance was hours away."
+  },
+  {
+   "caption": "Drawing of the lifeboats going down",
+   "hasUncertainty": true,
+   "A1-A2": "Even these boats were not full. The big ship still looked safe, and its lights were on. Many people did not want to go down to the dark sea in a small boat. \"We are safer here,\" said one rich man. The first boat left with about 28 people.",
+   "B1-B2": "Even these boats were not filled. The ship was sinking so gradually that many passengers refused to believe it. \"We are safer here than in that little boat,\" declared the millionaire John Jacob Astor. The first boat was launched with about 28 people.",
+   "C1-C2": "Even those boats departed underfilled. The ship settled so gradually that many passengers were reluctant to embark. \"We are safer here than in that little boat,\" declared the millionaire John Jacob Astor. The first was lowered with an estimated 28 aboard."
+  },
+  {
+   "caption": "Captain Edward Smith in 1911",
+   "hasUncertainty": true,
+   "A1-A2": "The captain told two officers to put women and children in the boats. But the two men understood him in different ways. Murdoch let some men in when no women were near. Lightoller did not. On his side, boats went down with empty seats.",
+   "B1-B2": "Captain Smith ordered women and children into the boats, but his two officers interpreted this differently. Murdoch allowed some men to board when no women were waiting nearby. Lightoller refused them, so his boats were lowered with empty seats.",
+   "C1-C2": "An ambiguous order squandered further places. Instructed to load women and children, Murdoch assumed they took priority and admitted some men when none were nearby. Lightoller interpreted it as excluding men altogether, and lowered boats with vacant seats."
+  },
+  {
+   "caption": "Lifeboat seen from the Carpathia",
+   "hasUncertainty": true,
+   "A1-A2": "Another ship, the Californian, was the closest one. But it had one radio worker, and it missed the calls for help. The Carpathia heard them and came. It arrived about an hour and a half after the Titanic sank, and it saved 712 people.",
+   "B1-B2": "The closest ship, the Californian, had a single radio operator on board and missed the Titanic's emergency signals. The Carpathia did respond, but it arrived about an hour and a half after the ship had sunk. It rescued all 712 survivors.",
+   "C1-C2": "The closest vessel, the Californian, carried a single wireless operator and missed the distress calls entirely. The Carpathia did respond, but reached the scene about an hour and a half after the sinking. By then there were just 712 survivors to retrieve."
+  },
+  {
+   "caption": "1912 picture of the sinking ship",
+   "hasUncertainty": true,
+   "A1-A2": "For people in the sea, that was much too late. The water was two degrees below zero. One officer said it felt like a thousand knives. In water so cold, most people died in less than half an hour. Lifeboats saved around 40 of them.",
+   "B1-B2": "For those in the water, that was far too late. The temperature was two degrees below zero, and one officer compared the pain to a thousand knives. Almost everyone in the sea died within half an hour. Lifeboats eventually rescued around 40.",
+   "C1-C2": "For anyone in the sea, that delay proved fatal. At two degrees below zero, the water felt to one officer like a thousand knives, and sudden immersion typically induced a lethal shock within 15 to 30 minutes. Lifeboats eventually retrieved around 40 people."
+  },
+  {
+   "caption": "United States inquiry into the disaster",
+   "hasUncertainty": false,
+   "A1-A2": "People were angry and wanted answers. Britain and the United States both looked into the disaster. They learned that the captain had done what other captains did. So the rules had to change. In 1914, countries agreed on new rules for safety at sea.",
+   "B1-B2": "The public was furious, and both Britain and the United States investigated the disaster. The British concluded that the captain had followed normal practice. Normal practice was the problem, so in 1914 an international agreement on safety at sea was established.",
+   "C1-C2": "Amid widespread outrage, British and American inquiries scrutinised the disaster. The British one concluded that the captain had merely adhered to long-standing practice. Sweeping reforms ensued, notably an international convention on maritime safety in 1914."
+  }
+ ],
+ "closing": {
+  "file": "File:Titanic wreck bow.jpg",
+  "quotes": [
+   "Lack of preparation for the evacuation, lack of time, and the difficulty in getting passengers to board the lifeboats meant many were launched before they were completely full",
+   "there was no safe refuge for many of the passengers and crew"
+  ],
+  "quote": "Lack of preparation for the evacuation, lack of time, and the difficulty in getting passengers to board the lifeboats meant many were launched before they were completely full",
+  "link": "effect",
+  "point": "So time was available, but the preparation was not.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "The front of the wreck in 2004",
+  "hasUncertainty": false,
+  "A1-A2": "So two hours and forty minutes was a long time, but not enough. There were too few boats, and many left with empty seats. The closest ship did not hear the calls. The ice opened the ship, but old habits cost many lives too.",
+  "B1-B2": "So time was available, but the preparation was not. There were too few lifeboats, many were launched with empty seats, and the nearest ship missed every signal. The iceberg sank the Titanic, but poor planning increased the number of victims.",
+  "C1-C2": "Time, then, was not what the Titanic lacked most. Lifeboats were scarce, many departed partly empty, and the nearest vessel remained oblivious. An iceberg sank the ship, but complacent practices transformed a gradual sinking into a catastrophe."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why So Few People Left the Titanic",
+   "Two Hours to Leave the Titanic"
+  ],
+  "B1-B2": [
+   "Why the Titanic's Boats Left Half Empty",
+   "Two Hours Were Not Enough to Escape"
+  ],
+  "C1-C2": [
+   "Why a Slow Sinking Still Killed So Many",
+   "How Two Hours Were Lost on the Titanic"
+  ]
+ },
+ "glossary": []
+}

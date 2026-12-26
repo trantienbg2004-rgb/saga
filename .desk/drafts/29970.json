@@ -1,0 +1,195 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why did the army with the better tanks lose in 1940?",
+ "answer": "France had good tanks but spread them out and gave many no radio, while Germany massed its tanks, let them talk and moved them with planes and soldiers.",
+ "steps": [
+  {
+   "file": "File:American troops going forward to the battle line in the Forest of Argonne. France, September 26, 1918. - NARA - 530748.jpg",
+   "quotes": [
+    "The French Army, with tanks equal or superior to the German tanks in both quality and quantity",
+    "The defeat of a major military power within weeks shocked the rest of the world"
+   ],
+   "quote": "The French Army, with tanks equal or superior to the German tanks in both quality and quantity",
+   "link": "scene",
+   "point": "In 1940, the French army possessed at least as many tanks as Germany, and they were equal or even superior in quality.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Mark I series tank.jpg",
+   "quotes": [
+    "as a means to break the deadlock of trench warfare on the Western Front",
+    "the first tank used in combat in September 1916 during the Battle of the Somme",
+    "as a security measure to conceal their purpose"
+   ],
+   "quote": "as a means to break the deadlock of trench warfare on the Western Front",
+   "link": "cause",
+   "point": "The tank was developed in the First World War, when neither side could advance because of the trenches.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "Germany was unconvinced of the tank's potential, and did not have enough resources, thus it built only twenty"
+   ],
+   "quote": "Germany was unconvinced of the tank's potential, and did not have enough resources, thus it built only twenty",
+   "link": "contrast",
+   "point": "During that war, Britain and France produced thousands of tanks.",
+   "follows": "because of the step before",
+   "photoSearch": "German A7V tank 1918"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "Heinz Guderian, a tactical theoretician who was heavily involved in the formation of the first independent German tank force, said \"Where tanks are, the front is\"",
+    "massed concentrations of tanks combined with motorised and mechanised infantry, artillery and air power"
+   ],
+   "quote": "Heinz Guderian, a tactical theoretician who was heavily involved in the formation of the first independent German tank force, said \"Where tanks are, the front is\"",
+   "link": "how",
+   "point": "One of them was Heinz Guderian, who helped to create an independent tank force.",
+   "follows": "because of the step before",
+   "photoSearch": "Heinz Guderian 1940"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "employed a linear defensive strategy in which the armoured cavalry units were made subservient to the needs of the infantry armies"
+   ],
+   "quote": "employed a linear defensive strategy in which the armoured cavalry units were made subservient to the needs of the infantry armies",
+   "link": "contrast",
+   "point": "The French army planned differently.",
+   "follows": "because of the step before",
+   "photoSearch": "French Char B1 tank 1940"
+  },
+  {
+   "file": "File:Leclerc-IMG 1717.jpg",
+   "quotes": [
+    "radios in all of the tanks to provide a level of tactical flexibility",
+    "they lacked radios in many of their tanks and headquarters, which limited their ability to respond to German attacks"
+   ],
+   "quote": "radios in all of the tanks to provide a level of tactical flexibility",
+   "link": "cause",
+   "point": "Another difference was much smaller: the radio.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "German tanks bypassed enemy strongpoints and could radio for close air support to destroy them, or leave them to the infantry"
+   ],
+   "quote": "German tanks bypassed enemy strongpoints and could radio for close air support to destroy them, or leave them to the infantry",
+   "link": "effect",
+   "point": "When the attack came in 1940, these differences were decisive.",
+   "follows": "because of the step before",
+   "photoSearch": "German tanks France May 1940"
+  },
+  {
+   "file": "File:Bundesarchiv Bild 146-1975-102-14A, Panzer VI (Tiger II, Königstiger).jpg",
+   "quotes": [
+    "to design and build both the larger and more expensive Tiger heavy tank in 1942",
+    "denied the infantry and other support arms the production priorities that they needed to remain equal partners",
+    "some 42,000 Shermans were built"
+   ],
+   "quote": "to design and build both the larger and more expensive Tiger heavy tank in 1942",
+   "link": "contrast",
+   "point": "Later in the war, Germany neglected its own lesson.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "French-built tanks in France, 1918",
+   "hasUncertainty": false,
+   "A1-A2": "In 1940, France had as many tanks as Germany, or more. They were as good as the German ones, or even better. But when the Germans attacked, France lost the war in a few weeks. The world was shocked. How can the army with better tanks lose?",
+   "B1-B2": "In 1940, the French army possessed at least as many tanks as Germany, and they were equal or even superior in quality. Yet when the Germans attacked, France was defeated within weeks. The world was astonished. Why did better machines not guarantee victory?",
+   "C1-C2": "In 1940, the French army possessed tanks that equalled or surpassed Germany's in both quality and quantity. Nevertheless, France collapsed within weeks of the German assault, to worldwide astonishment. Why did superior machines prove so inadequate?"
+  },
+  {
+   "caption": "The British Mark I tank in 1916",
+   "hasUncertainty": false,
+   "A1-A2": "The story starts in the First World War. Soldiers sat in long holes in the ground, and neither side could move. Britain built a machine to break through. To keep it secret, they called it a \"tank\", like a box for water. It first fought in 1916.",
+   "B1-B2": "The tank was developed in the First World War, when neither side could advance because of the trenches. Britain and France both required a machine that could break through. The British called theirs a \"tank\" to hide its purpose, and first used it in 1916.",
+   "C1-C2": "The tank emerged from the deadlock of the First World War, when trenches had paralysed both armies. Britain and France independently devised armoured machines to break through. The British adopted the name \"tank\" to conceal its purpose, and deployed it in 1916."
+  },
+  {
+   "caption": "A German tank of the First World War",
+   "hasUncertainty": true,
+   "A1-A2": "Britain and France built thousands of tanks in that war. Germany built just twenty. It did not believe in the new machine, and it did not have enough metal and money. So after the war, Germany had very little to start with. It had to think again.",
+   "B1-B2": "During that war, Britain and France produced thousands of tanks. Germany built just twenty, because it doubted their value and lacked the necessary resources. In the years that followed, however, some German officers began to think about tanks in a new way.",
+   "C1-C2": "Britain and France manufactured thousands of tanks during that conflict. Germany, sceptical of their potential and short of resources, built a mere twenty. Between the wars, however, certain German officers began to reconsider what such machines could achieve."
+  },
+  {
+   "caption": "Heinz Guderian, a German tank officer",
+   "hasUncertainty": false,
+   "A1-A2": "One of them was Heinz Guderian. He did not want tanks to follow slowly behind the soldiers. He wanted many tanks together in one place, to break through fast. Soldiers in trucks, big guns and planes had to move with them, as one team.",
+   "B1-B2": "One of them was Heinz Guderian, who helped to create an independent tank force. In his view, tanks should not simply follow the soldiers. They should attack together in large numbers, supported by motorised troops, heavy guns and aircraft.",
+   "C1-C2": "Foremost among them was Heinz Guderian, who helped to found Germany's first independent tank force. Tanks, he argued, should not trail behind the infantry but strike in massed concentrations, closely coordinated with motorised troops, artillery and aircraft."
+  },
+  {
+   "caption": "A French tank of 1940",
+   "hasUncertainty": false,
+   "A1-A2": "The French army had a different plan. It wanted to hold a long line and defend it. So its tanks were spread along this line to help the soldiers on foot. Each tank was strong, but there were not many of them together in one place.",
+   "B1-B2": "The French army planned differently. Its strategy was to defend a long line, and its tanks were expected to support the soldiers on foot along it. Individually the machines were strong, but they were rarely concentrated where a decision would be made.",
+   "C1-C2": "French doctrine rested on different assumptions. The army intended to hold a continuous defensive line, and its armoured units were subordinated to the needs of the infantry. Formidable individually, the tanks were seldom concentrated at a decisive point."
+  },
+  {
+   "caption": "The commander's place in a modern tank",
+   "hasUncertainty": true,
+   "A1-A2": "There was one more difference, and it was small: the radio. Every German tank had one. The crews could tell each other what they saw and change the plan at once. Many French tanks had no radio. When something went wrong, their orders came too late.",
+   "B1-B2": "Another difference was much smaller: the radio. All the German tanks had one, so crews could share information and change their plans immediately. Many French tanks and even some headquarters had none, which made it hard to react to a sudden attack.",
+   "C1-C2": "An equally crucial difference was far less conspicuous: the radio. Every German tank carried one, allowing crews to share intelligence and improvise. Many French tanks, and even headquarters, lacked them, which severely impaired their ability to respond."
+  },
+  {
+   "caption": "German tanks in France, 1940",
+   "hasUncertainty": true,
+   "A1-A2": "In May 1940, this difference decided everything. When the German tanks met a strong place, they did not stop to fight. They went around it, called planes by radio and drove on. The French line was still there, but the enemy was already behind it.",
+   "B1-B2": "When the attack came in 1940, these differences were decisive. German tanks did not stop to fight at every strong point. They went around it, called aircraft by radio, or left it to the soldiers behind them. The French could not react quickly enough.",
+   "C1-C2": "When the assault came in 1940, these disparities proved decisive. Rather than besieging strongpoints, German tanks bypassed them, summoned aircraft by radio or left them to the infantry following behind. The French command could not react swiftly enough."
+  },
+  {
+   "caption": "German Tiger II tanks in 1944",
+   "hasUncertainty": true,
+   "A1-A2": "Later, Germany forgot its own lesson. It built bigger tanks like the Tiger, which cost a lot of money. There was less left for soldiers and trucks. The American Sherman was a weaker tank, but there were about 42,000 of them, with good supplies.",
+   "B1-B2": "Later in the war, Germany neglected its own lesson. It built larger and more expensive tanks, such as the Tiger, and other parts of the army received less. The American Sherman was weaker in a direct fight, but about 42,000 were produced.",
+   "C1-C2": "Ironically, Germany later neglected its own lesson. Resources poured into larger, costlier tanks such as the Tiger, at the expense of the infantry and supporting arms. The American Sherman was no match for it individually, but some 42,000 were built."
+  }
+ ],
+ "closing": {
+  "file": "File:Tank Leopard 2A7 NATO Days 2022 (no marks).png",
+  "quotes": [
+   "a key part of combined arms combat",
+   "Numerical and logistical superiority and the successful use of combined arms allowed the Allies to overrun the German forces"
+  ],
+  "quote": "a key part of combined arms combat",
+  "link": "effect",
+  "point": "So France did not lose because its tanks were inferior.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "A modern Leopard 2 tank",
+  "hasUncertainty": false,
+  "A1-A2": "So why did the better tanks lose in 1940? A tank is just one part of a team. France had strong machines, but they were spread out, and many could not talk to each other. Germany won because its tanks, planes and soldiers worked together.",
+  "B1-B2": "So France did not lose because its tanks were inferior. It lost because they were scattered, often lacked a radio, and rarely cooperated with other forces. Germany later suffered from a similar mistake. A tank is most effective as part of a team.",
+  "C1-C2": "France was defeated, then, not by better tanks but by a better understanding of how to use them. Dispersed and frequently without radios, its machines fought in isolation. Germany later suffered for ignoring the same principle: a tank is as strong as its team."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why the Better Tanks Lost in 1940",
+   "How a Radio Helped to Win With Tanks"
+  ],
+  "B1-B2": [
+   "Why Better Tanks Were Not Enough",
+   "How France Lost With the Better Tanks"
+  ],
+  "C1-C2": [
+   "Why Superior Tanks Failed France in 1940",
+   "The Lesson Hidden in a Tank's Radio"
+  ]
+ },
+ "glossary": []
+}

@@ -1,0 +1,218 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why did it take so long to make blood transfusion safe?",
+ "answer": "Doctors first had to learn that blood has different groups, then how to stop it clotting and store it, and finally how to find enough donors.",
+ "steps": [
+  {
+   "file": "File:Blood transfusion B.jpg",
+   "quotes": [
+    "on June 15, 1667. He transfused the blood of a sheep into a 15-year-old boy, who survived the transfusion",
+    "likely due to the small amount of blood that was actually transfused"
+   ],
+   "quote": "on June 15, 1667. He transfused the blood of a sheep into a 15-year-old boy, who survived the transfusion",
+   "link": "scene",
+   "point": "In June 1667, the French doctor Jean-Baptiste Denys put sheep's blood into a boy of fifteen.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:James Blundell (physician).jpg",
+   "quotes": [
+    "On the third account Mauroy died",
+    "the Royal Society and the French government both banned the procedure",
+    "early transfusions were risky and many resulted in the death of the patient"
+   ],
+   "quote": "On the third account Mauroy died",
+   "link": "effect",
+   "point": "Other patients were less fortunate, and one died after receiving calf's blood.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Erythrozytenkonzentrat neu.jpg",
+   "quotes": [
+    "He found that mixing incompatible types triggers an immune response and the red blood cells clump",
+    "discovered three human blood groups (O, A, and B)"
+   ],
+   "quote": "He found that mixing incompatible types triggers an immune response and the red blood cells clump",
+   "link": "cause",
+   "point": "In 1901, the Austrian scientist Karl Landsteiner identified one major reason: human blood is not all the same.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Agote 1a transfusión.jpg",
+   "quotes": [
+    "the first transfusions had to be made directly from donor to receiver before coagulation",
+    "Both used sodium citrate as an anticoagulant"
+   ],
+   "quote": "the first transfusions had to be made directly from donor to receiver before coagulation",
+   "link": "contrast",
+   "point": "This discovery was not sufficient, because there was a second obstacle.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Vidro para transfusão de sangue, Centro de Memórias do Curso de Enfermagem da UFES (2).jpg",
+   "quotes": [
+    "Blood could be preserved for up to four weeks",
+    "blood would either clump or remain watery after 15 minutes"
+   ],
+   "quote": "Blood could be preserved for up to four weeks",
+   "link": "effect",
+   "point": "Soon two researchers in New York, Rous and Turner, went further.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Semi-trailer based mobile blood transfusion station (front view).jpg",
+   "quotes": [
+    "they were in urgent need of a blood donor",
+    "Oliver set about organizing a system for the voluntary registration of blood donors at clinics around London",
+    "By 1925 it was providing services for almost 500 patients"
+   ],
+   "quote": "they were in urgent need of a blood donor",
+   "link": "cause",
+   "point": "Blood could now be stored, but who would donate it?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Blood bag 2020.jpg",
+   "quotes": [
+    "the Transfusion Service of Barcelona registered almost 30,000 donors, and processed 9,000 liters of blood",
+    "Fantus originated the term \"blood bank\""
+   ],
+   "quote": "the Transfusion Service of Barcelona registered almost 30,000 donors, and processed 9,000 liters of blood",
+   "link": "effect",
+   "point": "War increased the demand dramatically.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Private Roy W. Humphrey of Toledo, Ohio is being given blood plasma after he was wounded by shrapnel in Sicily on 8-9-43 - NARA - 197268.jpg",
+   "quotes": [
+    "In about three minutes, the plasma would be ready to use",
+    "One bottle contained enough distilled water to reconstitute the dried plasma",
+    "reduced breakage and made transportation, packaging, and storage much simpler"
+   ],
+   "quote": "In about three minutes, the plasma would be ready to use",
+   "link": "how",
+   "point": "The Second World War required something easier to transport.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Blood transfusion at RVS - 54961470088.jpg",
+   "quotes": [
+    "introduced the plastic bag for blood collection in 1950",
+    "safe and easy preparation of multiple blood components from a single unit of whole blood"
+   ],
+   "quote": "introduced the plastic bag for blood collection in 1950",
+   "link": "effect",
+   "point": "A simple innovation in 1950 improved safety further.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "A person receiving blood today",
+   "hasUncertainty": true,
+   "A1-A2": "In June 1667, a French doctor put the blood of a sheep into a boy of fifteen. The boy lived, probably because he got very little of it. Today, blood from another person saves many lives. Why did it take so long to get here?",
+   "B1-B2": "In June 1667, the French doctor Jean-Baptiste Denys put sheep's blood into a boy of fifteen. The boy survived, probably because the quantity was so small. Today, blood transfusion is a routine treatment. Why did it take so long to become safe?",
+   "C1-C2": "In June 1667, the French physician Jean-Baptiste Denys transfused sheep's blood into a fifteen-year-old boy, who survived, presumably because the quantity was minimal. Transfusion is now routine. Why did rendering it safe take centuries?"
+  },
+  {
+   "caption": "James Blundell, who gave blood in 1818",
+   "hasUncertainty": false,
+   "A1-A2": "The next patients were not so lucky. One man died after he was given a calf's blood. In 1668, France and Britain's Royal Society said doctors must stop. In the 1800s, doctors like James Blundell tried human blood, but it was still very dangerous.",
+   "B1-B2": "Other patients were less fortunate, and one died after receiving calf's blood. In 1668, the procedure was banned in France and by Britain's Royal Society. In the 1800s, physicians such as James Blundell used human blood, but it remained extremely risky.",
+   "C1-C2": "Later patients were less fortunate, and one died after receiving calf's blood. In 1668, the French government and the Royal Society prohibited the procedure. Physicians such as James Blundell later revived it with human blood, yet it remained perilous."
+  },
+  {
+   "caption": "A bag of blood from group B",
+   "hasUncertainty": true,
+   "A1-A2": "In 1901, Karl Landsteiner found one big reason. People do not all have the same blood. He found three blood groups and called them A, B and O. This matters. If a person gets the wrong group, the body fights it. The blood cells stick together, and the person can die.",
+   "B1-B2": "In 1901, the Austrian scientist Karl Landsteiner identified one major reason: human blood is not all the same. He discovered groups A, B and O in human blood. If a patient receives the wrong type, the body attacks it, the cells stick together and the patient may die.",
+   "C1-C2": "In 1901, the Austrian Karl Landsteiner identified a crucial reason: human blood is not uniform. He distinguished three groups, A, B and O. Mingling incompatible types provokes an immune response in which red cells clump, with potentially fatal consequences."
+  },
+  {
+   "caption": "Luis Agote at a transfusion in 1914",
+   "hasUncertainty": false,
+   "A1-A2": "But this did not change much at first. There was a second problem. Blood gets thick soon after it leaves the body, so it had to go straight from one person to the other. In 1914, two doctors added a simple salt to blood, and it stayed thin.",
+   "B1-B2": "This discovery was not sufficient, because there was a second obstacle. Blood quickly becomes thick outside the body, so it had to pass directly from one person to another. In 1914, two doctors added a chemical, sodium citrate, that prevented this.",
+   "C1-C2": "This insight alone altered little, for a second obstacle persisted. Blood clots rapidly outside the body, so it had to pass directly from donor to recipient. In 1914, two doctors circumvented this by adding sodium citrate, which kept it liquid."
+  },
+  {
+   "caption": "Old glass bottle used for blood",
+   "hasUncertainty": true,
+   "A1-A2": "Now two scientists in New York, Rous and Turner, went further. They mixed blood with the salt and some sugar, and it stayed good for four weeks. They also made a quick test. They mixed two people's blood and waited 15 minutes to see if it was safe.",
+   "B1-B2": "Soon two researchers in New York, Rous and Turner, went further. With citrate and sugar, they preserved blood for up to four weeks. They also described a rapid test. Combine blood from both people, wait 15 minutes, and observe whether it sticks together.",
+   "C1-C2": "Rous and Turner, two researchers in New York, refined this approach. A mixture of citrate and glucose preserved blood for up to four weeks. They also devised a rapid compatibility test: combine samples from both people and observe whether they clump."
+  },
+  {
+   "caption": "A mobile blood station in a truck",
+   "hasUncertainty": true,
+   "A1-A2": "Then hospitals needed people to give blood. In 1921, a London hospital asked the Red Cross for help, because it needed a donor fast. Percy Oliver found one. Then he made a list of people who were ready to give blood for free. By 1925, it was helping almost 500 patients.",
+   "B1-B2": "Blood could now be stored, but who would donate it? In 1921, a London hospital urgently required a donor and contacted Percy Oliver of the Red Cross. He located one, then organised a list of volunteers. By 1925, his service was assisting almost 500 patients.",
+   "C1-C2": "Preserved blood still depended on willing donors. In 1921, a London hospital in urgent need contacted Percy Oliver of the Red Cross. Having procured a donor, he compiled a register of volunteers, which by 1925 was serving almost 500 patients."
+  },
+  {
+   "caption": "Stored blood used in a hospital",
+   "hasUncertainty": true,
+   "A1-A2": "War made the need much bigger. In 1936, there was fighting in Spain, and a hospital in Barcelona did not have enough blood. A doctor there began to collect it and keep it cold. In 30 months, almost 30,000 people joined to give blood.",
+   "B1-B2": "War increased the demand dramatically. When conflict began in Spain in 1936, a Barcelona hospital soon ran short of blood. Doctor Frederic Durán-Jordà established a store where it was kept cold. In 30 months, almost 30,000 donors registered with his service.",
+   "C1-C2": "War magnified the demand. As the Spanish Civil War began in 1936, a Barcelona hospital was overwhelmed by the need for blood. Frederic Durán-Jordà established a refrigerated store, and within 30 months it had registered almost 30,000 donors."
+  },
+  {
+   "caption": "A wounded soldier in Sicily, 1943",
+   "hasUncertainty": true,
+   "A1-A2": "In the Second World War, help had to reach the soldiers. Doctors learned to dry plasma, the yellow, watery part of blood. It came in one bottle, with clean water in another. A nurse mixed them, and it was ready in three minutes.",
+   "B1-B2": "The Second World War required something easier to transport. Researchers developed dried plasma, the liquid part of blood with its water removed. It was packed with a bottle of pure water, and after mixing it was ready to use in about three minutes.",
+   "C1-C2": "The Second World War demanded something more portable. Researchers developed dried plasma, the liquid component of blood with its water removed. Packed alongside a bottle of distilled water, it could be reconstituted in about three minutes."
+  },
+  {
+   "caption": "Plastic bags on a hospital stand",
+   "hasUncertainty": true,
+   "A1-A2": "One small change came in 1950. Strong plastic bags took the place of glass bottles, which broke easily. With bags, workers could also divide blood into its different parts. So a gift from one person could be used in more than one way.",
+   "B1-B2": "A simple innovation in 1950 improved safety further. Strong plastic bags replaced glass bottles, which were easily broken. The bags also made it easier to separate blood into its components, so today patients usually receive just the part they require.",
+   "C1-C2": "A modest innovation in 1950 improved matters further. Durable plastic bags replaced fragile glass bottles and simplified the separation of blood into its components, which is why patients today seldom receive whole blood outside major trauma."
+  }
+ ],
+ "closing": {
+  "file": "File:US Navy 060505-N-2832L-050 Hospital Corpsman Megan Beach, checks the flow of blood through a cell saver, during training for an antilogous blood transfusion.jpg",
+  "quotes": [
+   "did blood transfusion achieve a scientific basis and become safer",
+   "it was possible to store it for some days, thus opening the way for the development of blood banks"
+  ],
+  "quote": "did blood transfusion achieve a scientific basis and become safer",
+  "link": "effect",
+  "point": "So there was not a single problem to solve but several.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Checking the flow of blood, 2006",
+  "hasUncertainty": true,
+  "A1-A2": "So it took more than 250 years because one good idea was not enough. Doctors had to learn about blood groups. Then they had to keep blood from getting thick, and store it. And they needed people who were ready to give it.",
+  "B1-B2": "So there was not a single problem to solve but several. Doctors had to identify blood groups, keep blood liquid and store it safely. Even then, the entire system depended on strangers who were willing to donate their blood to someone else.",
+  "C1-C2": "Safe transfusion took centuries, then, because no single discovery sufficed. Physicians had to match blood groups, inhibit clotting and master storage. Even so, the entire enterprise still hinges on strangers willing to donate their blood."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why Giving Blood Was Once Deadly",
+   "How Giving Blood Became Safe at Last"
+  ],
+  "B1-B2": [
+   "Why Giving Blood Was Once So Dangerous",
+   "How Doctors Learned to Share Blood"
+  ],
+  "C1-C2": [
+   "The Long Road to Safe Blood Transfusion",
+   "Why Sharing Blood Took Centuries to Master"
+  ]
+ },
+ "glossary": []
+}

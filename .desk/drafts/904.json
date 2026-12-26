@@ -1,0 +1,198 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why did nobody find the most common metal in the ground until 1825?",
+ "answer": "Aluminium holds so tightly to oxygen that it is always hidden in rock, and cheap electricity was needed before people could pull it out in large amounts.",
+ "steps": [
+  {
+   "file": "File:Drinking can ring-pull tab.jpg",
+   "quotes": [
+    "In the Earth's crust, aluminium is the most abundant metallic element",
+    "The discovery of aluminium was announced in 1825"
+   ],
+   "quote": "In the Earth's crust, aluminium is the most abundant metallic element",
+   "link": "scene",
+   "point": "We drink from an aluminium can and throw it away without a thought.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:2023-08-08 Zeitwerkstadt Frankenberg 53.jpg",
+   "quotes": [
+    "aluminium easily forms the oxide and becomes bound into rocks",
+    "aluminium is almost never found in the elemental state",
+    "iron yields sapphire",
+    "chromium yields ruby"
+   ],
+   "quote": "aluminium easily forms the oxide and becomes bound into rocks",
+   "link": "cause",
+   "point": "Gold can be found as a shining metal, but aluminium almost never can.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Friedrich Wöhler Litho.jpg",
+   "quotes": [
+    "announced in 1825 by Danish physicist Hans Christian Ørsted",
+    "The first industrial production of aluminium was initiated by French chemist Henri Étienne Sainte-Claire Deville in 1856"
+   ],
+   "quote": "announced in 1825 by Danish physicist Hans Christian Ørsted",
+   "link": "effect",
+   "point": "To obtain the metal, scientists had to separate it from oxygen, and that was extremely difficult.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "Hall–Héroult process developed independently by French engineer Paul Héroult and American engineer Charles Martin Hall in 1886"
+   ],
+   "quote": "Hall–Héroult process developed independently by French engineer Paul Héroult and American engineer Charles Martin Hall in 1886",
+   "link": "effect",
+   "point": "In 1856, a French chemist started the first industrial production, but aluminium was still far from an everyday material.",
+   "follows": "because of the step before",
+   "photoSearch": "Charles Martin Hall chemist portrait"
+  },
+  {
+   "file": "File:Tovarna glinice in aluminija Kidričevo - kupi aluminija 1968.jpg",
+   "quotes": [
+    "a solution of alumina in a molten (940 and 970 °C (1,720 and 1,780 °F)) mixture of cryolite",
+    "The liquid aluminium sinks to the bottom of the solution"
+   ],
+   "quote": "a solution of alumina in a molten (940 and 970 °C (1,720 and 1,780 °F)) mixture of cryolite",
+   "link": "how",
+   "point": "Their method depended on electricity.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Luftaufnahmen Nordseekueste 2012-05-by-RaBoe-478.jpg",
+   "quotes": [
+    "Electric power represents about 20 to 40% of the cost of producing aluminium",
+    "Aluminium production consumes roughly 5% of electricity generated in the United States",
+    "none has turned out to be economically feasible"
+   ],
+   "quote": "Electric power represents about 20 to 40% of the cost of producing aluminium",
+   "link": "effect",
+   "point": "The same process is still used today, and it has a cost.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Austin A40 Roadster ca 1951.jpg",
+   "quotes": [
+    "The density of aluminium is 2.70 g/cm, about one-third that of steel",
+    "Pure aluminium is quite soft and lacking in strength",
+    "aluminium alloys have yield strengths ranging from 200 MPa to 600 MPa"
+   ],
+   "quote": "The density of aluminium is 2.70 g/cm, about one-third that of steel",
+   "link": "effect",
+   "point": "Why is it worth so much effort?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Ein Streifen Alufolie.jpg",
+   "quotes": [
+    "aluminium forms a thin oxide layer (~5 nm at room temperature) that protects the metal from further corrosion"
+   ],
+   "quote": "aluminium forms a thin oxide layer (~5 nm at room temperature) that protects the metal from further corrosion",
+   "link": "contrast",
+   "point": "Its attraction to oxygen, once the great obstacle, is now an advantage.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "A drinks can made of thin metal",
+   "hasUncertainty": true,
+   "A1-A2": "You drink from a metal can and then throw it away. The metal is aluminium, and it is cheap. The ground under our feet is full of it. But people did not know about it until 1825. By then, they had used gold and iron for thousands of years. Why?",
+   "B1-B2": "We drink from an aluminium can and throw it away without a thought. It is the most abundant metal in the Earth's crust. Yet its discovery was announced in 1825, thousands of years after people began using iron and gold. Why did it take so long?",
+   "C1-C2": "We discard aluminium cans without a second thought. It is the most abundant metal in the Earth's crust, yet its discovery was announced as recently as 1825, millennia after humans had mastered iron and gold. How could something so plentiful remain unnoticed?"
+  },
+  {
+   "caption": "From rock to metal in a museum box",
+   "hasUncertainty": true,
+   "A1-A2": "Gold lies in the ground as gold, and people can see it. Aluminium is different. It joins with oxygen very easily, and then it is not a metal any more. It is part of a rock. Even some red and blue jewels, rubies and sapphires, have aluminium in them.",
+   "B1-B2": "Gold can be found as a shining metal, but aluminium almost never can. It combines very easily with oxygen and becomes part of ordinary rock. Even precious stones such as rubies and sapphires contain it. People had been looking at it for centuries.",
+   "C1-C2": "Whereas gold occurs as a gleaming metal, aluminium virtually never does. Its affinity for oxygen is so strong that it becomes locked inside rocks as a compound. Even rubies and sapphires contain it: people had been admiring aluminium unawares for centuries."
+  },
+  {
+   "caption": "The chemist Friedrich Wöhler",
+   "hasUncertainty": true,
+   "A1-A2": "To see the metal, someone had to pull it away from the oxygen. In 1825, the Danish scientist Hans Christian Ørsted said he had done it. Two years later, Friedrich Wöhler wrote about his own way. But they could make just very little.",
+   "B1-B2": "To obtain the metal, scientists had to separate it from oxygen, and that was extremely difficult. In 1825, the Danish scientist Hans Christian Ørsted announced that he had succeeded. In 1827, Friedrich Wöhler published his own method.",
+   "C1-C2": "Obtaining the metal meant prising it away from oxygen, a formidable challenge for early chemists. In 1825, the Danish physicist Hans Christian Ørsted announced its discovery, and in 1827 Friedrich Wöhler published a process of his own."
+  },
+  {
+   "caption": "Charles Martin Hall, American engineer",
+   "hasUncertainty": false,
+   "A1-A2": "A French factory began to make the metal in 1856, but it was still not something for everyone. Then, in 1886, two men found a much better way: Paul Héroult in France and Charles Martin Hall in America. They did not work together.",
+   "B1-B2": "In 1856, a French chemist started the first industrial production, but aluminium was still far from an everyday material. The real change came in 1886. Paul Héroult in France and Charles Martin Hall in America independently developed the same process.",
+   "C1-C2": "Industrial production commenced in France in 1856, yet aluminium remained far from commonplace. The breakthrough came in 1886, when Paul Héroult in France and Charles Martin Hall in America, working independently, arrived at essentially the same process."
+  },
+  {
+   "caption": "Aluminium blocks at a factory, 1968",
+   "hasUncertainty": false,
+   "A1-A2": "Their secret was electricity. First, a white powder is made from the rock. Next, it goes into a very, very hot liquid. Then a strong electric current runs through it and pulls the metal away from the oxygen. The metal sinks to the bottom.",
+   "B1-B2": "Their method depended on electricity. A white powder made from the rock is dissolved in an extremely hot liquid, at 940 to 970 °C. A powerful electric current then separates the metal from the oxygen, and liquid aluminium sinks to the bottom.",
+   "C1-C2": "Their process relied on electricity. Alumina, a powder refined from the ore, is dissolved in a molten mineral mixture at 940 to 970 °C. A powerful current then severs the bond with oxygen, and liquid aluminium accumulates at the bottom."
+  },
+  {
+   "caption": "Red waste from making aluminium",
+   "hasUncertainty": true,
+   "A1-A2": "We still make it this way, and it is not free for nature. It uses a huge amount of electricity: about 5 percent of all the power made in the United States. It also leaves red waste, like the lake in this photo. Nobody has found a cheaper way.",
+   "B1-B2": "The same process is still used today, and it has a cost. It consumes roughly 5 percent of all the electricity generated in the United States. It also leaves large amounts of red waste, as this photo shows. Researchers have not found a cheaper method.",
+   "C1-C2": "The process endures today, though at a price. It devours roughly 5 percent of the electricity generated in the United States and leaves vast quantities of red residue. Alternatives have been investigated, but none has proved economically viable."
+  },
+  {
+   "caption": "A 1950s car with an aluminium body",
+   "hasUncertainty": true,
+   "A1-A2": "So why do we want it so much? It is very light, about three times lighter than steel. By itself it is soft. But with a little of another metal in it, it becomes many times stronger. That is why it is good for cars, planes and buildings.",
+   "B1-B2": "Why is it worth so much effort? Aluminium weighs about a third as much as steel. The pure metal is rather soft, but when small amounts of other metals are added, it becomes many times stronger. That makes it ideal for vehicles, aircraft and buildings.",
+   "C1-C2": "Why go to such lengths? Aluminium has about one-third the density of steel. Although soft when pure, it becomes many times stronger once alloyed with other metals, a combination of lightness and strength that is crucial in aircraft and vehicles."
+  },
+  {
+   "caption": "A piece of thin aluminium foil",
+   "hasUncertainty": false,
+   "A1-A2": "Oxygen, the old problem, now helps us. When air touches the metal, a very thin skin forms on it at once. You cannot see it. It keeps water and air away from the metal below. Iron slowly breaks down in the rain, but aluminium stays bright.",
+   "B1-B2": "Its attraction to oxygen, once the great obstacle, is now an advantage. When the metal meets air, an extremely thin layer forms on its surface. This invisible skin protects the metal below from air and water, so it does not rust as iron does.",
+   "C1-C2": "Paradoxically, the affinity for oxygen that once concealed the metal now preserves it. On contact with air, aluminium acquires an oxide layer a few millionths of a millimetre thick, which shields the metal beneath from further corrosion by water or air."
+  }
+ ],
+ "closing": {
+  "file": "File:Waste bins recyclable.jpg",
+  "quotes": [
+   "the mass production of aluminium led to its extensive use in industry and everyday life",
+   "Because of its strong affinity for oxygen, aluminium is almost never found in the elemental state"
+  ],
+  "quote": "the mass production of aluminium led to its extensive use in industry and everyday life",
+  "link": "effect",
+  "point": "So aluminium was never rare.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Recycling bins, one for aluminium",
+  "hasUncertainty": true,
+  "A1-A2": "So nobody found aluminium because it never looked like a metal. It was in the rocks all the time, held by oxygen. People needed strong electricity to set it free. Think of that the next time you hold an empty can. It was not easy to make.",
+  "B1-B2": "So aluminium was never rare. It was hidden, because oxygen held it inside ordinary rock, and chemists needed a powerful electric current to release it in large quantities. An empty can may look worthless, but it contains a great deal of energy.",
+  "C1-C2": "Aluminium eluded discovery, then, not because it was scarce but because it was disguised. Oxygen kept it imprisoned in rock until electricity could liberate it on an industrial scale. The can we so casually discard represents a considerable quantity of energy."
+ },
+ "headlines": {
+  "A1-A2": [
+   "The Metal That Hid in Plain Sight",
+   "Why Nobody Saw the Most Common Metal"
+  ],
+  "B1-B2": [
+   "The Common Metal Nobody Could Find",
+   "How Aluminium Hid Under Our Feet"
+  ],
+  "C1-C2": [
+   "The Abundant Metal That Escaped Notice",
+   "How Electricity Freed a Hidden Metal"
+  ]
+ },
+ "glossary": []
+}

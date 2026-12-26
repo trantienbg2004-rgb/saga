@@ -346,6 +346,7 @@ async function runRealStagingBenchmark({
   } : null)
   const queue = JSON.parse(await fs.readFile(DEFAULT_QUEUE, 'utf8'))
   let candidates = selectRepresentativeCandidates(queue.items || [], limit, offset)
+  if (process.env.SAGA_DESK_DIR) candidates = JSON.parse(fsSync.readFileSync('.desk/titles.json', 'utf8')).map(t => queue.items.find(i => i.title === t && i.status === 'pending')).filter(Boolean)
   if (includeOpenSources) {
     const openCands = await fetchOpenSourceCandidates({ fetchImpl: countingFetch, maxPerSource: 2, verifiedOnly: true })
     if (openCands.length) {
@@ -379,7 +380,7 @@ async function runRealStagingBenchmark({
       poolFile: isolatedPoolFile,
       targetReady: candidates.length,
       maxScan: candidates.length,
-      maxRuntimeMs: 8 * 60_000,
+      maxRuntimeMs: (process.env.SAGA_DESK_DIR ? 26 : 8) * 60_000,
       minPhotos: 5,
       includeOpenSources: false,
       fetchImpl: countingFetch,

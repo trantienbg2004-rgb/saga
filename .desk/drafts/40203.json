@@ -1,0 +1,260 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why did the Hubble telescope first see blurred stars, and how was it saved?",
+ "answer": "A badly assembled test device gave its mirror the wrong shape, but the error was so exact that astronauts could cancel it with matching optics.",
+ "steps": [
+  {
+   "file": "File:Hubble Space Telescope (27946391011).jpg",
+   "quotes": [
+    "successfully launched Hubble on April 24, 1990",
+    "outside the distortion of Earth's atmosphere allows it to capture extremely high-resolution images",
+    "Analysis of the flawed images"
+   ],
+   "quote": "successfully launched Hubble on April 24, 1990",
+   "link": "scene",
+   "point": "On April 24, 1990, the shuttle Discovery carried the Hubble Space Telescope into orbit.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Hubble 2009 close-up 2.jpg",
+   "quotes": [
+    "the outer perimeter was too flat by about 2200 nanometers",
+    "focuses on a different point from the light reflecting off its center"
+   ],
+   "quote": "the outer perimeter was too flat by about 2200 nanometers",
+   "link": "cause",
+   "point": "The main mirror had the wrong shape.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "One lens was out of position by 1.3 mm",
+    "The incorrect assembly of this device resulted in the mirror being ground very precisely but to the wrong shape"
+   ],
+   "quote": "One lens was out of position by 1.3 mm",
+   "link": "cause",
+   "point": "The mistake began with a testing device.",
+   "follows": "because of the step before",
+   "photoSearch": "Hubble mirror polishing"
+  },
+  {
+   "file": "File:Nancy Grace Roman with Space Telescope Model in 1966 (27154772837).jpg",
+   "quotes": [
+    "a few tests using conventional null correctors correctly reported spherical aberration. But these results were dismissed",
+    "relying totally on test results from a single instrument"
+   ],
+   "quote": "a few tests using conventional null correctors correctly reported spherical aberration. But these results were dismissed",
+   "link": "cause",
+   "point": "There had been warning signs.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Hubble Space Telescope in Orion.jpg",
+   "quotes": [
+    "it would have been impossible to replace the mirror in orbit",
+    "Many feared that Hubble would be abandoned",
+    "The design of the telescope had always incorporated servicing missions"
+   ],
+   "quote": "it would have been impossible to replace the mirror in orbit",
+   "link": "contrast",
+   "point": "Many feared that Hubble would be abandoned.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Feustel moving COSTAR.jpg",
+   "quotes": [
+    "exactly the same error but in the opposite sense",
+    "effectively acting as \"spectacles\" to correct the spherical aberration"
+   ],
+   "quote": "exactly the same error but in the opposite sense",
+   "link": "how",
+   "point": "The solution came from the mistake itself.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Upgrading Hubble during SM1.jpg",
+   "quotes": [
+    "An inverse error built into their surfaces could completely cancel the aberration of the primary",
+    "and so required an external correction device",
+    "Servicing Mission 1 in 1993"
+   ],
+   "quote": "An inverse error built into their surfaces could completely cancel the aberration of the primary",
+   "link": "effect",
+   "point": "Astronauts visited Hubble in 1993 with two kinds of repair.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Pillars of creation 2014 HST WFC3-UVIS full-res denoised.jpg",
+   "quotes": [
+    "This meant COSTAR was no longer required, since all new instruments had built-in correction for the main mirror aberration"
+   ],
+   "quote": "This meant COSTAR was no longer required, since all new instruments had built-in correction for the main mirror aberration",
+   "link": "effect",
+   "point": "That separate device had a limited life.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Hubble above the Earth, 1997",
+   "hasUncertainty": true,
+   "A1-A2": "On April 24, 1990, the space shuttle Discovery carried the Hubble Space Telescope into space. High above the air, it should get much clearer pictures than telescopes on the ground. But its first pictures were not clear. What had gone wrong?",
+   "B1-B2": "On April 24, 1990, the shuttle Discovery carried the Hubble Space Telescope into orbit. High above the air around the Earth, it was meant to take extremely sharp images. Instead, its first pictures were blurred. What had gone wrong up there?",
+   "C1-C2": "Space Shuttle Discovery carried Hubble into orbit on April 24, 1990. Beyond the distortion of Earth's atmosphere, the telescope was expected to deliver exceptionally sharp images. Instead, the initial pictures were flawed, and analysts began investigating the cause."
+  },
+  {
+   "caption": "The Hubble Space Telescope, 2009",
+   "hasUncertainty": true,
+   "A1-A2": "The problem was the main mirror. It was very smooth, but its shape was wrong. The outer edge was too flat by about 1/450 of a millimeter. So light from the edge and light from the center did not meet at the same point, and stars looked unclear.",
+   "B1-B2": "The main mirror had the wrong shape. Its surface was extremely smooth, but the outer edge was too flat by about 1/450 of a millimeter. As a result, light from the edge met at a different point from light reflected by the center.",
+   "C1-C2": "The primary mirror was to blame. Although smooth to about 10 nanometers, it was too flat around the perimeter by about 1/450 of a millimeter. Light reflected from the edge consequently focused at a different point from light striking the center."
+  },
+  {
+   "caption": "Polishing the main mirror of Hubble",
+   "hasUncertainty": false,
+   "A1-A2": "How can such a good mirror have the wrong shape? The makers used a special tool to test it as they worked. But the tool was not put together correctly. One lens was 1.3 millimeters out of place. So they made the wrong shape very well.",
+   "B1-B2": "The mistake began with a testing device. The company used it to check the shape of the mirror during the final stage of the work. However, one lens inside it was 1.3 millimeters out of position, so the mirror was made very precisely in the wrong shape.",
+   "C1-C2": "A commission traced the error to a custom-built testing device. One of its lenses sat 1.3 millimeters out of position, so the manufacturer, Perkin-Elmer, trusted its readings and ground the mirror with extraordinary precision to the wrong shape."
+  },
+  {
+   "caption": "An early model of the telescope, 1966",
+   "hasUncertainty": true,
+   "A1-A2": "There were signs that something was wrong. A few tests with normal tools showed the problem. But the makers believed that the new tool was better, so they did not listen. NASA made a mistake too. It trusted the results of just one tool.",
+   "B1-B2": "There had been warning signs. A few tests with ordinary instruments had correctly shown the error, but the results were dismissed because the new device was considered more accurate. NASA was later criticized for trusting a single instrument.",
+   "C1-C2": "Warnings had surfaced during manufacture. A few conventional tests correctly detected the flaw, yet the results were dismissed because the custom device was considered more accurate. NASA was subsequently criticized for relying totally on a single instrument."
+  },
+  {
+   "caption": "Hubble crossing the night sky",
+   "hasUncertainty": false,
+   "A1-A2": "Many people feared that Hubble was lost. A second mirror was ready on Earth, but no one could change the mirror in space. Bringing the telescope home would cost too much and take too long. But there was hope, because astronauts could visit it.",
+   "B1-B2": "Many feared that Hubble would be abandoned. A second mirror existed on Earth, but it was impossible to replace the mirror in orbit, and bringing the telescope home was too expensive. Fortunately, Hubble had been designed for visits by astronauts.",
+   "C1-C2": "Many feared the telescope would be abandoned. A back-up mirror existed, but installing it in orbit was impossible, and returning Hubble to Earth was too expensive and time-consuming. One advantage remained: the design had always incorporated servicing missions."
+  },
+  {
+   "caption": "The box with the correcting optics",
+   "hasUncertainty": true,
+   "A1-A2": "Then scientists had a smart idea. The mirror was wrong, but it was wrong in a very exact way. So they could measure the mistake. They planned new parts with the same mistake, but the other way around. The parts would work like glasses for Hubble.",
+   "B1-B2": "The solution came from the mistake itself. Because the mirror was wrong in such a precise way, scientists could measure the error exactly. They designed new parts with the same error in the opposite direction, which would work like a pair of glasses.",
+   "C1-C2": "Precision, oddly enough, offered the remedy. Because the mirror had been ground so exactly to the wrong shape, astronomers could calculate the error and design optical components containing the identical flaw in reverse, effectively acting as spectacles."
+  },
+  {
+   "caption": "Astronauts install the correcting optics",
+   "hasUncertainty": true,
+   "A1-A2": "In 1993, astronauts flew up to Hubble. They changed one camera for a new one. It had small mirrors inside that corrected the mistake. The other tools on the telescope did not have such mirrors. So they needed a separate part to correct the light.",
+   "B1-B2": "Astronauts visited Hubble in 1993 with two kinds of repair. A new camera had the opposite error built into its own small mirrors, so it cancelled the problem. The other instruments had no such mirrors and needed a separate device.",
+   "C1-C2": "The 1993 servicing mission required two distinct remedies. A replacement camera carried the inverse error on its internal relay mirrors, cancelling the flaw completely. The remaining instruments lacked such surfaces and therefore depended on an external device."
+  },
+  {
+   "caption": "Pillars of Creation, seen by Hubble",
+   "hasUncertainty": false,
+   "A1-A2": "Hubble did not need the extra part for ever. When astronauts came back, they brought new tools, and these could correct the light by themselves. After a visit in March 2002, all of the tools could do this. So the extra part had no more work to do.",
+   "B1-B2": "That separate device had a limited life. On later visits, astronauts replaced the old instruments with new ones that corrected the error themselves. After the mission of March 2002, all of them could do this, so the device was no longer required.",
+   "C1-C2": "The external device eventually became redundant. Successive missions replaced the original instruments with successors containing built-in correction, and once the Advanced Camera for Surveys was installed in March 2002, the separate optics were no longer required."
+  }
+ ],
+ "closing": {
+  "file": "File:Horsehead-Hubble.jpg",
+  "quotes": [
+   "The incorrect assembly of this device resulted in the mirror being ground very precisely but to the wrong shape",
+   "exactly the same error but in the opposite sense",
+   "was launched into low Earth orbit in 1990 on STS-31 and remains in operation"
+  ],
+  "quote": "The incorrect assembly of this device resulted in the mirror being ground very precisely but to the wrong shape",
+  "link": "effect",
+  "point": "Hubble's first images were blurred because a faulty testing device had given its mirror the wrong shape.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "The Horsehead Nebula, seen by Hubble",
+  "hasUncertainty": false,
+  "A1-A2": "So why did Hubble first see unclear stars? A bad test tool gave its mirror the wrong shape. And how was it saved? The mistake was so exact that scientists could make glasses to fit it. Hubble went up in 1990, and it is still working.",
+  "B1-B2": "Hubble's first images were blurred because a faulty testing device had given its mirror the wrong shape. It was saved because that error was so exact that scientists could correct it with matching parts. Launched in 1990, it is still in operation.",
+  "C1-C2": "Hubble's vision was blurred by a wrongly assembled testing device and rescued by the very exactness of the resulting mistake. An error measured so precisely could be cancelled by its opposite. Launched in 1990, the telescope remains in operation."
+ },
+ "headlines": {
+  "A1-A2": [
+   "The Space Telescope That Needed Glasses",
+   "Why Hubble Could Not See Clearly"
+  ],
+  "B1-B2": [
+   "Why Hubble First Saw Blurred Stars",
+   "The Telescope That Got Its Own Glasses"
+  ],
+  "C1-C2": [
+   "The Exact Mistake That Blurred Hubble",
+   "How an Exact Error Rescued Hubble"
+  ]
+ },
+ "glossary": [
+  {
+   "surface": "orbit",
+   "lemma": "orbit",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈɔːbɪt/",
+   "vi_context": "quỹ đạo",
+   "en_def": "The path of an object that moves around a planet or star.",
+   "cefr": "B2"
+  },
+  {
+   "surface": "lens",
+   "lemma": "lens",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/lenz/",
+   "vi_context": "thấu kính",
+   "en_def": "A curved piece of glass that bends light.",
+   "cefr": "B2"
+  },
+  {
+   "surface": "optics",
+   "lemma": "optics",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈɒptɪks/",
+   "vi_context": "bộ phận quang học",
+   "en_def": "Mirrors and lenses that guide light in an instrument.",
+   "cefr": "C1"
+  },
+  {
+   "surface": "nanometer",
+   "lemma": "nanometer",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈnænəʊˌmiːtə/",
+   "vi_context": "nanômét",
+   "en_def": "One billionth of a meter.",
+   "cefr": "C2"
+  },
+  {
+   "surface": "spectacles",
+   "lemma": "spectacles",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/ˈspektəklz/",
+   "vi_context": "kính mắt",
+   "en_def": "Glasses that help a person see clearly.",
+   "cefr": "C1"
+  },
+  {
+   "surface": "perimeter",
+   "lemma": "perimeter",
+   "type": "word",
+   "pos": "noun",
+   "ipa": "/pəˈrɪmɪtə/",
+   "vi_context": "vành ngoài",
+   "en_def": "The outer edge of an area or shape.",
+   "cefr": "C1"
+  }
+ ]
+}

@@ -1,0 +1,218 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did a broken stone help people read hieroglyphs again?",
+ "answer": "It carried one message in three kinds of writing, so scholars could start from the Greek, find the royal names and work out the signs one by one.",
+ "steps": [
+  {
+   "file": "File:Rosetta-stone-display-in-1985.jpg",
+   "quotes": [
+    "the Rosetta Stone is its most-visited single object",
+    "eventually allowed Jean-François Champollion to solve the puzzle"
+   ],
+   "quote": "the Rosetta Stone is its most-visited single object",
+   "link": "scene",
+   "point": "In the British Museum, the most visited object is a damaged piece of grey stone.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Historical cannons in Rosetta.JPG",
+   "quotes": [
+    "used as building material in the construction of Fort Julien near the town of Rashid (Rosetta) in the Nile Delta",
+    "It was found there in July 1799 by French army officer Pierre-François Bouchard"
+   ],
+   "quote": "used as building material in the construction of Fort Julien near the town of Rashid (Rosetta) in the Nile Delta",
+   "link": "how",
+   "point": "The stone survived largely by chance.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Rosetta Stone BW.jpeg",
+   "quotes": [
+    "The top and middle texts are in Ancient Egyptian using hieroglyphic and Demotic scripts, respectively, while the bottom is in Ancient Greek",
+    "The decree has only minor differences across the three versions"
+   ],
+   "quote": "The top and middle texts are in Ancient Egyptian using hieroglyphic and Demotic scripts, respectively, while the bottom is in Ancient Greek",
+   "link": "how",
+   "point": "Its significance was soon obvious, because the stone contains three types of writing.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:PepiII-DecreeOfOfficialExactionForTempleOfMin MetropolitanMuseum.png",
+   "quotes": [
+    "a copy was to be placed in every temple, inscribed in the \"language of the gods\" (Egyptian hieroglyphs), the \"language of documents\" (Demotic), and the \"language of the Greeks\"",
+    "officially crowned at Memphis at the age of 12"
+   ],
+   "quote": "a copy was to be placed in every temple, inscribed in the \"language of the gods\" (Egyptian hieroglyphs), the \"language of documents\" (Demotic), and the \"language of the Greeks\"",
+   "link": "cause",
+   "point": "Why repeat it three times?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "His work was believed to be authoritative, yet it was misleading in many ways",
+    "Ancient Greek was widely known to scholars",
+    "both focusing on the middle text and assuming that the script was alphabetical"
+   ],
+   "quote": "His work was believed to be authoritative, yet it was misleading in many ways",
+   "link": "contrast",
+   "point": "Scholars were familiar with ancient Greek, so they could soon translate that version.",
+   "follows": "because of the step before",
+   "photoSearch": "Egyptian hieroglyphs temple wall relief"
+  },
+  {
+   "file": "File:DemoticScriptsRosettaStoneReplica.jpg",
+   "quotes": [
+    "They attempted to identify the points where Greek names ought to occur within this unknown text, by comparing it with the Greek",
+    "he had successfully identified five names",
+    "more than half of which were correct"
+   ],
+   "quote": "They attempted to identify the points where Greek names ought to occur within this unknown text, by comparing it with the Greek",
+   "link": "how",
+   "point": "The first breakthrough came from names, which sound similar in different languages.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "he discovered the phonetic characters p t o l m e s",
+    "as many as 80 similarities between the hieroglyphic and demotic texts",
+    "Young might look for cartouches that ought to contain Greek names"
+   ],
+   "quote": "he discovered the phonetic characters p t o l m e s",
+   "link": "how",
+   "point": "Next, the English scientist Thomas Young examined the hieroglyphs.",
+   "follows": "because of the step before",
+   "photoSearch": "Thomas Young scientist portrait"
+  },
+  {
+   "file": "File:Champollion table.jpg",
+   "quotes": [
+    "Champollion identified the phonetic characters k l e o p a t r a",
+    "he quickly constructed an alphabet of phonetic hieroglyphic characters"
+   ],
+   "quote": "Champollion identified the phonetic characters k l e o p a t r a",
+   "link": "effect",
+   "point": "Young made no further progress, but the French teacher Jean-François Champollion did.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "a hypothesis confirmed in 1823, when he identified the names of pharaohs Ramesses and Thutmose written in cartouches at Abu Simbel",
+    "Champollion drew on many other texts to develop an Ancient Egyptian grammar and a hieroglyphic dictionary"
+   ],
+   "quote": "a hypothesis confirmed in 1823, when he identified the names of pharaohs Ramesses and Thutmose written in cartouches at Abu Simbel",
+   "link": "evidence",
+   "point": "Perhaps these symbols were used just for foreign names?",
+   "follows": "because of the step before",
+   "photoSearch": "Abu Simbel temple Ramesses"
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Visitors look at the stone in 1985",
+   "hasUncertainty": true,
+   "A1-A2": "At the British Museum, more people visit one grey stone than any other object. It is broken, and its text is about a king and his priests. But for hundreds of years, nobody could read the old writing of Egypt. How did this stone change that?",
+   "B1-B2": "In the British Museum, the most visited object is a damaged piece of grey stone. Its message, a formal statement about a young king, is not very exciting. Yet it enabled scholars to read ancient Egyptian writing, a skill lost for centuries. How?",
+   "C1-C2": "The British Museum's most visited object is a fractured slab of grey stone bearing a rather tedious decree in honour of a king. Yet it enabled scholars to decipher Egyptian writing after centuries of futile attempts. How did it accomplish that?"
+  },
+  {
+   "caption": "Copy of the stone in Rosetta, Egypt",
+   "hasUncertainty": true,
+   "A1-A2": "The stone was almost lost. Long ago it probably stood in a temple. Later, builders used it as an ordinary block in a fort near the town of Rosetta. In 1799, a French army officer found it there. He was in Egypt because of a war.",
+   "B1-B2": "The stone survived largely by chance. It was originally displayed in a temple, but later it was used as building material in a fort near the town of Rosetta. In July 1799, during a French invasion of Egypt, an army officer discovered it there.",
+   "C1-C2": "Its survival was largely fortuitous. Originally displayed in a temple, the slab was subsequently incorporated into a fortress near the town of Rosetta as mere building material. There, in July 1799, an officer of the invading French army stumbled upon it."
+  },
+  {
+   "caption": "The three texts on the stone",
+   "hasUncertainty": true,
+   "A1-A2": "People soon saw why the stone was special. It has three kinds of writing. At the top are hieroglyphs. In the middle is another Egyptian writing, called Demotic. At the bottom is Greek. The message is almost the same in all three.",
+   "B1-B2": "Its significance was soon obvious, because the stone contains three types of writing. Hieroglyphs are at the top, another Egyptian script called Demotic is in the middle, and ancient Greek is at the bottom. The three versions are almost identical.",
+   "C1-C2": "Its significance was readily apparent, for the polished surface bears three distinct scripts. Hieroglyphs occupy the top, another Egyptian script known as Demotic the middle, and ancient Greek the bottom. The versions diverge merely in minor details."
+  },
+  {
+   "caption": "A much older Egyptian order on stone",
+   "hasUncertainty": false,
+   "A1-A2": "Why did they write it three times? In 196 BC, the king of Egypt was a boy, and his government spoke Greek. He needed the help of the priests. So the message was in the writing of the gods, of daily documents and of the Greeks.",
+   "B1-B2": "Why repeat it three times? In 196 BC, Egypt had a teenage king and a government that spoke Greek. He depended on the support of the powerful Egyptian priests. The text therefore appeared in the language of the gods, of documents and of the Greeks.",
+   "C1-C2": "The repetition had political motives. In 196 BC, Egypt had an adolescent monarch whose Greek-speaking administration courted the influential Egyptian priesthood. The decree was thus inscribed in the languages of the gods, of documents and of the Greeks."
+  },
+  {
+   "caption": "Hieroglyphs on an Egyptian wall",
+   "hasUncertainty": true,
+   "A1-A2": "Scholars could read the Greek, so they knew the message. But they still could not read the hieroglyphs. The signs look like small pictures of birds, eyes and hands. A very old book about them was wrong in many ways, and it did not help.",
+   "B1-B2": "Scholars were familiar with ancient Greek, so they could soon translate that version. The hieroglyphs remained a mystery, however. They resembled small pictures, and an ancient book that claimed to explain them had misled researchers for centuries.",
+   "C1-C2": "Since scholars knew ancient Greek, the content was soon established, but the hieroglyphs remained impenetrable. Their pictorial appearance was deceptive, and a supposedly authoritative treatise from the 5th century had misled researchers ever since."
+  },
+  {
+   "caption": "Demotic writing on a copy of the stone",
+   "hasUncertainty": true,
+   "A1-A2": "The first step was to look for names. A name sounds almost the same in every language. Two scholars looked at the middle text and found the places where names should be. One of them found five names, such as Ptolemy and Alexander.",
+   "B1-B2": "The first breakthrough came from names, which sound similar in different languages. Two scholars compared the middle text with the Greek version to discover where names should occur. By 1802, one of them had identified five, including Alexander.",
+   "C1-C2": "Proper names yielded the first breakthrough, since their pronunciation varies little between languages. Two scholars compared the Demotic text with the Greek to pinpoint where names ought to occur, and by 1802 one had identified five, among them Alexander."
+  },
+  {
+   "caption": "Thomas Young, who read a royal name",
+   "hasUncertainty": true,
+   "A1-A2": "Then the Englishman Thomas Young looked at the hieroglyphs. Some signs had a line drawn around them, like a ring. He was told that a king's name might be inside. He was able to read the sounds of one name there: Ptolemy.",
+   "B1-B2": "Next, the English scientist Thomas Young examined the hieroglyphs. Certain groups of symbols were surrounded by a ring, and a fellow scholar suggested that these might represent foreign names. Young managed to connect one group with the sounds of \"Ptolemy\".",
+   "C1-C2": "The English scientist Thomas Young then scrutinised the hieroglyphs. Advised that symbols enclosed in an oval might denote foreign names, he equated one group with the sounds of \"Ptolemy\". He also detected some 80 resemblances between both Egyptian scripts."
+  },
+  {
+   "caption": "Champollion's table of signs, 1822",
+   "hasUncertainty": false,
+   "A1-A2": "Young stopped there, but a French teacher went further. In 1822, Jean-François Champollion saw another stone with the name Cleopatra. Now he had two names to compare. He used their sounds to make a list of signs, like an alphabet.",
+   "B1-B2": "Young made no further progress, but the French teacher Jean-François Champollion did. In 1822, he examined copies of another inscription, which included the name Cleopatra. By comparing several names, he constructed an alphabet of symbols that represented sounds.",
+   "C1-C2": "Young progressed no further, but Jean-François Champollion, a French teacher, did. In 1822, he examined another inscription containing the name Cleopatra. Comparing it with the names on the stone, he constructed an alphabet of phonetic signs."
+  },
+  {
+   "caption": "Abu Simbel, where old names were found",
+   "hasUncertainty": false,
+   "A1-A2": "Were the signs used like this just for foreign names? Champollion looked at much older writing from Abu Simbel. There he found Egyptian kings: Ramesses and Thutmose. So it worked for Egyptian names too. Later he wrote a grammar and a dictionary.",
+   "B1-B2": "Perhaps these symbols were used just for foreign names? In 1823, Champollion tested his theory on far older texts from Abu Simbel and recognised two Egyptian kings, Ramesses and Thutmose. He then went on to produce a grammar and a dictionary.",
+   "C1-C2": "Were phonetic signs reserved for foreign names? In 1823, Champollion refuted that by recognising the pharaohs Ramesses and Thutmose in far older inscriptions from Abu Simbel. Drawing on many other texts, he then compiled a grammar and a dictionary."
+  }
+ ],
+ "closing": {
+  "file": "File:Rosetta Stone.JPG",
+  "quotes": [
+   "provided critical missing information, gradually revealed by a succession of scholars",
+   "The Greek text on the Rosetta Stone provided the starting point"
+  ],
+  "quote": "provided critical missing information, gradually revealed by a succession of scholars",
+  "link": "effect",
+  "point": "So the stone did not simply reveal the answer.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "The Rosetta Stone in London",
+  "hasUncertainty": true,
+  "A1-A2": "So the stone did not teach people everything at once. It gave them a place to start: one message, in three kinds of writing. Several people then worked for more than twenty years, from one name to the next, until old Egypt could speak again.",
+  "B1-B2": "So the stone did not simply reveal the answer. It provided a starting point: a familiar text beside two mysterious ones. It then required several scholars and more than two decades to progress from a few royal names to an entire written language.",
+  "C1-C2": "The stone, then, was less a solution than a point of departure. It juxtaposed an intelligible text with two inscrutable ones, and successive scholars laboured for more than two decades to advance from a handful of royal names to an entire written language."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How a Broken Stone Taught Us to Read",
+   "The Stone That Opened a Lost Language"
+  ],
+  "B1-B2": [
+   "How a Broken Stone Gave Egypt Its Voice",
+   "The Broken Stone That Solved a Mystery"
+  ],
+  "C1-C2": [
+   "The Broken Stone That Unlocked Egypt",
+   "How One Dull Decree Unlocked Hieroglyphs"
+  ]
+ },
+ "glossary": []
+}

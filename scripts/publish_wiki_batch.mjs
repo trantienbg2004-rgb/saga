@@ -2500,6 +2500,7 @@ export function planResidualPageChoices(variants,errors,absGate,sourceTitle=''){
 // Targets are enforced by the patch application, not merely by the model prompt.
 // The editor can only fill named prose slots. Keep citations and photo bindings local.
 export function pairedCopyEdit(variants,outline,targets,errors,evidence,{wholePages=false}={}){
+ if(process.env.SAGA_DESK_DIR)console.log('[desk] copy edit '+JSON.stringify(errors).slice(0,900))
  const fields={},facts=new Map(),segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
  for(const [level,target] of Object.entries(targets)){
   const v=variants[level]
@@ -4761,7 +4762,25 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
   if(editorialCacheKey&&cache)cache.set('editorial',editorialCacheKey,{})
   return {...reject(reason,[model]),geminiCalls:writes-replayed}
  }
- for(let fault='',rewritten=false,swapped=false,approved=false;;){
+ // Staging only: a draft written at the desk replaces the first writer request; every check after it is the same.
+ const desk=process.env.SAGA_DESK_DIR
+ if(desk){
+  const fsd=await import('node:fs'),file=path.join('.desk','drafts',source.pageId+'.json')
+  if(!fsd.existsSync(file)){
+   fsd.mkdirSync(desk,{recursive:true})
+   fsd.writeFileSync(path.join(desk,source.pageId+'.json'),JSON.stringify({source:{...source,sections:undefined,paragraphDetails:undefined},evidence,verifiedPhotos}))
+   return reject('Waiting for a desk draft')
+  }
+  if(!model){
+   const hand=JSON.parse(fsd.readFileSync(file,'utf8')),clean=t=>String(t).toLowerCase().replace(/\s+/g,' ')
+   const image=s=>{s.imageId=pool.find(p=>p.fileTitle===s.file)?.imageId||'none';if(s.imageId==='none')console.log('[desk] photo not in the pool: '+s.file)}
+   hand.steps.forEach(image);image(hand.closing)
+   for(const s of [...hand.steps,hand.closing])s.evidenceIds=[...new Set(s.quotes.map(q=>passages.find(p=>clean(p.text).includes(clean(q)))?.id||('missing: '+q)))]
+   for(const s of hand.steps)s.evidenceId=s.evidenceIds[0]
+   draft=withClosing({...hand,steps:groundSteps(hand.steps,passages)});model=hand.model
+  }
+ }
+ for(let fault='',rewritten=Boolean(desk),swapped=false,approved=false;;){
   if(!model||fault){
    const again=fault?'\nYOUR LAST DRAFT WAS REFUSED: '+fault+'. Correct the faulty steps and cards so that each gives its reason or result and serves the question, keep the sound ones, and return the whole feature again. Drop a step that drifts away and put a nearer cause or effect in its place. Last draft: '+JSON.stringify({question:draft.question,answer:draft.answer,steps:draft.steps.slice(0,-1),closing:draft.steps.at(-1),cards:draft.cards?.slice(0,-1),closingCard:draft.cards?.at(-1)}):''
    const reply=await invokeGemini(prompt+again,{...writeOpts,modelChainOverride:DEFAULT_WRITER_MODELS,timeoutMs:WRITER_TIMEOUT_MS,maxOutputTokens:20000}).catch(stopWithoutWriter)

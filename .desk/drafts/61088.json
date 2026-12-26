@@ -1,0 +1,213 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did a disease of cows help to end smallpox?",
+ "answer": "Cowpox was mild but protected people from smallpox; Jenner proved and shared it, and better ways to keep and give the vaccine let the world finish the job.",
+ "steps": [
+  {
+   "file": "File:Vaccination; \"Dr Jenner performing his first vaccination, 17 Wellcome V0018142.jpg",
+   "quotes": [
+    "The term vaccine derives from vacca, the Latin word for cow",
+    "infection with the relatively mild cowpox virus conferred immunity against the deadly smallpox disease"
+   ],
+   "quote": "The term vaccine derives from vacca, the Latin word for cow",
+   "link": "scene",
+   "point": "The word \"vaccine\" comes from \"vacca\", which is Latin for cow.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "Jenner was variolated with the other schoolboys through parish funds, but nearly died due to the seriousness of his infection"
+   ],
+   "quote": "Jenner was variolated with the other schoolboys through parish funds, but nearly died due to the seriousness of his infection",
+   "link": "cause",
+   "point": "Until then, doctors had fought smallpox with smallpox itself.",
+   "follows": "because of the step before",
+   "photoSearch": "variolation smallpox inoculation 18th century"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "He observed that people who caught cowpox while working with cattle were known not to catch smallpox",
+    "Therefore, Jenner was not the first to try cowpox inoculation"
+   ],
+   "quote": "He observed that people who caught cowpox while working with cattle were known not to catch smallpox",
+   "link": "cause",
+   "point": "The solution came from the farm.",
+   "follows": "because of the step before",
+   "photoSearch": "milkmaid cowpox Jenner cow painting"
+  },
+  {
+   "file": "File:Aanbelangend bericht, Lier 1817 (oproep tot inenting tegen kinderpokjes).jpg",
+   "quotes": [
+    "all of at least four whom Jenner deliberately inoculated with smallpox virus resisted it",
+    "he was the first to publish his evidence and distribute vaccine freely"
+   ],
+   "quote": "all of at least four whom Jenner deliberately inoculated with smallpox virus resisted it",
+   "link": "contrast",
+   "point": "What made Jenner different was scientific proof.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:The cow pock.jpg",
+   "quotes": [
+    "there were instances of contaminated vaccine transmitting infections such as erysipelas, tetanus, septicaemia and tuberculosis",
+    "By 1871, parents could be fined for non-compliance"
+   ],
+   "quote": "there were instances of contaminated vaccine transmitting infections such as erysipelas, tetanus, septicaemia and tuberculosis",
+   "link": "contrast",
+   "point": "The vaccine was controversial, as this cartoon from 1802 suggests.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Making the smallpox vaccine (Archives New Zealand R24021257).jpg",
+   "quotes": [
+    "Balmis sailed to Manila in the Philippines and on to Canton and Macao on the Chinese coast",
+    "maintained by arm-to-arm transfer",
+    "vaccine could be dried on ivory points for short-term storage or transport"
+   ],
+   "quote": "Balmis sailed to Manila in the Philippines and on to Canton and Macao on the Chinese coast",
+   "link": "how",
+   "point": "There was also a practical problem: early vaccine could be stored for just a short period.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Smallpox vaccine.jpg",
+   "quotes": [
+    "The development of freeze-dried vaccine in the 1950s made it possible to preserve vaccinia virus for long periods of time without refrigeration"
+   ],
+   "quote": "The development of freeze-dried vaccine in the 1950s made it possible to preserve vaccinia virus for long periods of time without refrigeration",
+   "link": "effect",
+   "point": "The solution came in the 1950s, when scientists developed a freeze-dried vaccine.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Smallpox vaccine injection.jpg",
+   "quotes": [
+    "with a bifurcated needle that holds vaccine solution in the fork",
+    "Vaccination results in a skin lesion that fills with pus and eventually crusts over"
+   ],
+   "quote": "with a bifurcated needle that holds vaccine solution in the fork",
+   "link": "how",
+   "point": "Giving the vaccine was straightforward as well.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Researcher injecting smallpox into chicken eggs--Bangledesh.jpg",
+   "quotes": [
+    "From 1958 to 1977, the World Health Organization (WHO) conducted a global vaccination campaign that eradicated smallpox, making it the only human disease to be eradicated"
+   ],
+   "quote": "From 1958 to 1977, the World Health Organization (WHO) conducted a global vaccination campaign that eradicated smallpox, making it the only human disease to be eradicated",
+   "link": "effect",
+   "point": "With these improvements, the world could act together.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Painting of Jenner's first vaccination",
+   "hasUncertainty": false,
+   "A1-A2": "The word \"vaccine\" comes from \"vacca\", the Latin word for cow. That is not an accident. In 1796, the British doctor Edward Jenner used a cow disease to protect people from smallpox, which killed many. How could a cow disease do that?",
+   "B1-B2": "The word \"vaccine\" comes from \"vacca\", which is Latin for cow. There is a good reason. In 1796, the British doctor Edward Jenner demonstrated that a mild infection from cows could protect people against deadly smallpox. How could one disease prevent another?",
+   "C1-C2": "The word \"vaccine\" derives from \"vacca\", the Latin for cow, and the connection is no coincidence. In 1796, the physician Edward Jenner demonstrated that cowpox, a relatively mild infection, conferred immunity to smallpox. How did it do so?"
+  },
+  {
+   "caption": "Smallpox inoculation before vaccines",
+   "hasUncertainty": true,
+   "A1-A2": "Before that, doctors had a dangerous way to fight smallpox. They gave healthy people a little real smallpox, to protect them later. Jenner had this done as a schoolboy. He became so ill that he nearly died. People needed something safer.",
+   "B1-B2": "Until then, doctors had fought smallpox with smallpox itself. They deliberately infected healthy people with a small amount, hoping to protect them later. Jenner had this treatment as a schoolboy and nearly died. A safer alternative was desperately needed.",
+   "C1-C2": "The existing remedy was itself hazardous. Physicians deliberately infected healthy people with smallpox material in the hope of averting a graver attack later. Jenner endured the procedure as a schoolboy, and the resulting infection nearly killed him."
+  },
+  {
+   "caption": "A milkmaid at work with a cow",
+   "hasUncertainty": false,
+   "A1-A2": "The answer was on the farm. People who worked with cows sometimes caught cowpox, a mild disease. Jenner saw that these people did not get smallpox. Others knew this too. In 1774, a farmer had already given cowpox to his own family.",
+   "B1-B2": "The solution came from the farm. People who worked with cows sometimes caught cowpox, which was mild, and Jenner observed that they did not catch smallpox. He was not the first: in 1774 a farmer had already infected his own family with cowpox on purpose.",
+   "C1-C2": "A crucial clue emerged from the countryside. Jenner observed that people who contracted cowpox while handling cattle seemed impervious to smallpox. He was not the first to exploit this: in 1774 a farmer named Jesty had inoculated his own family."
+  },
+  {
+   "caption": "1817 notice asking parents to vaccinate",
+   "hasUncertainty": true,
+   "A1-A2": "But Jenner did more than others. He tested the idea. He gave people cowpox, and later he gave at least four of them smallpox. None became ill with it. Then he wrote about his results and gave the vaccine to others for free.",
+   "B1-B2": "What made Jenner different was scientific proof. After giving patients cowpox, he exposed at least four of them to real smallpox, and all of them resisted the infection. He then published his evidence in 1798 and distributed the vaccine freely.",
+   "C1-C2": "What distinguished Jenner was evidence. He deliberately exposed at least four vaccinated people to smallpox, and all of them resisted it. He then published his findings in 1798 and distributed the vaccine freely, so that others could verify the method."
+  },
+  {
+   "caption": "1802 cartoon that laughs at the vaccine",
+   "hasUncertainty": true,
+   "A1-A2": "Not everyone was happy. This funny picture from 1802 shows people's fears about cowpox. Some fears were real, because dirty vaccine could carry other diseases. Later, English parents had to vaccinate their babies or pay money, and many were angry.",
+   "B1-B2": "The vaccine was controversial, as this cartoon from 1802 suggests. Some fears were reasonable, because contaminated vaccine could transmit other infections. When England made vaccination compulsory and fined parents who refused, opposition increased.",
+   "C1-C2": "Hostility surfaced early, as this 1802 caricature suggests. Some anxieties were legitimate, since contaminated vaccine occasionally transmitted other infections. Once England began penalising parents who refused, opposition intensified further."
+  },
+  {
+   "caption": "Preparing smallpox vaccine, New Zealand",
+   "hasUncertainty": true,
+   "A1-A2": "There was another problem. The vaccine did not stay good for long. Early doctors often passed it from the arm of one person to the arm of the next. This was slow, and it could pass on other diseases. It was hard to take far away.",
+   "B1-B2": "There was also a practical problem: early vaccine could be stored for just a short period. Doctors often transferred it from one person's arm to the next, which could spread other diseases. Transporting it to distant countries was therefore a challenge.",
+   "C1-C2": "Distribution posed a further obstacle, since early vaccine could be stored merely briefly. It was frequently maintained by arm-to-arm transfer, a practice that occasionally transmitted syphilis, and transporting it over long distances was laborious."
+  },
+  {
+   "caption": "Dried smallpox vaccine and its needle",
+   "hasUncertainty": false,
+   "A1-A2": "The big change came in the 1950s. Scientists learned to freeze and dry the vaccine. In this form it stayed good for a long time, even without a fridge. Now it could go to hot places and small villages far from any hospital.",
+   "B1-B2": "The solution came in the 1950s, when scientists developed a freeze-dried vaccine. In this dry form, it could be preserved for a long time without a fridge. That was a major advantage in hot countries, where keeping medicine cold was hard.",
+   "C1-C2": "The breakthrough arrived in the 1950s with freeze-dried vaccine, which could be preserved for long periods without refrigeration. A treatment that had once depended on a chain of human arms could now withstand long journeys in a small glass vial."
+  },
+  {
+   "caption": "The two-point needle on the skin",
+   "hasUncertainty": false,
+   "A1-A2": "Giving it was simple too. A small needle with two points held a drop of vaccine between them. The nurse pushed it lightly into the skin a few times. Later, a sore place on the arm showed that the vaccine was working.",
+   "B1-B2": "Giving the vaccine was straightforward as well. A needle with two points held a small drop between them, and it was pressed into the skin several times. A painful spot then appeared, which indicated that the vaccine had been effective.",
+   "C1-C2": "Administering it was equally straightforward. A forked needle retained a droplet of vaccine between its two points and punctured the skin several times. The sore that subsequently formed was visible proof that the vaccination had succeeded."
+  },
+  {
+   "caption": "Making the vaccine in Bangladesh",
+   "hasUncertainty": false,
+   "A1-A2": "Then the whole world worked together. From 1958 to 1977, the World Health Organization led a big plan to vaccinate people in many countries. In the end, smallpox was gone. It is the only human disease that people have ended completely.",
+   "B1-B2": "With these improvements, the world could act together. From 1958 to 1977, the World Health Organization conducted a global vaccination campaign, and smallpox was eliminated. It is still the only human disease that has been completely wiped out.",
+   "C1-C2": "Equipped with these tools, governments could finally act in concert. Between 1958 and 1977, the World Health Organization conducted a global campaign that eradicated smallpox, still the only human disease ever to have been eliminated entirely."
+  }
+ ],
+ "closing": {
+  "file": "File:Smallpox vaccine in the Pentagon's health care clinic.jpg",
+  "quotes": [
+   "Cowpox served as a natural vaccine until the modern smallpox vaccine emerged in the 20th century",
+   "the vaccine is still being produced for research"
+  ],
+  "quote": "Cowpox served as a natural vaccine until the modern smallpox vaccine emerged in the 20th century",
+  "link": "effect",
+  "point": "So a cow disease was useful because it was mild, yet it prepared the body to resist something far worse.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "A small bottle of smallpox vaccine",
+  "hasUncertainty": false,
+  "A1-A2": "So how did a cow disease help? It was mild, but it taught the body to fight smallpox. Jenner showed that it worked. Later, others made the vaccine easier to keep and carry. Today, most people never need it, and that is the best result.",
+  "B1-B2": "So a cow disease was useful because it was mild, yet it prepared the body to resist something far worse. Jenner provided the proof, and later scientists made the vaccine easy to store and transport. Today most people never need it, the best sign of success.",
+  "C1-C2": "A cattle disease succeeded, then, because it was mild yet prepared the body for something far deadlier. Jenner supplied the proof; later scientists rendered the vaccine durable and portable. That it is no longer routinely administered is its greatest triumph."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How Cows Helped Us Beat Smallpox",
+   "The Cow Disease That Saved Lives"
+  ],
+  "B1-B2": [
+   "How a Cow Disease Helped Stop Smallpox",
+   "The Word Vaccine Begins With a Cow"
+  ],
+  "C1-C2": [
+   "How a Mild Cow Disease Ended Smallpox",
+   "From Cowpox to the End of Smallpox"
+  ]
+ },
+ "glossary": []
+}

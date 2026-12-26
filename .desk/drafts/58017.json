@@ -1,0 +1,212 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did a wartime radar part end up heating our food?",
+ "answer": "The part made strong short waves that also turn and heat water in food; it took a new use and a safe metal box to bring it into the kitchen.",
+ "steps": [
+  {
+   "file": "File:Panasonic NN-SD69LS 20220410.jpg",
+   "quotes": [
+    "Microwave ovens heat food quickly and efficiently"
+   ],
+   "quote": "Microwave ovens heat food quickly and efficiently",
+   "link": "scene",
+   "point": "You put cold soup in a box, press a button, and two minutes later it is hot, without any flame.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "At the 1933 Chicago World's Fair, Westinghouse demonstrated the cooking of foods between two metal plates",
+    "found that foods like steaks and potatoes could be cooked in minutes"
+   ],
+   "quote": "At the 1933 Chicago World's Fair, Westinghouse demonstrated the cooking of foods between two metal plates",
+   "link": "contrast",
+   "point": "Cooking with radio waves was not a completely new idea.",
+   "follows": "because of the step before",
+   "photoSearch": "Century of Progress Chicago 1933"
+  },
+  {
+   "file": "File:Original cavity magnetron, 1940 (9663811280).jpg",
+   "quotes": [
+    "The development of the cavity magnetron in the United Kingdom made possible the production of electromagnetic waves of a small enough wavelength"
+   ],
+   "quote": "The development of the cavity magnetron in the United Kingdom made possible the production of electromagnetic waves of a small enough wavelength",
+   "link": "cause",
+   "point": "The solution came from Britain, around the time of the Second World War.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Raytheon RadaRange NS Savannah MD1.jpg",
+   "quotes": [
+    "the world's first commercial microwave oven, the Raytheon \"Radarange\", which was first sold in 1947"
+   ],
+   "quote": "the world's first commercial microwave oven, the Raytheon \"Radarange\", which was first sold in 1947",
+   "link": "effect",
+   "point": "The same waves could also heat water efficiently, and food contains a lot of it.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Weibolu.jpg",
+   "quotes": [
+    "they will rotate as they continually try to align themselves to the field",
+    "These molecules have a partial positive charge at one end and a partial negative charge at the other"
+   ],
+   "quote": "they will rotate as they continually try to align themselves to the field",
+   "link": "how",
+   "point": "How do the waves heat food?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Burnt popcorn from a microwave.jpg",
+   "quotes": [
+    "2.45 GHz microwaves can only penetrate approximately 1 cm (0.4 in) into most foods",
+    "despite the common misconception that microwaved food cooks from the inside out"
+   ],
+   "quote": "2.45 GHz microwaves can only penetrate approximately 1 cm (0.4 in) into most foods",
+   "link": "contrast",
+   "point": "Many people assume that microwaves cook food from the inside out, but this is a myth.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:TOSHIBA Microwave Oven ER-J3 .jpg",
+   "quotes": [
+    "by a turntable or carousel that turns the food",
+    "Uneven heating in microwaved food can be partly due to the uneven distribution of microwave energy inside the oven"
+   ],
+   "quote": "by a turntable or carousel that turns the food",
+   "link": "cause",
+   "point": "Another problem is that the energy is not distributed equally inside the oven.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:RainbowDVD.jpg",
+   "quotes": [
+    "Any object containing pointed metal can create an electric arc (sparks) when microwaved",
+    "the tines of the fork respond to the electric field by producing high concentrations of electric charge at the tips"
+   ],
+   "quote": "Any object containing pointed metal can create an electric arc (sparks) when microwaved",
+   "link": "effect",
+   "point": "Metal behaves differently.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:1971rr4.jpg",
+   "quotes": [
+    "Because the size of the perforations in the mesh is much less than the microwaves' wavelength (12.2 cm for the usual 2.45 GHz), microwave radiation cannot pass through the door",
+    "The cooking chamber is similar to a Faraday cage to prevent the waves from coming out of the oven"
+   ],
+   "quote": "Because the size of the perforations in the mesh is much less than the microwaves' wavelength (12.2 cm for the usual 2.45 GHz), microwave radiation cannot pass through the door",
+   "link": "how",
+   "point": "Yet metal is also what protects us.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "A modern microwave oven",
+   "hasUncertainty": true,
+   "A1-A2": "You put cold soup in a box, push a button and wait two minutes. The soup is hot, but there was no fire. The part that does this was first made for radar, to find enemy planes in a war. How did it get into our kitchens?",
+   "B1-B2": "You put cold soup in a box, press a button, and two minutes later it is hot, without any flame. The technology inside was not originally intended for cooking. It was developed for military radar around the Second World War. How did it end up in the kitchen?",
+   "C1-C2": "Cold soup enters a box, a button is pressed, and within minutes it is steaming, without a flame in sight. The underlying technology was never intended for cooking: it was developed for military radar. How did it migrate to the kitchen?"
+  },
+  {
+   "caption": "The World's Fair in Chicago, 1933",
+   "hasUncertainty": false,
+   "A1-A2": "The idea of cooking with radio waves was older than the war. In 1933, a company called Westinghouse showed it at a big fair in Chicago. It put steaks and potatoes between two metal plates, and they were ready in minutes. But the waves were quite long.",
+   "B1-B2": "Cooking with radio waves was not a completely new idea. At the 1933 World's Fair in Chicago, the Westinghouse company demonstrated how steaks and potatoes could be cooked between two metal plates within minutes. But these waves were relatively long.",
+   "C1-C2": "Cooking by radio was not in itself a novelty. At the 1933 World's Fair in Chicago, Westinghouse demonstrated that steaks and potatoes could be cooked in minutes between metal plates wired to a transmitter. What was lacking was a source of shorter waves."
+  },
+  {
+   "caption": "A copy of the first cavity magnetron",
+   "hasUncertainty": true,
+   "A1-A2": "Shorter waves came from Britain. Around the time of the war, scientists there made a small metal part with round holes in it. It could send out very short waves, called microwaves. Radar used radio waves like these to find things far away.",
+   "B1-B2": "The solution came from Britain, around the time of the Second World War. Scientists there developed a device called the cavity magnetron. It could generate microwaves, extremely short radio waves that were a major advantage for radar.",
+   "C1-C2": "The breakthrough originated in Britain around the time of the Second World War, with a device called the cavity magnetron. This compact metal component generated electromagnetic waves of exceptionally short wavelength, known as microwaves."
+  },
+  {
+   "caption": "A Radarange on a ship, about 1961",
+   "hasUncertainty": false,
+   "A1-A2": "The same waves could also make water hot. After the war, the American engineer Percy Spencer used this idea to build an oven. In 1947, his company began to sell it. The name was Radarange. This one, on a ship, is as tall as a person.",
+   "B1-B2": "The same waves could also heat water efficiently, and food contains a lot of it. The American engineer Percy Spencer adapted the technology to create an oven. The \"Radarange\" went on sale in 1947. This enormous model was installed on a ship.",
+   "C1-C2": "Those same waves also heated water efficiently, and most food contains plenty of it. After the war, the American engineer Percy Spencer adapted the technology for cooking and patented the \"Radarange\", the first commercial microwave oven, sold from 1947."
+  },
+  {
+   "caption": "A microwave oven at work",
+   "hasUncertainty": false,
+   "A1-A2": "How do the waves make food hot? Water is made of very small parts, and each one has two different ends. The waves pull on these ends and keep changing direction. So the small parts turn again and again. This movement becomes heat.",
+   "B1-B2": "How do the waves heat food? Each molecule of water has a positive end and a negative end. The electric field constantly changes direction, and the molecules rotate as they attempt to follow it. This rapid movement produces heat within the food itself.",
+   "C1-C2": "How do microwaves generate heat? Water molecules carry a slight positive charge at one end and a negative charge at the other. As the electric field alternates, they rotate continually in pursuit of it, and this agitation becomes heat."
+  },
+  {
+   "caption": "Popcorn burnt in a microwave oven",
+   "hasUncertainty": true,
+   "A1-A2": "Many people think a microwave cooks food from the inside out. That is not true. In most foods, the waves go in about one centimetre. The heat then moves slowly to the middle. That is why a big piece can be hot outside and cold inside.",
+   "B1-B2": "Many people assume that microwaves cook food from the inside out, but this is a myth. In most foods, the waves penetrate approximately one centimetre. The centre of a thick piece is warmed gradually by heat that spreads from the outer layer.",
+   "C1-C2": "A persistent misconception holds that microwaves cook food from the inside out. In reality, they penetrate most foods to a depth of roughly one centimetre. The interior of anything thicker is warmed largely by heat conducted inwards from that outer layer."
+  },
+  {
+   "caption": "A Japanese microwave oven",
+   "hasUncertainty": true,
+   "A1-A2": "There is another problem. The waves are not equally strong in every part of the oven. If the food did not move, some places would burn and others would stay cold. So many ovens have a glass plate that turns the food around.",
+   "B1-B2": "Another problem is that the energy is not distributed equally inside the oven. If food stayed still, certain parts would overheat while others remained cold. Consequently, many ovens are equipped with a plate that slowly rotates the food.",
+   "C1-C2": "A further complication is that the energy is distributed unevenly within the oven. Stationary food would develop scorching patches beside cold ones. Many models therefore incorporate a turntable, although even this can leave the centre inadequately heated."
+  },
+  {
+   "caption": "A disc damaged in a microwave oven",
+   "hasUncertainty": false,
+   "A1-A2": "Metal is a different danger. When the waves hit a fork, electricity collects at its thin points. Then it can jump through the air as a bright spark. This disc has a very thin piece of metal inside. In a microwave, it was quickly destroyed.",
+   "B1-B2": "Metal behaves differently. When microwaves reach a fork, electric charge collects at its sharp points and can jump through the air as a spark. The disc in this photo contains an extremely thin layer of metal, and a microwave oven has ruined it.",
+   "C1-C2": "Metal poses a different hazard. In a fork, electric charge becomes concentrated at the sharp tips until it leaps through the air as a spark. Thin films of metal fare no better: the currents induced in this disc have scarred it permanently."
+  },
+  {
+   "caption": "A 1970s Radarange with a metal screen",
+   "hasUncertainty": true,
+   "A1-A2": "So how can metal also keep us safe? Look at the door. Behind the glass there is a metal sheet with tiny holes. Each wave is about 12 centimetres long, too big to pass through them. Light is much smaller, so you can still see your food.",
+   "B1-B2": "Yet metal is also what protects us. Behind the glass of the door is a metal screen full of tiny holes. The waves are approximately 12 centimetres long, far too large to escape through them. Visible light has much shorter waves, so we can still see inside.",
+   "C1-C2": "Paradoxically, metal is also what makes the oven safe. Embedded in the door is a mesh whose holes are far smaller than the microwaves' 12-centimetre wavelength, so the radiation cannot escape. Visible light, with its much shorter wavelength, passes freely."
+  }
+ ],
+ "closing": {
+  "file": "File:Wall of microwaves.JPG",
+  "quotes": [
+   "made possible the production of electromagnetic waves of a small enough wavelength (microwaves) to efficiently heat up water molecules",
+   "which had been developed before and during World War II"
+  ],
+  "quote": "made possible the production of electromagnetic waves of a small enough wavelength (microwaves) to efficiently heat up water molecules",
+  "link": "effect",
+  "point": "So radar reached the kitchen because the waves that can detect an aircraft also disturb the water in food.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Microwave ovens from the 1980s",
+  "hasUncertainty": false,
+  "A1-A2": "So a part made for radar now heats our food. The waves that could find a plane could also move the water in a cup of soup. People had to see this second use and then keep the waves safely in a metal box. After that, a machine from the war could make dinner.",
+  "B1-B2": "So radar reached the kitchen because the waves that can detect an aircraft also disturb the water in food. Engineers had to recognise that second use and trap the waves safely inside a metal box. A military invention became an ordinary household machine.",
+  "C1-C2": "Radar reached the kitchen, then, because waves capable of detecting aircraft also agitate the water in food. The remaining challenge was containment: once a metal enclosure confined them reliably, a military innovation became a mundane domestic appliance."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How a War Machine Came to Our Kitchens",
+   "The Radar Part That Heats Your Dinner"
+  ],
+  "B1-B2": [
+   "From Wartime Radar to Warm Dinners",
+   "How Radar Ended Up in the Kitchen"
+  ],
+  "C1-C2": [
+   "How Wartime Radar Reached the Kitchen",
+   "The Military Secret Behind Your Dinner"
+  ]
+ },
+ "glossary": []
+}

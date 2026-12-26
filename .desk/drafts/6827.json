@@ -1,0 +1,217 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How did two leaders on the edge of nuclear war step back?",
+ "answer": "Each looked for a way to let the other retreat without looking beaten, and the most important part of the deal was kept secret.",
+ "steps": [
+  {
+   "file": "File:John F. Kennedy, Nikita Khruchchev 1961.jpg",
+   "quotes": [
+    "The crisis lasted from 16 to 28 October 1962",
+    "President John F. Kennedy thought the chance of escalation to war was \"between 1 in 3 and even\""
+   ],
+   "quote": "The crisis lasted from 16 to 28 October 1962",
+   "link": "scene",
+   "point": "In October 1962, the United States and the Soviet Union came very close to nuclear war.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Jupiter on its launch pad.jpg",
+   "quotes": [
+    "In 1961, the US put Jupiter nuclear missiles in Italy and Turkey. All were within range of Moscow",
+    "the Soviet and Cuban governments agreed to place nuclear missiles on Cuba to deter a future US invasion"
+   ],
+   "quote": "In 1961, the US put Jupiter nuclear missiles in Italy and Turkey. All were within range of Moscow",
+   "link": "cause",
+   "point": "The tension had been increasing for some time.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Cuba Missiles Crisis U-2 photo.jpg",
+   "quotes": [
+    "A U-2 spy plane captured photographic evidence of medium- and long-range launch facilities in October",
+    "Construction of launch facilities started shortly thereafter"
+   ],
+   "quote": "A U-2 spy plane captured photographic evidence of medium- and long-range launch facilities in October",
+   "link": "effect",
+   "point": "The construction work in Cuba was supposed to remain secret.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:LeMay Cuban Missile Crisis.jpg",
+   "quotes": [
+    "Kennedy was advised to carry out an air strike on Cuban soil in order to compromise Soviet missile supplies, followed by an invasion",
+    "He chose a less aggressive course",
+    "LeMay had pressed for an immediate invasion of Cuba as soon as the crisis began"
+   ],
+   "quote": "Kennedy was advised to carry out an air strike on Cuban soil in order to compromise Soviet missile supplies, followed by an invasion",
+   "link": "contrast",
+   "point": "Some advisers demanded immediate action.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:P-2H Neptune over Soviet ship Oct 1962.jpg",
+   "quotes": [
+    "Kennedy ordered a naval blockade to prevent further missiles from reaching Cuba",
+    "so the US could avoid the formal implications of a state of war"
+   ],
+   "quote": "Kennedy ordered a naval blockade to prevent further missiles from reaching Cuba",
+   "link": "how",
+   "point": "On 22 October, he ordered the navy to surround Cuba and stop any more missiles from arriving.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Engine u2.jpg",
+   "quotes": [
+    "he was shot down over Banes, Cuba",
+    "we thought \"Well, it might have been an accident, we won't attack.\"",
+    "he issued orders to Pliyev, the Soviet commander in Cuba, to instruct all of his batteries not to shoot down the U-2"
+   ],
+   "quote": "he was shot down over Banes, Cuba",
+   "link": "effect",
+   "point": "The most dangerous day was 27 October.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:EXCOMM meeting, Cuban Missile Crisis, 29 October 1962.jpg",
+   "quotes": [
+    "The new plan called for him to ignore the latest message and instead to return to Khrushchev's earlier one",
+    "the missiles on Cuba would be removed in exchange for the removal of the Jupiter missiles from Italy and Turkey"
+   ],
+   "quote": "The new plan called for him to ignore the latest message and instead to return to Khrushchev's earlier one",
+   "link": "how",
+   "point": "That same day, Kennedy had two different messages from Khrushchev.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Jupiter IRBM.jpg",
+   "quotes": [
+    "in exchange for a public US declaration and agreement to not invade Cuba again. The US also secretly agreed to dismantle all of the offensive weapons it had deployed to Turkey",
+    "the withdrawal of US missiles from Italy and Turkey was a secret deal"
+   ],
+   "quote": "in exchange for a public US declaration and agreement to not invade Cuba again. The US also secretly agreed to dismantle all of the offensive weapons it had deployed to Turkey",
+   "link": "effect",
+   "point": "The final agreement had two parts.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:CMC Gromyko.jpg",
+   "quotes": [
+    "the Soviets were seen as retreating from a situation that they had started",
+    "Khrushchev's fall from power two years later was in part because of the Soviet Politburo's embarrassment"
+   ],
+   "quote": "the Soviets were seen as retreating from a situation that they had started",
+   "link": "effect",
+   "point": "The secret had consequences.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Kennedy and Khrushchev in Vienna, 1961",
+   "hasUncertainty": true,
+   "A1-A2": "In October 1962, the world came very close to nuclear war. On one side was the American president, John F. Kennedy. On the other was the Soviet leader, Nikita Khrushchev. For thirteen days, nobody knew what would happen. How did they stop in time?",
+   "B1-B2": "In October 1962, the United States and the Soviet Union came very close to nuclear war. President Kennedy estimated the risk at one in three or even higher. Yet after thirteen days, both sides withdrew. How did the two leaders manage to prevent a disaster?",
+   "C1-C2": "For thirteen days in October 1962, the United States and the Soviet Union hovered on the brink of nuclear war. President Kennedy estimated the probability at between one in three and even. What enabled him and Nikita Khrushchev to retreat in time?"
+  },
+  {
+   "caption": "American Jupiter missile on its launch pad",
+   "hasUncertainty": true,
+   "A1-A2": "The trouble began before that October. In 1961, the United States put nuclear missiles in Turkey and Italy. They could reach Moscow. The Americans had also helped people who tried to invade Cuba. So in 1962, Cuba and the Soviet Union agreed to put missiles there.",
+   "B1-B2": "The tension had been increasing for some time. In 1961, the United States installed nuclear missiles in Turkey and Italy, within reach of Moscow. It had also supported an unsuccessful invasion of Cuba. In July 1962, the Soviet Union and Cuba agreed to respond.",
+   "C1-C2": "The confrontation had deep roots. In 1961, Washington stationed nuclear missiles in Italy and Turkey, within range of Moscow, and sponsored an abortive invasion of Cuba. In July 1962, Moscow and Havana agreed to deploy missiles on the island as a deterrent."
+  },
+  {
+   "caption": "Photo of a missile base from a spy plane",
+   "hasUncertainty": true,
+   "A1-A2": "The work in Cuba was a secret. But in October, an American spy plane flew high over the island and took photos. They showed places where missiles could be fired. Cuba is very close to the United States, so Kennedy called his advisers at once.",
+   "B1-B2": "The construction work in Cuba was supposed to remain secret. In October, however, an American spy plane took detailed photographs that revealed missile bases. Since Cuba lies so close to the United States, Kennedy immediately called a meeting of his closest advisers.",
+   "C1-C2": "Construction proceeded covertly, but in mid-October an American U-2 spy plane captured photographic evidence of the launch sites. With Cuba lying so close to the American mainland, Kennedy promptly convened a small committee of his most trusted advisers."
+  },
+  {
+   "caption": "Kennedy with General LeMay and pilots",
+   "hasUncertainty": true,
+   "A1-A2": "Some of them wanted to act fast. General Curtis LeMay wanted to invade Cuba right away. Others spoke of bombs first and soldiers after that. But Kennedy was afraid that this would start a war. He chose a slower and less dangerous way.",
+   "B1-B2": "Some advisers demanded immediate action. They recommended an air attack on the missile bases, followed by an invasion, and General Curtis LeMay strongly supported this. Kennedy feared it would inevitably lead to war, so he selected a less aggressive response.",
+   "C1-C2": "Several advisers advocated force: air strikes on the missile sites, followed by a full invasion, a course General Curtis LeMay urged from the outset. Fearing that this would inevitably provoke war, Kennedy opted for a more restrained alternative."
+  },
+  {
+   "caption": "American plane over a Soviet cargo ship",
+   "hasUncertainty": true,
+   "A1-A2": "On 22 October, he sent ships to stand around Cuba. They had to stop any new missiles from getting in. In law, such an act can mean war. So Kennedy gave it a softer name: a \"quarantine\". This gave both leaders some time to think.",
+   "B1-B2": "On 22 October, he ordered the navy to surround Cuba and stop any more missiles from arriving. Legally, a blockade could be considered an act of war, so Kennedy called it a \"quarantine\" instead. The choice of word left room for negotiation.",
+   "C1-C2": "On 22 October, he imposed a naval blockade to prevent further missiles from reaching Cuba. Since a blockade carries the formal implications of war, he deliberately termed it a \"quarantine\". The euphemism preserved some room for diplomacy."
+  },
+  {
+   "caption": "Engine of the plane shot down over Cuba",
+   "hasUncertainty": true,
+   "A1-A2": "Then came the worst day. On 27 October, a missile hit an American plane over Cuba, and the pilot died. Many expected the Americans to hit back. But they thought it might be a mistake, and they waited. It was true: Khrushchev had not wanted this.",
+   "B1-B2": "The most dangerous day was 27 October. An American plane was shot down over Cuba, and its pilot was killed. Many expected an attack in return. But Kennedy's team decided that it might have been an accident. In fact, Khrushchev had not ordered it.",
+   "C1-C2": "The gravest moment came on 27 October, when an American plane was shot down over Cuba and its pilot killed. Retaliation seemed inevitable, but Kennedy's team reasoned that it might be accidental. They were right: two generals had acted without approval."
+  },
+  {
+   "caption": "Kennedy's team at work, October 1962",
+   "hasUncertainty": false,
+   "A1-A2": "There was another problem that day. Khrushchev had sent two different messages. The second one was harder: he also wanted the American missiles out of Turkey. Kennedy's team found a clever answer. They replied to the first message, as if the second had not come.",
+   "B1-B2": "That same day, Kennedy had two different messages from Khrushchev. The later one demanded more: the Americans must also remove their missiles from Turkey and Italy. His advisers suggested a clever solution. He should answer the first and ignore the second.",
+   "C1-C2": "Meanwhile, Khrushchev had sent two contradictory messages, the second demanding that American missiles also leave Turkey and Italy. Kennedy was gradually persuaded to adopt an ingenious solution: respond to the earlier offer and disregard the later one."
+  },
+  {
+   "caption": "Jupiter missile of the kind sent to Turkey",
+   "hasUncertainty": false,
+   "A1-A2": "So they made a deal with two parts. The world heard the first part. The Soviet missiles would leave Cuba, and the United States would not invade the island. The second part was a secret. The American missiles would leave Turkey too.",
+   "B1-B2": "The final agreement had two parts. In public, the Soviet Union agreed to remove its missiles, and the United States promised not to invade Cuba. In private, Kennedy also agreed to withdraw the American missiles from Turkey, but this was kept secret.",
+   "C1-C2": "The eventual settlement had two layers. Publicly, the Soviets would dismantle their missiles in exchange for an American pledge not to invade Cuba. Privately, Washington also consented to withdraw its missiles from Turkey, a concession it kept secret."
+  },
+  {
+   "caption": "Kennedy meets the Soviet foreign minister",
+   "hasUncertainty": true,
+   "A1-A2": "The secret had a price. People did not know about Turkey, so they thought that Khrushchev had simply lost. This made his country look weak. Two years later, he lost his job as leader, and this was one of the reasons.",
+   "B1-B2": "The secret had consequences. Since the public knew nothing about Turkey, it appeared that Khrushchev had simply given in. This embarrassed other Soviet leaders. When they removed him from power two years later, the crisis was one of the reasons.",
+   "C1-C2": "Secrecy, however, distorted how the outcome was perceived. Unaware of the concession over Turkey, the public concluded that Khrushchev had capitulated. The humiliation rankled in Moscow and contributed to his fall from power two years later."
+  }
+ ],
+ "closing": {
+  "file": "File:John F. Kennedy, Anastas Mikoyan.jpg",
+  "quotes": [
+   "The evident necessity of a quick and direct communication line between the two powers resulted in the Moscow–Washington hotline",
+   "An agreement was eventually reached between Kennedy and Khrushchev"
+  ],
+  "quote": "The evident necessity of a quick and direct communication line between the two powers resulted in the Moscow–Washington hotline",
+  "link": "effect",
+  "point": "So the two leaders withdrew because each offered the other an acceptable way out.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Kennedy with a Soviet leader, November 1962",
+  "hasUncertainty": false,
+  "A1-A2": "So how did they step back? Each leader waited when he could have attacked, and each gave something to the other. They also learned a lesson. After the crisis, a direct line was made between Moscow and Washington, so leaders could talk fast.",
+  "B1-B2": "So the two leaders withdrew because each offered the other an acceptable way out. They delayed, they avoided revenge, and they exchanged promises. Afterwards, a direct line was established between Moscow and Washington to allow rapid communication.",
+  "C1-C2": "The two leaders retreated, then, because each afforded the other a dignified exit. They stalled, gave each other the benefit of the doubt and traded concessions. A direct Moscow–Washington hotline followed, so that future crises need not depend on luck."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How Two Leaders Stopped a Nuclear War",
+   "Thirteen Days Close to Nuclear War"
+  ],
+  "B1-B2": [
+   "The Secret Deal That Stopped a War",
+   "How a Secret Promise Prevented a War"
+  ],
+  "C1-C2": [
+   "How Two Rivals Retreated From the Brink",
+   "The Secret Bargain That Averted a War"
+  ]
+ },
+ "glossary": []
+}

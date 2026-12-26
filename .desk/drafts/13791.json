@@ -1,0 +1,217 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "Why do high jumpers go over the bar backwards?",
+ "answer": "Soft mats made it safe to land on the back, and arching over the bar backwards turned out to be the most efficient way to clear it.",
+ "steps": [
+  {
+   "file": "File:Nicole Forrester.JPG",
+   "quotes": [
+    "athletes run towards the bar and leap head first with their back to the bar",
+    "The first recorded high jump event took place in Scotland in the 19th century"
+   ],
+   "quote": "athletes run towards the bar and leap head first with their back to the bar",
+   "link": "scene",
+   "point": "Watch a high jumper today.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:1912 Platt Adams5.JPG",
+   "quotes": [
+    "the jumper threw first the inside leg and then the other over the bar in a scissoring motion",
+    "old ground-level landing pits, which were usually filled with sawdust or sand mixtures"
+   ],
+   "quote": "the jumper threw first the inside leg and then the other over the bar in a scissoring motion",
+   "link": "contrast",
+   "point": "In the 1800s, athletes jumped in a way that let them land on their feet.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Openverse_2b0ad3da-4ed5-4028-8a59-fa547de833c3.jpg",
+   "quotes": [
+    "the outer leg is thrust up to lead the body sideways over the bar",
+    "Horine increased the world standard to 2.01 m (6 ft 7 in) in 1912"
+   ],
+   "quote": "the outer leg is thrust up to lead the body sideways over the bar",
+   "link": "cause",
+   "point": "The scissors had a weakness, however.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Ni Zhiqin 1974b.jpg",
+   "quotes": [
+    "rotated their torso, belly-down, around the bar, obtaining the most efficient and highest clearance up to that time",
+    "the first to clear 7 feet (2.13 m), in 1956"
+   ],
+   "quote": "rotated their torso, belly-down, around the bar, obtaining the most efficient and highest clearance up to that time",
+   "link": "effect",
+   "point": "Later athletes turned the body further, until they crossed the bar face down, rolling around it.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Jumping comptition at amahoro stadium in kigali, Rwanda.jpg",
+   "quotes": [
+    "Taking advantage of the raised, softer, artificially-cushioned landing areas that were in use by then",
+    "would likely have resulted in serious injury in the old ground-level landing pits"
+   ],
+   "quote": "Taking advantage of the raised, softer, artificially-cushioned landing areas that were in use by then",
+   "link": "cause",
+   "point": "Then something changed on the opposite side of the bar.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "He directed himself over the bar head and shoulders first, going over on his back",
+    "to win the gold medal of the 1968 Mexico Olympics",
+    "Debbie Brill independently came up with the same technique"
+   ],
+   "quote": "He directed himself over the bar head and shoulders first, going over on his back",
+   "link": "effect",
+   "point": "Dick Fosbury, an American student, took advantage of this.",
+   "follows": "because of the step before",
+   "photoSearch": "Dick Fosbury high jump"
+  },
+  {
+   "file": "File:Openverse_53186ca1-e1d4-4a78-90f6-e75f22a0f7ca.jpg",
+   "quotes": [
+    "Greater speed allows a greater part of the body's forward momentum to be converted upward",
+    "with the first three to five steps being in a straight line and the last five being on a curve",
+    "arching their body over the bar"
+   ],
+   "quote": "Greater speed allows a greater part of the body's forward momentum to be converted upward",
+   "link": "how",
+   "point": "Why is the \"Fosbury flop\" so effective?",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:1975 Summer Universiade - Women's High Jump.jpg",
+   "quotes": [
+    "the men's and women's world records were still held by straddle jumpers Yashchenko and Ackermann",
+    "the female Italian flopper Sara Simeoni, the long-term rival of Ackermann, broke Ackermann's world record"
+   ],
+   "quote": "the men's and women's world records were still held by straddle jumpers Yashchenko and Ackermann",
+   "link": "contrast",
+   "point": "The old style did not disappear immediately.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Openverse_3b6fdbba-6f94-4f50-8316-d032cc6842f3.jpg",
+   "quotes": [
+    "a jump of 2.45 m (8 ft 1⁄4 in) set in 1993",
+    "a jump of 2.10 m (6 ft 10+1⁄2 in) set in 2024"
+   ],
+   "quote": "a jump of 2.45 m (8 ft 1⁄4 in) set in 1993",
+   "link": "evidence",
+   "point": "Today, leading athletes all prefer the flop.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Nicole Forrester goes over the bar",
+   "hasUncertainty": true,
+   "A1-A2": "Watch a high jumper today. She runs to the bar, turns around and goes over it on her back, with her head first. It looks strange, because she cannot see where she will land. For about a hundred years, no champion jumped like this. What changed?",
+   "B1-B2": "Watch a high jumper today. She runs towards the bar, turns her back on it and goes over head first. It seems a strange choice, because she cannot see where she is going to land. For about a century, no champion jumped like this. What changed?",
+   "C1-C2": "A modern high jumper sprints towards the bar, turns her back on it and launches herself over head first, unable to see where she will land. For roughly a century, no champion had contemplated anything so apparently reckless. What changed?"
+  },
+  {
+   "caption": "A jumper at the 1912 Olympic Games",
+   "hasUncertainty": true,
+   "A1-A2": "In the 1800s, jumpers wanted to land safely on their feet. They threw one leg over the bar and then the other, like a pair of scissors. They had a good reason. Behind the bar there was just sand or small bits of wood, and the ground was hard.",
+   "B1-B2": "In the 1800s, athletes jumped in a way that let them land on their feet. They threw one leg over the bar and then the other, in a movement like scissors. This was sensible, because the landing area was just a shallow pit of sand or sawdust.",
+   "C1-C2": "Nineteenth-century jumpers favoured the scissors, thrusting first the inside leg and then the other over the bar. The method had an obvious virtue: it returned them to their feet, and the landing area was merely a rudimentary pit of sand or sawdust."
+  },
+  {
+   "caption": "Soldiers in a high jump contest",
+   "hasUncertainty": true,
+   "A1-A2": "But the scissors jump had a problem. The body stayed high above the bar, so a lot of power was lost. In 1912, the American George Horine tried something new. He went over on his side, and he became the first man to jump more than two metres.",
+   "B1-B2": "The scissors had a weakness, however. The athlete was almost upright, so the body had to rise far above the bar. In 1912, the American George Horine rolled over it sideways instead, and he raised the world record to 2.01 metres.",
+   "C1-C2": "The scissors, however, was wasteful, since an upright body must rise well above the bar in order to clear it. In 1912, the American George Horine adopted a more efficient alternative, rolling over sideways, and elevated the world record to 2.01 metres."
+  },
+  {
+   "caption": "Ni Zhiqin goes over face down, 1974",
+   "hasUncertainty": true,
+   "A1-A2": "Later jumpers turned even more. They went over the bar with their face and stomach down, and moved their body around it. This was better again. In 1956, Charles Dumas used it to jump 2.13 metres. For years, everybody thought this was the best way.",
+   "B1-B2": "Later athletes turned the body further, until they crossed the bar face down, rolling around it. This style was called the straddle, and it was the most efficient so far. In 1956, Charles Dumas used it to become the first man to clear 2.13 metres.",
+   "C1-C2": "Subsequent generations rotated further still, crossing the bar face down with the torso wrapped around it. This technique, the straddle, was the most efficient yet devised. In 1956, Charles Dumas used it to become the first athlete to clear 2.13 metres."
+  },
+  {
+   "caption": "Jumper and landing mat in Rwanda",
+   "hasUncertainty": false,
+   "A1-A2": "Then the landing place changed. By the 1960s, there were thick, soft mats behind the bar. Now it did not matter so much how a jumper came down. A person could land on the back or shoulders and not get hurt. In the old sand, that was very dangerous.",
+   "B1-B2": "Then something changed on the opposite side of the bar. By the 1960s, thick, soft mats had replaced sand and sawdust. Athletes were no longer required to land on their feet. A fall on the back, which previously risked a serious injury, was now safe.",
+   "C1-C2": "The decisive change occurred on the far side of the bar. By the 1960s, elevated, cushioned mats had superseded sand and sawdust. Landing on one's back, which would previously have risked grave injury, became feasible, and radical techniques were now conceivable."
+  },
+  {
+   "caption": "Dick Fosbury's new way to jump",
+   "hasUncertainty": true,
+   "A1-A2": "An American student, Dick Fosbury, used this chance. He went over with his head and shoulders first, on his back. Another jumper, Debbie Brill, had the same idea at about the same time. In 1968, Fosbury won the Olympic gold medal in Mexico.",
+   "B1-B2": "Dick Fosbury, an American student, took advantage of this. He went over the bar head and shoulders first, lying on his back in the air. Debbie Brill developed the same idea independently. In 1968, Fosbury won the Olympic gold medal in Mexico City.",
+   "C1-C2": "Dick Fosbury, an American student, exploited this freedom, clearing the bar head and shoulders first with his back towards it. Debbie Brill arrived at the same solution independently. In 1968, Fosbury's unorthodox style earned him Olympic gold in Mexico."
+  },
+  {
+   "caption": "A jumper bends her back over the bar",
+   "hasUncertainty": true,
+   "A1-A2": "Why does this jump work so well? The jumper first runs straight, then in a curve. This lets her run fast and turn in the air. The speed helps to push her up. Then she bends her back over the bar, and her legs come over last.",
+   "B1-B2": "Why is the \"Fosbury flop\" so effective? The athlete runs in a straight line and then in a curve, which makes it possible to keep up speed and turn in the air. Speed is converted into height. She then curves her back over the bar and lifts her legs last.",
+   "C1-C2": "Why does the \"Fosbury flop\" work so well? A curved approach permits a fast run, turns the athlete in mid-air and converts horizontal momentum into height. By arching her back, she then clears the bar in sequence: shoulders first, legs last."
+  },
+  {
+   "caption": "Sara Simeoni and other medal winners, 1975",
+   "hasUncertainty": true,
+   "A1-A2": "Not everyone changed at once. Almost ten years later, in 1977, both world records still belonged to people who jumped face down. The next year, Sara Simeoni of Italy broke the women's record on her back. After that, the old way soon disappeared.",
+   "B1-B2": "The old style did not disappear immediately. In 1977, almost ten years after Fosbury's victory, both world records were still held by athletes who jumped face down. Then, in 1978, the Italian Sara Simeoni took the women's record with the flop.",
+   "C1-C2": "The older style did not capitulate immediately. As late as 1977, nearly a decade after Fosbury's triumph, straddle jumpers still retained both world records. In 1978, however, the Italian flopper Sara Simeoni seized the women's record."
+  },
+  {
+   "caption": "Yaroslava Mahuchikh of Ukraine",
+   "hasUncertainty": true,
+   "A1-A2": "Today, all the best jumpers go over on their backs. The Cuban Javier Sotomayor jumped 2.45 metres in 1993. No man has gone higher since then. Among women, Yaroslava Mahuchikh of Ukraine jumped 2.10 metres in 2024, a new world record.",
+   "B1-B2": "Today, leading athletes all prefer the flop. In 1993, the Cuban Javier Sotomayor cleared 2.45 metres, and no man has jumped higher since. Among women, Yaroslava Mahuchikh of Ukraine set a new world record of 2.10 metres in 2024.",
+   "C1-C2": "The flop is now universally preferred. The formidable men's record of 2.45 metres, set by the Cuban Javier Sotomayor in 1993, is the most enduring in the event's history. Among women, Ukraine's Yaroslava Mahuchikh established a record of 2.10 metres in 2024."
+  }
+ ],
+ "closing": {
+  "file": "File:Openverse_1de0dabb-b720-48ab-b366-a01e65a65fbb.jpg",
+  "quotes": [
+   "The Fosbury Flop is considered the most efficient way for competitors to propel themselves over the bar",
+   "softer, artificially-cushioned landing areas that were in use by then"
+  ],
+  "quote": "The Fosbury Flop is considered the most efficient way for competitors to propel themselves over the bar",
+  "link": "effect",
+  "point": "So high jumpers go over backwards because it is the most efficient way to clear the bar.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Over the bar, with a soft mat below",
+  "hasUncertainty": true,
+  "A1-A2": "So why do high jumpers go over backwards? It is the best way to turn speed into height and get the whole body over the bar. But it was possible just because of a soft mat. A small change on the ground gave people a new way to fly.",
+  "B1-B2": "So high jumpers go over backwards because it is the most efficient way to clear the bar. But the idea needed something else first. Without a soft place to land, nobody could safely have tried it. A better mat opened the way to a better jump.",
+  "C1-C2": "High jumpers go over backwards, then, because this is deemed the most efficient means of propelling the body across the bar. Yet the insight depended on something humbler. Until landings were cushioned, it was too perilous to attempt: the mat preceded the revolution."
+ },
+ "headlines": {
+  "A1-A2": [
+   "Why High Jumpers Go Over Backwards",
+   "The Jump That Changed a Whole Sport"
+  ],
+  "B1-B2": [
+   "How a Soft Mat Changed the High Jump",
+   "Why High Jumpers Turned Their Backs"
+  ],
+  "C1-C2": [
+   "How a Backward Leap Rewrote the High Jump",
+   "The Soft Landing That Changed High Jump"
+  ]
+ },
+ "glossary": []
+}

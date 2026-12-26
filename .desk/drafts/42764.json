@@ -1,0 +1,215 @@
+{
+ "model": "claude-opus-5-6",
+ "feasible": true,
+ "question": "How has a dome that kept falling stood for almost 1,500 years?",
+ "answer": "It has survived because each generation repaired and strengthened it instead of giving it up.",
+ "steps": [
+  {
+   "file": "File:Hagia Sophia (228968325).jpeg",
+   "quotes": [
+    "completed in AD 537, becoming the world's largest interior space",
+    "The original cupola collapsed entirely after the earthquake of 558"
+   ],
+   "quote": "completed in AD 537, becoming the world's largest interior space",
+   "link": "scene",
+   "point": "In 537, a huge new church was completed in the city now called Istanbul.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Hagia Sophia Theodosius 2007 007.jpg",
+   "quotes": [
+    "built by the Byzantine emperor Justinian I as the Christian basilica of Constantinople between 532–537",
+    "the prior one had been destroyed in the Nika riots"
+   ],
+   "quote": "built by the Byzantine emperor Justinian I as the Christian basilica of Constantinople between 532–537",
+   "link": "cause",
+   "point": "It began with violence.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Hagia sophia mathematische Konstruktion.jpg",
+   "quotes": [
+    "The pendentives are the corners of the square base of the dome, and they curve upwards into the dome to support it",
+    "designed by the Greek geometers Isidore of Miletus and Anthemius of Tralles"
+   ],
+   "quote": "The pendentives are the corners of the square base of the dome, and they curve upwards into the dome to support it",
+   "link": "how",
+   "point": "The two designers were experts in geometry, and they faced a difficult problem: how to place a round dome on a square base.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "File:Istanbul.Hagia Sophia055.jpg",
+   "quotes": [
+    "giving the dome the appearance of hovering",
+    "inserting forty windows around the base of the original structure, which also reduced its weight"
+   ],
+   "quote": "giving the dome the appearance of hovering",
+   "link": "effect",
+   "point": "They also placed forty windows around the base of the dome.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  },
+  {
+   "file": "",
+   "quotes": [
+    "the builders did not allow the mortar to cure before they began the next layer",
+    "its weight caused the walls to lean outward because of the wet mortar underneath"
+   ],
+   "quote": "the builders did not allow the mortar to cure before they began the next layer",
+   "link": "cause",
+   "point": "Speed, however, had a price.",
+   "follows": "because of the step before",
+   "photoSearch": "Hagia Sophia exterior brick wall"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "He shaped the new cupola like a scalloped shell or the inside of an umbrella",
+    "raised the height of the rebuilt dome by approximately 6 m (20 ft) so that the lateral forces would not be as strong"
+   ],
+   "quote": "He shaped the new cupola like a scalloped shell or the inside of an umbrella",
+   "link": "how",
+   "point": "After the collapse of 558, another architect, Isidore the Younger, rebuilt the dome differently.",
+   "follows": "because of the step before",
+   "photoSearch": "Hagia Sophia dome interior ribs windows"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "he ordered that it be converted into a mosque immediately",
+    "the church was in a dilapidated state, with several of its doors fallen from their hinges",
+    "Mehmed II ordered a renovation of the building"
+   ],
+   "quote": "he ordered that it be converted into a mosque immediately",
+   "link": "contrast",
+   "point": "The building then changed hands.",
+   "follows": "because of the step before",
+   "photoSearch": "Hagia Sophia minarets"
+  },
+  {
+   "file": "",
+   "quotes": [
+    "the building started showing signs of fatigue and was extensively strengthened with the addition of structural supports to its exterior by Ottoman architect Mimar Sinan, who was also an earthquake engineer"
+   ],
+   "quote": "the building started showing signs of fatigue and was extensively strengthened with the addition of structural supports to its exterior by Ottoman architect Mimar Sinan, who was also an earthquake engineer",
+   "link": "effect",
+   "point": "In the 1500s, the building began to show signs of weakness once more.",
+   "follows": "because of the step before",
+   "photoSearch": "Hagia Sophia buttress exterior"
+  },
+  {
+   "file": "File:Empress loge Hagia Sophia 2007 002.jpg",
+   "quotes": [
+    "The brothers consolidated the dome with a restraining iron chain and strengthened the vaults, straightened the columns",
+    "The building's copper roof had cracked, causing water to leak down"
+   ],
+   "quote": "The brothers consolidated the dome with a restraining iron chain and strengthened the vaults, straightened the columns",
+   "link": "how",
+   "point": "Repairs continued into modern times.",
+   "follows": "because of the step before",
+   "photoSearch": ""
+  }
+ ],
+ "cards": [
+  {
+   "caption": "Hagia Sophia in Istanbul, 2014",
+   "hasUncertainty": true,
+   "A1-A2": "In the year 537, workers finished a huge church in the city now called Istanbul. Its great round roof amazed people. But 21 years later, after an earthquake, the roof fell in. Hagia Sophia is still there today. How has it stood for so long?",
+   "B1-B2": "In 537, a huge new church was completed in the city now called Istanbul. Its great dome covered the largest interior space in the world. Just 21 years later, after an earthquake, the dome collapsed. So how is Hagia Sophia still standing today?",
+   "C1-C2": "Completed in 537 in what is now Istanbul, Hagia Sophia enclosed the largest interior space in the world. Barely two decades later, following an earthquake, its dome collapsed entirely. How has so vulnerable a building endured for almost 1,500 years?"
+  },
+  {
+   "caption": "Stones from the earlier church",
+   "hasUncertainty": true,
+   "A1-A2": "It began with a fire of anger. In 532, people in the city fought against the emperor, and the old church was destroyed. Some of its stones still lie outside. Emperor Justinian wanted a new one, and he got it in just five years.",
+   "B1-B2": "It began with violence. In 532, the previous church on the site was destroyed during riots in the city, and some of its stones still lie outside. Emperor Justinian ordered a far more ambitious replacement, which was completed in just five years.",
+   "C1-C2": "The project originated in violence. The previous church was destroyed during the riots of 532, and fragments of an earlier one still lie outside. Emperor Justinian commissioned a vastly more ambitious replacement, completed in a mere five years."
+  },
+  {
+   "caption": "Drawing of the plan of the building",
+   "hasUncertainty": false,
+   "A1-A2": "Its two designers were experts in numbers and shapes. They wanted to put a round roof on a square room. But a circle does not fit on a square. So they built four curved pieces, one in each corner, to carry the weight down.",
+   "B1-B2": "The two designers were experts in geometry, and they faced a difficult problem: how to place a round dome on a square base. Their solution was four curved triangles, one in each corner, which support the dome and carry its weight down.",
+   "C1-C2": "The architects, both geometers, confronted a formidable problem: how to set a circular dome upon a square base. They resolved it with four curved triangular sections, called pendentives, which rise from the corners and channel the weight downwards."
+  },
+  {
+   "caption": "Light in the upper gallery",
+   "hasUncertainty": true,
+   "A1-A2": "They also put forty windows around the bottom of the dome. Light came in from every side, so the big, heavy roof seemed to hang in the air. The windows helped in another way too. They made the dome less heavy.",
+   "B1-B2": "They also placed forty windows around the base of the dome. So much light entered that the heavy roof appeared to float above the visitors. The windows had a practical advantage as well, because they reduced the weight of the structure.",
+   "C1-C2": "Around the base, the architects inserted forty windows. Light flooded the interior so completely that the massive dome appeared to hover above the worshippers. The openings were practical as well as theatrical, since they reduced its weight."
+  },
+  {
+   "caption": "Brick walls of Hagia Sophia",
+   "hasUncertainty": false,
+   "A1-A2": "But the workers had been too fast. Between the bricks they put a wet mixture that needs time to become hard. They did not wait. When the heavy dome went on top, the walls were still soft, and they began to lean out.",
+   "B1-B2": "Speed, however, had a price. The builders used a lot of mortar between the bricks, and they did not wait for each layer to become hard before adding another. When the heavy dome was placed on top, the walls began to lean outwards.",
+   "C1-C2": "Haste, however, exacted a price. The bricklayers used mortar generously and did not let each layer harden before starting another. Once the dome was erected, its immense weight pressed on the still-damp walls and forced them to lean outwards."
+  },
+  {
+   "caption": "Looking up into the great dome",
+   "hasUncertainty": true,
+   "A1-A2": "After the dome fell in 558, a younger architect built it again. First he made the walls straight. Then he made the new dome about six metres higher, with long supports like those of an umbrella. This way, it pushed less on the walls.",
+   "B1-B2": "After the collapse of 558, another architect, Isidore the Younger, rebuilt the dome differently. First he straightened the walls. Then he made the dome about six metres higher, with ribs like an umbrella, so that it pushed outwards less strongly.",
+   "C1-C2": "After the collapse of 558, Isidore the Younger reconstructed the dome on different principles. Having made the walls vertical again, he raised it by some six metres and gave it ribs like those of an umbrella, thereby diminishing the outward thrust."
+  },
+  {
+   "caption": "Two of the towers added later",
+   "hasUncertainty": true,
+   "A1-A2": "New problems came, and new owners too. By the 1400s, the church was in a bad state, and some doors had fallen off. In 1453, Sultan Mehmed II took the city. He did not pull the church down. He made it a mosque and had it repaired.",
+   "B1-B2": "The building then changed hands. By the 1400s, visitors reported that it was in poor condition, with doors falling off. When Sultan Mehmed II conquered the city in 1453, he did not destroy the church. He turned it into a mosque and had it repaired.",
+   "C1-C2": "Conquest might have ended its story. By the 1400s, visitors described a dilapidated church whose doors had fallen from their hinges. Yet when Sultan Mehmed II seized the city in 1453, he converted it into a mosque and commissioned its renovation."
+  },
+  {
+   "caption": "Heavy supports outside the building",
+   "hasUncertainty": true,
+   "A1-A2": "In the 1500s, the old walls were getting weak again. The great architect Sinan was asked to help. He knew a lot about earthquakes. He added strong supports to the outside of the building, to help the walls hold the weight of the dome.",
+   "B1-B2": "In the 1500s, the building began to show signs of weakness once more. The sultan's architect, Mimar Sinan, who was also an expert on earthquakes, added strong supports to the outside. They helped the walls to resist the pressure of the dome.",
+   "C1-C2": "By the 1500s, the structure was again exhibiting signs of fatigue. Mimar Sinan, an Ottoman architect with expertise in earthquakes, reinforced it extensively with external supports, which helped the walls withstand the relentless pressure of the dome."
+  },
+  {
+   "caption": "Stone columns in the upper gallery",
+   "hasUncertainty": true,
+   "A1-A2": "The work never really ended. In the 1840s, 800 workers repaired the building. They put an iron chain around the dome and made the columns straight. In the 1990s, water was coming in through the roof, so people repaired that too.",
+   "B1-B2": "Repairs continued into modern times. In the 1840s, 800 workers strengthened the dome with an iron chain and straightened the columns. In the 1990s, water was leaking through cracks in the roof, so an international project repaired that as well.",
+   "C1-C2": "Intervention continued into modern times. In the 1840s, 800 workers restrained the dome with an iron chain and straightened its columns. In the 1990s, when water leaked through the cracked roof, an international project funded further restoration."
+  }
+ ],
+ "closing": {
+  "file": "File:Ceiling decorations in Hagia Sofia.jpg",
+  "quotes": [
+   "The weight of the dome remained a problem for most of the building's existence",
+   "many areas of Hagia Sophia continue to require significant stability improvement, restoration, and conservation"
+  ],
+  "quote": "The weight of the dome remained a problem for most of the building's existence",
+  "link": "effect",
+  "point": "So the dome has not lasted because it was perfect.",
+  "follows": "because of the step before",
+  "photoSearch": ""
+ },
+ "closingCard": {
+  "caption": "Old patterns painted on the ceiling",
+  "hasUncertainty": true,
+  "A1-A2": "So how has the great dome stood for so long? It was never perfect, and it fell more than once. But each time, people came back to repair it. It has been a church, a mosque and a museum, and all its owners helped keep it up.",
+  "B1-B2": "So the dome has not lasted because it was perfect. Its weight was always a problem, and parts of it fell more than once. It has lasted because Christians, Muslims and modern experts all decided that it was worth repairing, again and again.",
+  "C1-C2": "The dome has endured, then, not through perfection but through persistence. Its weight was a perpetual problem, and sections collapsed repeatedly. Successive guardians, whatever their faith, judged it worth rescuing, and that labour is still unfinished."
+ },
+ "headlines": {
+  "A1-A2": [
+   "How a Falling Dome Is Still Standing",
+   "The Great Dome That Fell and Rose"
+  ],
+  "B1-B2": [
+   "How a Falling Dome Survived 1,500 Years",
+   "The Dome That Refused to Stay Down"
+  ],
+  "C1-C2": [
+   "The Dome That Survives by Being Repaired",
+   "Why a Flawed Dome Has Outlived Empires"
+  ]
+ },
+ "glossary": []
+}
