@@ -53,8 +53,8 @@ jobs:
         run: |
           out="$RUNNER_TEMP/results/paired"
           mkdir -p "$out"
-          offset=393
-          limit=9
+          offset=401
+          limit=8
           code=0
           find "$RUNNER_TEMP/saga-staging" -name provider_state.json -delete 2>/dev/null || true
           node scripts/benchmark_engine_v2.mjs --mode=paired --offset="$offset" --limit="$limit" --report="$out/current.json" --artifact-dir="$out/current" > "$RUNNER_TEMP/paired.log" 2>&1 || code=$?
