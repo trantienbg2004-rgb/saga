@@ -3,28 +3,32 @@ import assert from 'node:assert/strict'
 import {interleaveRefresh,refreshOrder,substanceFaults,substancePrompt,isNarrowQuestion,widerQuestionPrompt,applyWiderQuestion} from '../wiki/substance.mjs'
 
 const texts=['Farmers near Lydia weighed metal before every sale, so trade was slow. Why did coins end that?','Kings stamped a lion on each piece because the mark promised its weight.','Traders stopped weighing metal, so markets grew quickly.','A coin worked because people trusted the stamp, not the metal.']
-const card=(page,kind,detailQuote,servesQuestion=true)=>({page,kind,detailQuote,servesQuestion})
-const good={question:'Why did coins end the weighing of metal?',answerQuote:'A coin worked because people trusted the stamp, not the metal.',emptySentences:[],
- cards:[card(1,'scene','near Lydia'),card(2,'cause','a lion on each piece'),card(3,'effect','Traders stopped weighing metal'),card(4,'cause','the stamp')]}
+const good={answerInFull:'Coins ended weighing because a stamp promised the weight.',links:[{page:2,link:'cause'},{page:3,link:'effect'},{page:4,link:'proof'}],
+ strayPages:[],listPages:[],answerQuote:'A coin worked because people trusted the stamp, not the metal.',emptySentences:[],contradictions:[],brokenSentences:[]}
+const faults=change=>substanceFaults({...good,...change},texts).join(' | ')
 
 test('a feature with a question, a causal chain and an answer passes',()=>{
  assert.deepEqual(substanceFaults(good,texts),[])
+ assert.equal(faults({strayPages:[1,3],listPages:[2],brokenSentences:['Traders stopped weighing metal, so markets grew quickly.']}),'','one doubt does not cost an article')
  assert.ok(substancePrompt('Coin','H',texts).prompt.includes(texts[2]))
 })
-test('a list of facts, a missing answer and an invented quote are faults',()=>{
- const flat={...good,answerQuote:'Coins changed the world.',cards:good.cards.map(c=>({...c,kind:'plain_fact'}))}
- const faults=substanceFaults(flat,texts).join(' | ')
- assert.match(faults,/last page does not answer/)
- assert.match(faults,/reads as a summary/)
- assert.match(substanceFaults({...good,cards:good.cards.map((c,i)=>i<2?{...c,detailQuote:'a golden throne'}:c)},texts).join(),/1, 2 have no concrete detail/)
+test('a list of facts, a missing answer and pages about another subject are faults',()=>{
+ const flat=['Coins are old.','They are round.','They are made of metal.','People use them in shops.']
+ assert.match(substanceFaults({...good,answerQuote:flat[3]},flat).join(),/reads as a summary/)
+ assert.match(faults({answerQuote:'Coins changed the world.'}),/last page does not answer/)
+ assert.match(faults({answerQuote:texts[2]}),/last page does not answer/)
+ assert.match(faults({strayPages:[2,3]}),/pages 2, 3 do not serve the question/)
 })
-test('an answer before the last page is not an ending, and photo records are judged only when given',()=>{
- assert.match(substanceFaults({...good,answerQuote:texts[2]},texts).join(),/last page does not answer/)
+test('a contradiction counts only when both sentences are really in the text',()=>{
+ assert.match(faults({contradictions:[{first:texts[1],second:texts[3],why:'x'}]}),/^contradiction: "Kings stamped/)
+ assert.equal(faults({contradictions:[{first:texts[1],second:'Kings never used a stamp at all.',why:'x'}]}),'')
+})
+test('photo records are judged only when given',()=>{
  assert.equal(substancePrompt('Coin','H',texts).schema.properties.wrongPhotos,undefined)
  const {schema,prompt}=substancePrompt('Coin','H',texts,'',['Rani Kot Fort'])
  assert.ok(schema.required.includes('wrongPhotos')&&prompt.includes('"photo":"Rani Kot Fort"'))
 })
-test('an incomplete verdict is not a verdict',()=>assert.equal(substanceFaults({...good,cards:good.cards.slice(1)},texts),null))
+test('an incomplete verdict is not a verdict',()=>assert.equal(substanceFaults({...good,links:undefined},texts),null))
 test('old articles are refreshed weakest first, failed ones last, and new topics keep their places',()=>{
  const old=(id,texts,extra={})=>({id,sourcePageId:id.length,sourceTitle:id,cardFloorVersion:2,publishedAt:'2026-11-01',levelVariants:{'A1-A2':{pages:texts.map(text=>({text}))}},...extra})
  const linked=old('linked',['It fell because of rain.','So they left.']),flat=old('flatt',['It is old.','It is big.']),half=old('hal',['It is old.','So they left.'])

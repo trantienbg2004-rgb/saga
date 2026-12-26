@@ -3111,6 +3111,7 @@ function App() {
     setSelectedSentenceOverride(cleanSentence)
     setSelectedPhraseContext(word.includes(' ') ? { phrase: word, phraseSurface: rawSurface, mode: 'phrase' } : null)
     setSelected(word)
+    if (word !== selected) setLookup({ status: 'loading', options: [] }) // never open on the previous word's meaning
     if (activeStory && word) {
       persistTelemetry(prev =>
         recordTelemetrySession(prev, {
@@ -4190,6 +4191,8 @@ function App() {
               phrase: 'phr.',
               idiom: 'phr.',
               'phrasal verb': 'phr. v.',
+              adj: 'adj.', adv: 'adv.', prep: 'prep.', conj: 'conj.', pron: 'pron.', intj: 'interj.', det: 'det.', num: 'num.',
+              'proper noun': 'name',
             }
             const abbreviatePos = raw => {
               const key = String(raw || '').trim().toLowerCase()
@@ -4325,7 +4328,7 @@ function App() {
                     </div>
                   )}
                 </>}
-                {forms.length > 0 && <p className="dict-sense-example" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
+                {forms.length > 0 && <p className="dict-sense-example dict-word-forms" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
                 <a className="dict-phrase-toggle" href={buildCambridgeUrl(headingWord)} target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>
