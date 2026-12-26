@@ -38,7 +38,7 @@ const CASES=[
  ['mice','The mice ate the grain.','noun',/animal/],['children','The children play outside.','noun',/young person/],
  ['child',"I am my mother's child.",'noun',/son or daughter/],
  ['better','This method is better.','adj',/higher quality/],['bolstered','The victory bolstered his support.','verb',/support/],
- ['citing','She left, citing poor health.','verb',/cite/],['use','Some people use the river for trade.','verb',/with a tool/,/juz/],
+ ['citing','She left, citing poor health.','verb',/mention/],['use','Some people use the river for trade.','verb',/with a tool/,/juz/],
  // phrases, contractions, compounds, spelling variants
  ['carry out','They carry out tests every year.','phrasal verb',/fulfill|do/],['look after','Nurses look after patients.','phrasal verb',/care for/],
  ['give up','They give up the land.','phrasal verb',/stop trying|hand over/],["don't","They don't agree.",'verb',/do not/,/doʊnt/],
@@ -46,7 +46,7 @@ const CASES=[
  ['part-time','She has a part-time job.','adj',/less than the normal time/,/taɪm/],['colour','The colour of the sky changes.','noun',/./],
  ['organise','They organise the event.','verb',/plan/],
  // names, technical words, words refused in the publishing logs
- ['farmer','The farmer sold wheat.','noun',/animals or plants/],['Plato','The thinker Plato wrote many books.','proper noun',/philosopher/],
+ ['farmer','The farmer sold wheat.','noun',/runs a farm/],['Plato','The thinker Plato wrote many books.','proper noun',/philosopher/],
  ['NASA','In 1969 NASA sent people to the Moon.','proper noun',/Aeronautics/],['isotopes','Scientists measure isotopes in the rock.','noun',/element/],
  ['ossicones','Giraffes have ossicones on their heads.','noun',/giraffes/],['efficiently','The system works efficiently.','adv',/efficient/],
 ]
@@ -118,5 +118,23 @@ test('a rare entry of a form never hides the everyday word', async () => {
   ]) {
     const hit = await lookupDictionaryTerm(word, { sentence, fetchImpl })
     assert.deepEqual([hit.lemma, hit.pos], [lemma, pos], sentence)
+  }
+})
+
+test('a capital letter alone does not turn a word into a far-away village', async () => {
+  for (const [word, sentence, pos, meaning] of [
+    ['Muslims', 'Healthy adult Muslims fast from dawn to sunset.', 'noun', /Islam/],
+    ['Sisters', 'They were known as the Seven Sisters for years.', 'noun', /daughter/],
+    ['Bram', 'In 1897, Irish writer Bram Stoker wrote a famous book.', 'proper noun', /name of a person/],
+    ['Athens', 'They welcomed new leaders in Athens.', 'proper noun', /capital/],
+    ['Whitby', 'He sails to the town of Whitby.', 'proper noun', /Yorkshire/],
+    ['leaves', 'The dry leaves hold a natural chemical.', 'noun', /green parts/],
+    ['leaves', 'She leaves at nine.', 'verb', /go away/i],
+    ['over', 'It has over 300 rooms.', 'prep', /More than/],
+    ['quiet', 'No people walk on the quiet ground yet.', 'adj', /noise/],
+  ]) {
+    const hit = await lookupDictionaryTerm(word, { sentence, fetchImpl })
+    assert.equal(hit.pos, pos, sentence)
+    assert.match(hit.en_def, meaning, sentence)
   }
 })
