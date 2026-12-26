@@ -1957,7 +1957,7 @@ function App() {
         syncFn: syncLocalAndCloud,
         flushFn: flushOutboxToCloud,
         subscribeFn: subscribeUserCloud,
-        flushDelayMs: 300_000,
+        flushDelayMs: 900_000, // about 14 writes per reader a day: 1,400 signed-in readers fit the free 20,000
         signOutFn: signOutGoogle,
         getCurrentAuthUser,
         onStatus: setCloudSyncStatus,
