@@ -65,7 +65,8 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
 // Full Flash writes; the plentiful Lite models check photos, repair and review.
 export const DEFAULT_WRITER_MODELS=['gemini-3.6-flash','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview']
 // Rewrites that readers will see need the full writer; the small model is only the fallback.
-const PROSE_EDITORS=[...DEFAULT_WRITER_MODELS,DEFAULT_GEMINI_MODEL]
+// Reversed, so edits do not use up the first writer's daily quota.
+const PROSE_EDITORS=[...DEFAULT_WRITER_MODELS.toReversed(),DEFAULT_GEMINI_MODEL]
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -4625,6 +4626,24 @@ function pairedSchema(photos,passages){
 
 const PAIRED_STYLE='Write for curious readers, not a word-count exercise. Never pad with empty modifiers, a general conclusion, jargon or restatements. C is sophisticated journalism: vary clauses and use contrast or qualification, not inflated nouns. Say "When the river froze, the mill stopped", not "declining water resources impaired operational efficiency". A needs real names and details too. Keep normal punctuation, especially commas in lists.'
 
+async function tuneSentences(variants,sourceTitle,passages,invoke,passes,reserveMs){
+ const models=new Set()
+ let calls=0
+ while(calls<passes&&draftDeficit(variants,sourceTitle).total>0){
+  const rows=weakSentences(variants,sourceTitle).map(r=>({...r,evidenceIds:variants[r.level].pages[r.page].evidenceIds}))
+  if(!rows.length)break
+  const {schema,prompt}=sentencePrompt(rows,sourceTitle,passages)
+  const reply=await invoke(prompt,{role:'multi_level_patch',schema,reserveMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
+  calls++
+  if(reply?.model)models.add(reply.model)
+  const step=applySentences(variants,rows,reply?.draft,{sourceTitle,sameAnchors:sameEndingAnchors})
+  console.log('[editorial] Sentence pass '+calls+': '+step.applied+'/'+rows.length+' accepted, deficit '+step.deficit)
+  if(!step.applied)break
+  variants=step.variants
+ }
+ return {variants,calls,models}
+}
+
 export async function generatePairedCards({source,evidence,verifiedPhotos,usedImages=new Set(),headlineStarts=[],invokeGemini,minRetryBudgetMs,preflightDraftRoot,cache,editorialCacheKey=''}){
  const photos=preselectCardPhotos(verifiedPhotos,{usedImages,minCards:LORE_CARDS_V3_MIN_PHOTOS,maxCards:LORE_CARDS_PAGE_BOUNDS.max})
  const passages=pairedPassages(evidence,photos||[])
@@ -4710,20 +4729,7 @@ export async function generatePairedCards({source,evidence,verifiedPhotos,usedIm
  const distance=draftDeficit(variants,source.sourceTitle).total
  if(distance>150)return reject('Draft too far from the level and length gates ('+distance+')',[model])
  // Fix word level and length sentence by sentence first: cheap, measured locally, and the rest of the prose stays.
- const tuners=new Set()
- let tuned=variants,tuneCalls=0
- for(;tuneCalls<3&&draftDeficit(tuned,source.sourceTitle).total>0;){
-  const rows=weakSentences(tuned,source.sourceTitle).map(r=>({...r,evidenceIds:cards[r.page].evidenceIds}))
-  if(!rows.length)break
-  const {schema:tuneSchema,prompt:tunePrompt}=sentencePrompt(rows,source.sourceTitle,passages)
-  const reply=await resumeEdit(tunePrompt,{role:'multi_level_patch',schema:tuneSchema,reserveMs:minRetryBudgetMs,maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
-  tuneCalls++
-  if(reply?.model)tuners.add(reply.model)
-  const step=applySentences(tuned,rows,reply?.draft,{sourceTitle:source.sourceTitle,sameAnchors:sameEndingAnchors})
-  console.log('[editorial] Sentence pass '+tuneCalls+': '+step.applied+'/'+rows.length+' accepted, deficit '+step.deficit)
-  if(!step.applied)break
-  tuned=step.variants
- }
+ const {variants:tuned,calls:tuneCalls,models:tuners}=await tuneSentences(variants,source.sourceTitle,passages,resumeEdit,3,minRetryBudgetMs)
  const result=await repairAndHydrateLoreCardsDraft({source,evidence:passages,verifiedPhotos:photos,blueprint,lockedOutline,
   variants:tuned,
   baseGlossary:base.glossary,baseInflections:base.inflections,basePhrases:base.phrases,invokeGemini:resumeEdit,minRetryBudgetMs,
@@ -6556,7 +6562,11 @@ export async function runPublishWikiBatch({
       const res=await invokeForItem(prompt+senses,{reserveMs:minRetryBudgetMs,schema,role:'review_patch',maxOutputTokens:8000,modelChainOverride:PROSE_EDITORS})
       const revised=applyReviewMeanings(enrichedGlossary,terms,res.draft)
       const variants=applyReviewSentences(normalizedDraft.variants,rows,res.draft,source.sourceTitle)
-      return Boolean(revised&&variants)&&acceptEdit(variants,revised,{},'review_patch')
+      if(!revised||!variants)return false
+      // A corrected fact may bring back a hard word or a length gap: settle that before the gates measure it.
+      const {variants:settledText,calls}=await tuneSentences(variants,source.sourceTitle,trimmed.evidence,invokeForItem,articleGeminiCalls+3<=MAX_AI_CALLS_PER_ARTICLE?1:0,minRetryBudgetMs)
+      articleGeminiCalls+=calls;totalGeminiCalls+=calls
+      return acceptEdit(settledText,revised,{},'review_patch')
      }
      if(sharedGate.rejected.length>0&&process.env.SAGA_DICT_REPAIR!=='0'){
       const rej=sharedGate.rejected[0]
