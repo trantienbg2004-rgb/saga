@@ -1,6 +1,7 @@
 /** What a definition written for an English learner must look like. Used by the builder and by the tests. */
 import { lookupCefr, suffixLemmaCandidates } from '../../src/services/dictionaryService.js'
 import { isUnusableSense } from '../apply_dict_corrections.mjs'
+import { lemmatizeCandidates } from '../../src/lib/dictionary.js'
 
 export const SENSE_POS = ['noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'num', 'intj']
 const EASY = new Set(['A1', 'A2', 'B1'])
@@ -20,7 +21,7 @@ export function senseFaults(word, sense) {
   // Names such as Asia are not hard words.
   if ([...new Set(wordsOf(d.replace(/(?<=[a-z,] )[A-Z][a-z]+/g, '')).filter(isHard))].length > (word.length > 3 && isHard(word) ? 2 : 1)) faults.push('definition uses hard words')
   if (eWords.length < 4 || eWords.length > 16 || !/^[A-Z"“].*[.!?]["”]?$/.test(e)) faults.push('example')
-  if (word.length > 5 && !e.toLowerCase().includes(word) && !eWords.some(w => w.startsWith(stem) || suffixLemmaCandidates(w).includes(word))) faults.push('example does not use the word')
+  if (!e.toLowerCase().includes(word) && !eWords.some(w => w.startsWith(stem) || suffixLemmaCandidates(w).includes(word) || lemmatizeCandidates(w).includes(word))) faults.push('example does not use the word')
   if (/^(?:The )?(?:plural|past tense|past participle|comparative|superlative|another word|short form) (?:of|for)\b/i.test(d)) faults.push('names a form instead of a meaning')
   if (isUnusableSense(word, d) || isUnusableSense(word, e)) faults.push('unsuitable')
   return faults
