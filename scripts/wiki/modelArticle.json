@@ -1,0 +1,43 @@
+{
+ "subject": "Blood transfusion",
+ "question": "Why did it take so long to make blood transfusion safe?",
+ "headlines": {
+  "A1-A2": "Why Giving Blood Was Once Deadly",
+  "B1-B2": "Why Giving Blood Was Once so Dangerous",
+  "C1-C2": "The Long Road to Safe Blood Transfusion"
+ },
+ "story": [
+  "In June 1667, the French doctor Jean-Baptiste Denys put sheep's blood into a boy of fifteen. The boy survived, probably because the quantity was so small. Today, blood transfusion is a routine treatment. Why did it take so long to become safe?",
+  "Other patients were less fortunate, and one died after receiving calf's blood. In 1668, the procedure was banned in France and by Britain's Royal Society. In the 1800s, physicians such as James Blundell used human blood, but it remained extremely risky.",
+  "In 1901, the Austrian scientist Karl Landsteiner identified one major reason: human blood is not all the same. He discovered groups A, B and O in human blood. If a patient receives the wrong type, the body attacks it, the cells stick together and the patient may die.",
+  "This discovery was not sufficient, because there was a second obstacle. Blood quickly becomes thick outside the body, so it had to pass directly from one person to another. In 1914, two doctors added a chemical, sodium citrate, that prevented this.",
+  "Soon two researchers in New York, Rous and Turner, went further. With citrate and sugar, they preserved blood for up to four weeks. They also described a rapid test. Combine blood from both people, wait 15 minutes, and observe whether it sticks together.",
+  "Blood could now be stored, but who would donate it? In 1921, a London hospital urgently required a donor and contacted Percy Oliver of the Red Cross. He located one, then organised a list of volunteers. By 1925, his service was assisting almost 500 patients.",
+  "War increased the demand dramatically. When conflict began in Spain in 1936, a Barcelona hospital soon ran short of blood. Doctor Frederic Durán-Jordà established a store where it was kept cold. In 30 months, almost 30,000 donors registered with his service.",
+  "The Second World War required something easier to transport. Researchers developed dried plasma, the liquid part of blood with its water removed. It was packed with a bottle of pure water, and after mixing it was ready to use in about three minutes.",
+  "A simple innovation in 1950 improved safety further. Strong plastic bags replaced glass bottles, which were easily broken. The bags also made it easier to separate blood into its components, so today patients usually receive just the part they require.",
+  "So there was not a single problem to solve but several. Doctors had to identify blood groups, keep blood liquid and store it safely. Even then, the entire system depended on strangers who were willing to donate their blood to someone else."
+ ],
+ "levels": [
+  {
+   "A1-A2": "In 1901, Karl Landsteiner found one big reason. People do not all have the same blood. He found three blood groups and called them A, B and O. This matters. If a person gets the wrong group, the body fights it. The blood cells stick together, and the person can die.",
+   "B1-B2": "In 1901, the Austrian scientist Karl Landsteiner identified one major reason: human blood is not all the same. He discovered groups A, B and O in human blood. If a patient receives the wrong type, the body attacks it, the cells stick together and the patient may die.",
+   "C1-C2": "In 1901, the Austrian Karl Landsteiner identified a crucial reason: human blood is not uniform. He distinguished three groups, A, B and O. Mingling incompatible types provokes an immune response in which red cells clump, with potentially fatal consequences."
+  },
+  {
+   "A1-A2": "But this did not change much at first. There was a second problem. Blood gets thick soon after it leaves the body, so it had to go straight from one person to the other. In 1914, two doctors added a simple salt to blood, and it stayed thin.",
+   "B1-B2": "This discovery was not sufficient, because there was a second obstacle. Blood quickly becomes thick outside the body, so it had to pass directly from one person to another. In 1914, two doctors added a chemical, sodium citrate, that prevented this.",
+   "C1-C2": "This insight alone altered little, for a second obstacle persisted. Blood clots rapidly outside the body, so it had to pass directly from donor to recipient. In 1914, two doctors circumvented this by adding sodium citrate, which kept it liquid."
+  },
+  {
+   "A1-A2": "Then hospitals needed people to give blood. In 1921, a London hospital asked the Red Cross for help, because it needed a donor fast. Percy Oliver found one. Then he made a list of people who were ready to give blood for free. By 1925, it was helping almost 500 patients.",
+   "B1-B2": "Blood could now be stored, but who would donate it? In 1921, a London hospital urgently required a donor and contacted Percy Oliver of the Red Cross. He located one, then organised a list of volunteers. By 1925, his service was assisting almost 500 patients.",
+   "C1-C2": "Preserved blood still depended on willing donors. In 1921, a London hospital in urgent need contacted Percy Oliver of the Red Cross. Having procured a donor, he compiled a register of volunteers, which by 1925 was serving almost 500 patients."
+  },
+  {
+   "A1-A2": "So it took more than 250 years because one good idea was not enough. Doctors had to learn about blood groups. Then they had to keep blood from getting thick, and store it. And they needed people who were ready to give it.",
+   "B1-B2": "So there was not a single problem to solve but several. Doctors had to identify blood groups, keep blood liquid and store it safely. Even then, the entire system depended on strangers who were willing to donate their blood to someone else.",
+   "C1-C2": "Safe transfusion took centuries, then, because no single discovery sufficed. Physicians had to match blood groups, inhibit clotting and master storage. Even so, the entire enterprise still hinges on strangers willing to donate their blood."
+  }
+ ]
+}

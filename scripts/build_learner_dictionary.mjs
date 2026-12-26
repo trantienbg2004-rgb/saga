@@ -2,7 +2,7 @@
 /**
  * Writes learner definitions for the words readers meet most, with free Gemini Flash-Lite requests.
  * One model writes, a different one checks. Finished words are kept, so a run may stop at any quota.
- * Input:  data/learner_words.json  [[word, [sentences from articles], [parts of speech]], ...] most frequent first
+ * Input:  --words=<file>  [[word, [sentences from articles], [parts of speech]], ...] most frequent first (fill_learner_dictionary.mjs)
  * Output: data/learner_senses.json {word: [{p, d, e, k}]}, applied by scripts/apply_dict_corrections.mjs
  * With --extend=<file> it reads the finished entries instead and collects the everyday meanings they still lack.
  */
@@ -13,9 +13,9 @@ import { SENSE_POS, senseFaults } from './lib/learnerSenseRules.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name, fallback) => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback
-const WRITER = arg('writer', 'gemini-3.5-flash-lite')
-const CHECKER = arg('checker', 'gemini-3.1-flash-lite')
-const LIMIT = Number(arg('limit', 4000))
+const GEMMA = 'gemma-4-31b-it' // about 1,500 free requests a day: takes over when a small Gemini has used its daily quota
+const WRITERS = [arg('writer', 'gemini-3.5-flash-lite'), GEMMA]
+const CHECKERS = [arg('checker', 'gemini-3.1-flash-lite'), 'gemini-3.5-flash-lite', GEMMA]
 const BATCH = Number(arg('batch', 40))
 const ROUNDS = 2 // words that fail both are left for the next run
 const OUT = path.resolve(arg('out', path.join(ROOT, 'data', 'learner_senses.json')))
@@ -70,9 +70,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 class QuotaError extends Error {}
 let requests = 0
 const lastCall = new Map()
-async function ask(model, system, prompt, schema) {
+const spent = new Set()
+/** The first model with quota left answers; the checker is never the model that wrote. */
+async function ask(models, system, prompt, schema) {
+  for (const model of models) {
+    if (spent.has(model)) continue
+    try {
+      return [await askModel(model, system, prompt, schema), model]
+    } catch (err) {
+      if (!(err instanceof QuotaError)) throw err
+      spent.add(model)
+      console.log(err.message)
+    }
+  }
+  throw new QuotaError('daily quota of every model used')
+}
+async function askModel(model, system, prompt, schema) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const wait = (lastCall.get(model) || 0) + 9_000 - Date.now()
+    const wait = (lastCall.get(model) || 0) + 6_000 - Date.now()
     if (wait > 0) await sleep(wait)
     lastCall.set(model, Date.now())
     requests++
@@ -85,7 +100,7 @@ async function ask(model, system, prompt, schema) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 40_000, thinkingConfig: { thinkingLevel: 'medium' }, responseMimeType: 'application/json', responseJsonSchema: schema },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 40_000, thinkingConfig: { thinkingLevel: model === GEMMA ? 'MINIMAL' : 'medium' }, responseMimeType: 'application/json', responseJsonSchema: schema },
         }),
       })
     } catch (err) {
@@ -119,7 +134,7 @@ async function solve(batch) {
   for (let round = 0; round < ROUNDS && todo.length; round++) {
     const prompt = todo.map(({ word, sentences, pos, notes, last }) =>
       `${word}${pos.length > 1 ? ` (possible: ${pos.join(', ')}; keep only common ones)` : ''}${sentences.map((s, i) => `\n  ${i + 1}. "${s}"`).join('')}${notes.length ? `\n  Your last entry:\n${showSenses(word, last)}\n  Fix: ${notes.join('; ')}` : ''}`).join('\n')
-    const written = await ask(WRITER, WRITE_RULES, prompt, writeSchema)
+    const [written, author] = await ask(WRITERS, WRITE_RULES, prompt, writeSchema)
     if (!written) return done
     const byWord = new Map((written.entries || []).map(x => [String(x.w).toLowerCase().replace(/ \(.*/, '').trim(), x]))
     for (const item of todo) {
@@ -136,7 +151,7 @@ async function solve(batch) {
     todo = todo.filter(x => !x.skip)
     const clean = todo.filter(x => x.last.length && !x.notes.length)
     if (clean.length) {
-      const checked = await ask(CHECKER, CHECK_RULES, clean.map(x => showSenses(x.word, x.last)).join('\n'), checkSchema)
+      const [checked] = await ask(CHECKERS.filter(x => x !== author), CHECK_RULES, clean.map(x => showSenses(x.word, x.last)).join('\n'), checkSchema)
       if (!checked) return done
       for (const { w, sense, why } of checked.problems || []) {
         const item = clean.find(x => x.word === String(w).toLowerCase().trim())
@@ -153,7 +168,7 @@ async function solve(batch) {
 
 /** The missing senses that pass the rules and the checker; a word that lacks nothing gets an empty list. */
 async function extend(batch) {
-  const written = await ask(WRITER, EXTEND_RULES, batch.map(([word, senses]) => showSenses(word, senses)).join('\n'), writeSchema)
+  const [written, author] = await ask(WRITERS, EXTEND_RULES, batch.map(([word, senses]) => showSenses(word, senses)).join('\n'), writeSchema)
   if (!written) return {}
   const added = new Map((written.entries || []).map(x => [String(x.w).toLowerCase().trim(), x.senses || []]))
   const done = {}
@@ -166,7 +181,7 @@ async function extend(batch) {
     if (done[word].length) rows.push([word, senses, done[word]])
   }
   if (rows.length) {
-    const checked = await ask(CHECKER, CHECK_RULES, rows.map(([word, senses, more]) => showSenses(word, [...senses, ...more])).join('\n'), checkSchema)
+    const [checked] = await ask(CHECKERS.filter(x => x !== author), CHECK_RULES, rows.map(([word, senses, more]) => showSenses(word, [...senses, ...more])).join('\n'), checkSchema)
     if (!checked) return {}
     for (const [word, senses, more] of rows) {
       const bad = new Set((checked.problems || []).filter(x => String(x.w).toLowerCase().trim() === word).map(x => x.sense - 1 - senses.length))
@@ -178,7 +193,7 @@ async function extend(batch) {
 
 const words = EXTEND
   ? Object.entries(JSON.parse(fs.readFileSync(path.resolve(EXTEND), 'utf8'))).filter(([, senses]) => senses.length)
-  : JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'learner_words.json'), 'utf8')).slice(0, LIMIT)
+  : JSON.parse(fs.readFileSync(path.resolve(arg('words', '')), 'utf8'))
 const result = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}
 const pending = words.filter(([w]) => !(w in result))
 const batches = []

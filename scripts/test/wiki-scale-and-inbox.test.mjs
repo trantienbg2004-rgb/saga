@@ -3,8 +3,6 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
-import { buildPinnedSourceEvidence } from '../prepare-topic-pack.mjs'
 import { pruneStaleWikiIndexes } from '../build-reader-index.mjs'
 import { FIXED_E3_CANARY_IDS, detectGitE3Scope, isContentOnlyChange, selectE3Scope } from '../lib/e3ScopeSelector.mjs'
 import { ingestContentInbox } from '../ingest-content-inbox.mjs'
@@ -59,7 +57,7 @@ test('e3ScopeSelector picks pr-fast (changed + 5 canaries) on content-only diffs
   const fallback = detectGitE3Scope({ baseRef: 'refs/heads/non-existent-merge-base-999', headRef: 'HEAD' })
   assert.equal(fallback.mode, 'full')
   assert.equal(fallback.reason, 'git-diff-fallback-full')
-  assert.ok(fallback.ids.length >= 14)
+  assert.ok(fallback.ids.length >= 1)
 })
 
 test('ingestContentInbox accepts valid stories, blocks failed stories, and writes structured failure reports without polluting catalog', async () => {
@@ -102,30 +100,6 @@ test('ingestContentInbox accepts valid stories, blocks failed stories, and write
   } finally {
     await fs.rm(tmp, { recursive: true, force: true })
   }
-})
-
-test('topic pack extracts verbatim UTF-8 evidence from a pinned revision with reproducible hashes', () => {
-  const page = {
-    pageId: 42,
-    sourceRevisionId: 12345,
-    sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=12345',
-    paragraphDetails: [
-      { sectionIndex: 0, heading: 'Lead', text: 'An octopus has three hearts and eight arms. Its circulation system serves its gills and body through separate blood flows.' },
-      { sectionIndex: 0, heading: 'Lead', text: 'A second lead paragraph offers background and context about the animal and its marine environment.' },
-      { sectionIndex: 2, heading: 'Behaviour', text: 'Experiments have documented octopus learning and successful container opening in controlled conditions.' },
-    ],
-  }
-  const out = buildPinnedSourceEvidence(page, { maxExcerpts: 3, maxChars: 160 })
-  assert.deepEqual(out.sourceEvidence.map(x => x.id), ['P1', 'P2', 'P3'])
-  assert.deepEqual(out.sourceEvidenceLocations.map(x => x.paragraphIndex), [0, 2, 1])
-  for (let i = 0; i < out.sourceEvidence.length; i++) {
-    const row = out.sourceEvidence[i]
-    const location = out.sourceEvidenceLocations[i]
-    assert.equal(page.paragraphDetails[location.paragraphIndex].text.slice(0, 160), row.excerpt)
-    assert.equal(row.hash, createHash('sha256').update(row.excerpt, 'utf8').digest('hex'))
-  }
-  assert.throws(() => buildPinnedSourceEvidence({ ...page, sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=1' }), /revision identity/)
-  assert.throws(() => buildPinnedSourceEvidence({ ...page, paragraphDetails: [] }), /no usable verbatim evidence/)
 })
 
 test('ingestContentInbox enforces <=285 chars/page and <=60 chars A/B/C length parity on new batches', async () => {

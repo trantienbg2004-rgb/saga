@@ -72,3 +72,9 @@ for (const [word, sentence, pos, meaning] of [
   assert.equal(r.pos, pos, r.en_def)
   assert.match(r.en_def, meaning)
 })
+
+test('a regular word form opens its own base word, never another word', () => {
+  const lemmas = read('public/dict/lemmas.json')
+  for (const [form, base] of Object.entries({ cubs: 'cub', pens: 'pen', cheeses: 'cheese', restarted: 'restart', ducking: 'duck', lengthening: 'lengthen', grinding: 'grind' })) assert.equal(lemmas[form], base)
+  for (const word of ['they', 'them', 'themselves', 'shove', 'empress', 'dung', 'dubious']) assert.equal(lemmas[word], undefined, word)
+})

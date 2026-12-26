@@ -71,13 +71,9 @@ export async function refreshCatalog({fetchImpl,baseUrl,pools=[],now=Date.now(),
  if(!wikiReady&&!failures.length)failures.push('wiki-reader: no approved Wikipedia stories yet')
  return {pools:next,failures,newIds,hasAvailable:wikiReady,checkedAt:now}
 }
-async function refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,recent,target,random,maxShards=10,newsOnly=false,priorityIds=new Set(),allowRepeat=false}){
+async function refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,recent,target,random,maxShards=10,newsOnly=false,priorityIds=new Set(),completed=new Set()}){
  const type=pool.path===WIKI_POOL?'wiki':newsOnly||pool.manifest.newsOnly?'news':null
- const candidates=type?pool.index.filter(e=>e.contentType===type):pool.index
- // Once every approved story has been read, release loaded IDs for the next
- // cycle. This matters when the first release contains only one story.
- if(allowRepeat&&pool.path===WIKI_POOL&&candidates.length&&candidates.every(e=>seen.has(e.id))&&
-    candidates.every(e=>loaded.has(e.id)))for(const entry of candidates)loaded.delete(entry.id)
+ const candidates=type?pool.index.filter(e=>e.contentType===type&&!completed.has(e.id)):pool.index
  const selected=pickGlobalCandidates(candidates,{seen,loaded,seenAt,profile,recent,count:Math.max(target*3,90),random})
  const priority=candidates.filter(e=>priorityIds.has(e.id)&&!seen.has(e.id)&&!loaded.has(e.id))
  const selection=[...priority,...selected.items.filter(e=>!priorityIds.has(e.id))]
@@ -105,16 +101,14 @@ async function refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,r
   const story=indexed.get(`${entry.shard}:${entry.id}`)
   if(story&&(!type||story.contentType===type)&&readableStory(story)&&!loaded.has(entry.id)&&items.length<target){loaded.add(entry.id);items.push(story)}
  }
- // Global mode does not permanently end: earlier read stories can re-enter
- // after the complete unseen library is exhausted and leave the active queue.
  return {items,errors,done:candidates.length===0||selected.items.length===0,fallback:selected.fallback}
 }
 export async function refillCatalog({fetchImpl,baseUrl,pools,seen=new Set(),loaded=new Set(),seenAt=new Map(),profile={categories:{}},recent=[],target=30,urgent=false,maxShards=urgent?3:10,
- scanFeedImpl=scanFeed,maxChunksPerPool=9,random=Math.random,newsOnly=false,priorityIds=new Set()}){
+ scanFeedImpl=scanFeed,maxChunksPerPool=9,random=Math.random,newsOnly=false,priorityIds=new Set(),completed=new Set()}){
  const updated=pools.map(p=>({...p})),items=[],errors=[]
  for(const pool of updated){
   if(pool.index){
-   const result=await refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,recent,target:target-items.length,random,maxShards,newsOnly,priorityIds,allowRepeat:urgent})
+   const result=await refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,recent,target:target-items.length,random,maxShards,newsOnly,priorityIds,completed})
    items.push(...result.items);errors.push(...result.errors)
    pool.done=result.done;pool.fallback=result.fallback
    continue

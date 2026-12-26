@@ -35,7 +35,7 @@ STRICT RULES FOR EVERY ARTICLE:
 3. `variants`: Must include ALL THREE independent CEFR levels: "A1-A2", "B1-B2", "C1-C2".
 4. Each level MUST have:
    - `headline`: Crisp editorial headline (4–9 words, Title Case).
-   - `pages`: Array of 4 to 6 pages, each `{ "text": "..." }` with 45–80 words per page (total 210–320 words per level).
+   - `pages`: Array of 8 to 10 pages, each `{ "text": "..." }` with 200–285 characters per page.
 5. CEFR calibration:
    - `A1-A2`: Simple everyday vocabulary, short clear sentences (8–12 words/sentence, FKGL <= 6.5).
    - `B1-B2`: Clear journalistic English, moderate sentences (12–16 words/sentence, FKGL 7.0–10.5).

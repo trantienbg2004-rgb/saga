@@ -28,5 +28,6 @@ jobs:
           path: |
             data/learner_senses.json
             data/learner_more.json
-            data/wiki_queue.json
+            data/dict_corrections.json
+            public/dict
           retention-days: 10

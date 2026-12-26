@@ -8,7 +8,7 @@ import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { clearResume, loadResume, trackResume } from './lib/resumeReading.js'
 import { safeLocalStorage } from './lib/safeStorage.js'
-import { buildFeedQueue, storyId } from './lib/feedQueue.js'
+import { buildFeedQueue, buildUnfinishedQueue, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
@@ -944,6 +944,11 @@ function App() {
   const seenAtRef = useRef(new Map())
   const historyDbRef = useRef(null)
   const historyReadyRef = useRef(false)
+  const progressReadyRef = useRef(null)
+  if (!progressReadyRef.current) {
+    let done
+    progressReadyRef.current = { promise: new Promise(resolve => { done = resolve }), done }
+  }
   const [page, setPage] = useState(0)
   const [pageMotion, setPageMotion] = useState(null)
   const [resume, setResume] = useState(() => loadResume(safeLocalStorage()))
@@ -1614,22 +1619,15 @@ function App() {
       }
       if (forceScan) poolsRef.current = poolsRef.current.map(p=>({...p,cursor:0,done:false}))
       if (remaining<BUFFER_TARGET || urgent || forceScan || newIds.length) {
-        let result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
+        const result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
           pools:poolsRef.current,seen:seenRef.current,loaded:loadedRef.current,seenAt:seenAtRef.current,
           profile:recommendationProfileRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1),
           target:storiesRef.current.length===0?12:Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
           // The first visit waits for two files only; the rest of the queue follows while the reader reads.
           ...(storiesRef.current.length===0&&{maxShards:2}),
           newsOnly:false,
+          completed:new Set(Object.keys(readingProgressRef.current?.completed || {})),
           priorityIds:new Set(newIds)})
-        if (!result.items.length && result.done && !storiesRef.current.length && result.pools.some(p => (p.manifest?.total || p.manifest?.count || 0) > 0)) {
-          // Replay published articles cleanly when all unread stories have been read
-          const rewound = result.pools.map(p => ({ ...p, cursor: 0, done: false }))
-          result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
-            pools:rewound,seen:new Set(),loaded:new Set(),seenAt:seenAtRef.current,
-            profile:recommendationProfileRef.current,recent:[],
-            target:Math.max(40,BUFFER_TARGET),urgent:false,newsOnly:false,priorityIds:new Set()})
-        }
         poolsRef.current = result.pools
         doneRef.current = result.done
         cursorRef.current = result.pools.reduce((total,p)=>total+p.cursor,0)
@@ -1643,12 +1641,8 @@ function App() {
           for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
           const completedMap = readingProgressRef.current?.completed || {}
           const freshIds = new Set(newIds)
-          const buildFeedWithReplay = (pool, doneMap) => {
-            const unread = buildFeedQueue(pool, doneMap)
-            return unread.length ? unread : buildFeedQueue(pool, {})
-          }
           setStories(old => {
-            if (!old.length) return buildFeedWithReplay(prepared, completedMap)
+            if (!old.length) return buildFeedQueue(prepared, completedMap)
             const existingIds = new Set(old.map(storyId))
             const unreadIncoming = buildFeedQueue(
               prepared.filter(item => !existingIds.has(storyId(item))),
@@ -1670,11 +1664,11 @@ function App() {
             setFeedRetrying(true)
             scheduleRetry()
           }
-        } else if (!appended && !storiesRef.current.length && catalogByIdRef.current.size === 0) {
+        } else if (!appended && !storiesRef.current.length && catalogByIdRef.current.size === 0 && !poolsRef.current.some(p => p.index?.length)) {
           // Stop cleanly if the catalog returned zero readable items rather than looping.
           feedFailedRef.current = true
         } else {
-          if (catalogByIdRef.current.size > 0 && !storiesRef.current.length) setFeedDone(true)
+          if (!appended && !storiesRef.current.length) setFeedDone(true)
           feedFailedRef.current = false
           retryAttemptRef.current = 0
           clearTimeout(retryTimerRef.current)
@@ -1710,7 +1704,9 @@ function App() {
   const refreshFeed = () => loadFeed({forceCheck:true,forceScan:true,manual:true})
   useEffect(() => {
     let stopped = false
-    initializeSeenHistory().then(({seen, db, seenAt}) => {
+    // Finished stories must be known before the first one is chosen; a blocked database may not hold up reading.
+    const progressKnown = Promise.race([progressReadyRef.current.promise, new Promise(resolve => setTimeout(resolve, 1200))])
+    Promise.all([initializeSeenHistory(), progressKnown]).then(([{seen, db, seenAt}]) => {
       if (stopped) { db?.close(); return }
       seenRef.current = new Set([...seenRef.current, ...seen])
       historyDbRef.current = db
@@ -1843,8 +1839,7 @@ function App() {
         const completedMap = savedProgress.completed || {}
         if (Object.keys(completedMap).length && catalogByIdRef.current.size > 0) {
           const allKnown = [...catalogByIdRef.current.values()]
-          const unread = buildFeedQueue(allKnown, completedMap)
-          const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
+          const rebuilt = buildFeedQueue(allKnown, completedMap)
           setStories(rebuilt)
           storyIndexRef.current = 0
           setStoryIndex(0)
@@ -1853,7 +1848,9 @@ function App() {
         }
       }
       setVocabReady(true)
+      progressReadyRef.current.done()
     }).catch(() => {
+      progressReadyRef.current.done()
       if (active) setVocabError('Could not load saved words. Saving and sync are paused to protect your collection.')
     })
     return () => { active = false }
@@ -1926,8 +1923,7 @@ function App() {
                 const combinedRead = buildCombinedReadMap(next.readingProgress, seenRef.current)
                 const cur = storiesRef.current[storyIndexRef.current]
                 const curRead = cur && Boolean(combinedRead[storyId(cur)])
-                const unread = buildFeedQueue(allKnown, combinedRead)
-                const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
+                const rebuilt = buildUnfinishedQueue(allKnown, next.readingProgress?.completed || {}, combinedRead)
                 if (replaceLocal || curRead) {
                   setStories(rebuilt)
                   storyIndexRef.current = 0
@@ -2520,7 +2516,10 @@ function App() {
       markStoryCompleted(fromStory)
     }
     const next = from + direction
-    if (next < 0 || next >= storiesRef.current.length) return
+    // One step past the last story is the closing screen, once the catalogue holds nothing unread.
+    if (next < 0 || next > storiesRef.current.length || (next === storiesRef.current.length && !doneRef.current)) return
+    const last = storiesRef.current[from - 1]
+    if (!fromStory && direction < 0 && last && readingProgressRef.current?.completed?.[storyId(last)]) return
     stopSpeech()
     clearTimeout(slideTimer.current)
     if (typeof document !== 'undefined') {
@@ -3111,6 +3110,7 @@ function App() {
     setSelectedSentenceOverride(cleanSentence)
     setSelectedPhraseContext(word.includes(' ') ? { phrase: word, phraseSurface: rawSurface, mode: 'phrase' } : null)
     setSelected(word)
+    if (word !== selected) setLookup({ status: 'loading', options: [] }) // never open on the previous word's meaning
     if (activeStory && word) {
       persistTelemetry(prev =>
         recordTelemetrySession(prev, {
@@ -3410,7 +3410,7 @@ function App() {
               </div>
             </aside>
           )}
-          {!story && (feedLoading ? (
+          {!story && (feedLoading && !feedDone ? (
             <div className="feed-skeleton" data-page-kind="loading" role="status" aria-live="polite" aria-label="Loading stories">
               <div className="feed-skeleton-bar feed-skeleton-eyebrow" aria-hidden="true" />
               <div className="feed-skeleton-head" aria-hidden="true">
@@ -3427,12 +3427,11 @@ function App() {
               <p className="feed-skeleton-label">Loading stories...</p>
             </div>
           ) : (
-            <div className="feed-empty" data-page-kind={feedDone || completedEntries.length > 0 ? 'empty' : 'error'}>
-              <h2>{feedDone || completedEntries.length > 0 ? <>All caught up<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
-              <p>{feedDone || completedEntries.length > 0 ? 'New stories arrive automatically every day.' : 'Please check your connection and try again.'}</p>
-              {!(feedDone || completedEntries.length > 0) && (
-                <button type="button" className="empty-text-link" onClick={refreshFeed}>Try again</button>
-              )}
+            <div className="feed-empty" data-page-kind={feedDone ? 'empty' : 'error'} onTouchStart={startGesture} onTouchMove={moveGesture} onTouchEnd={endGesture} onTouchCancel={cancelGesture}>
+              <h2>{feedDone ? <>You’ve read every story<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
+              <p>{feedDone ? 'A new one appears here as soon as it is ready.' : 'Please check your connection and try again.'}</p>
+              {!feedDone && <button type="button" className="empty-text-link" onClick={refreshFeed}>Try again</button>}
+              {feedDone && words.length > 0 && <button type="button" className="empty-text-link" onClick={() => openTab('review')}>Review your saved words</button>}
             </div>
           ))}
         </div>}
@@ -4190,6 +4189,8 @@ function App() {
               phrase: 'phr.',
               idiom: 'phr.',
               'phrasal verb': 'phr. v.',
+              adj: 'adj.', adv: 'adv.', prep: 'prep.', conj: 'conj.', pron: 'pron.', intj: 'interj.', det: 'det.', num: 'num.',
+              'proper noun': 'name',
             }
             const abbreviatePos = raw => {
               const key = String(raw || '').trim().toLowerCase()
@@ -4325,7 +4326,7 @@ function App() {
                     </div>
                   )}
                 </>}
-                {forms.length > 0 && <p className="dict-sense-example" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
+                {forms.length > 0 && <p className="dict-sense-example dict-word-forms" aria-label="Word forms">Forms: {forms.join(' · ')}</p>}
                 <a className="dict-phrase-toggle" href={buildCambridgeUrl(headingWord)} target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>

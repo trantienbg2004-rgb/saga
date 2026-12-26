@@ -5,6 +5,7 @@ import {
   formatDefinition,
   mergeDictionarySenses,
   resolveTier1Phrase,
+  learnerIpa,
   sanitizeIpaForHeadword,
 } from '../../src/lib/dictionary.js'
 import { buildClozeCard } from '../../src/lib/cloze.js'
@@ -122,4 +123,22 @@ test('dictionary: -ing standalone noun (building) does not leak root (build) nou
       assert.notEqual(opt.fromLemma, 'build')
     }
   }
+})
+
+test('phonetics use the plain symbols of learner dictionaries', () => {
+  assert.equal(learnerIpa('/ˈpaʊ̯ə̯/'), '/ˈpaʊə/')
+  assert.equal(learnerIpa('/əˈbæn.dn̩.mn̩t/'), '/əˈbæn.dən.mənt/')
+  assert.equal(learnerIpa('/ˈt͡ʃɜːt͡ʃ/'), '/ˈtʃɜːtʃ/')
+  assert.equal(learnerIpa('/ʒɑ̃/'), '/ʒɑ̃/')
+})
+
+test('an accented spelling finds the plain dictionary record', async () => {
+  const fs = await import('node:fs')
+  const { lookupDictionaryTerm } = await import('../../src/services/dictionaryService.js')
+  const fetchLocal = async url => {
+    const body = fs.readFileSync(`public${url}`, 'utf8')
+    return { ok: true, status: 200, json: async () => JSON.parse(body) }
+  }
+  const res = await lookupDictionaryTerm('façade', { sentence: 'The façade is white.', fetchImpl: fetchLocal, baseUrl: '/' })
+  assert.ok(res.options.length > 0)
 })

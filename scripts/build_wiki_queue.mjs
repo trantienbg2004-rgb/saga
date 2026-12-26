@@ -22,6 +22,8 @@ const PAGEVIEWS_API='https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.
 const UNSUITABLE_TITLE=/^(?:main page|special:|wikipedia:|portal:|file:|help:|category:|template:|draft:|talk:|module:|book:|timedtext:|list of |lists of |index of |outline of |timeline of |glossary of |history of the |deaths in |20\d{2} in |19\d{2} in |\d{4}$|\.[a-z0-9-]+$)|\b202[4-9]\b.*\belections?\b|\((?:film series|franchise)\)$/i
 const BRAND_UNSAFE_TITLE=/\b(?:pornograph\w*|sexual (?:intercourse|activity|harassment)|prostitut\w*|genital mutilation|rape\b|incest|pedophil\w*|paedophil\w*|bestiality|bdsm|erotica|masturbat\w*|orgasm|penis|vagina|vulva|clitoris|scrotum|testicle|anus|fetish|nudity|stripper|escort|suicide|self-harm|serial killer|cannibalism|necrophilia|torture|\bxxx\b)\b/i
 const DISAMBIG_SUFFIX=/\((?:disambiguation|surname|given name)\)$/i
+// Topics ranked as lists or careers wait behind the others, so they must not hide that the good ones run out.
+const worthWriting=item=>item.status==='pending'&&!(item.storyRank<3)
 export const isSkippedTitle=title=>!title||title.includes(':')||UNSUITABLE_TITLE.test(String(title).trim())||BRAND_UNSAFE_TITLE.test(title)||DISAMBIG_SUFFIX.test(title)
 
 /** Level 4 Vital Articles pages mapped by section heading patterns to our 10 exact topics. */
@@ -351,7 +353,7 @@ export function buildBalancedQueue({
 
  const pendingByTopic=Object.fromEntries(WIKI_TOPICS.map(t=>[t,0]))
  for(const item of preserved){
-  if(item.status==='pending')pendingByTopic[item.topic]=(pendingByTopic[item.topic]||0)+1
+  if(worthWriting(item))pendingByTopic[item.topic]=(pendingByTopic[item.topic]||0)+1
  }
 
  // Group incoming candidates by topic, prioritizing: readinessScore (image richness) -> priority 1 FA/GA/Vital -> priority 2 high-views
@@ -502,7 +504,7 @@ async function fetchRelatedLinkCandidates(publishedStories=[],{fetchImpl=fetch,s
   }
 
   if(minPending>0&&existingQueue){
-   const currentPending=(existingQueue.items||[]).filter(i=>i.status==='pending').length
+   const currentPending=(existingQueue.items||[]).filter(worthWriting).length
    if(currentPending>=minPending){
     const backfilled=await backfillQueueReadiness(existingQueue,{fetchImpl,spacingMs,maxItems:250})
     if(backfilled>0){

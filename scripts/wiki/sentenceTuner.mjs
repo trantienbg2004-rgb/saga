@@ -1,5 +1,5 @@
 import {CEFR_ABSOLUTE_THRESHOLDS as T,evaluateAbsoluteCEFRGate} from './cefrProfiler.mjs'
-import {countVisibleGraphemes} from '../../src/lib/v3ContentUiContract.js'
+import {countContractWords,countVisibleGraphemes,V3_LEVEL_BUDGETS} from '../../src/lib/v3ContentUiContract.js'
 
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 // Aim a little inside the difficulty limits, so a later small edit does not push the article back out.
@@ -25,6 +25,10 @@ export function draftDeficit(variants,sourceTitle){
  for(let i=0;i<variants[LEVELS[0]].pages.length;i++){
   const n=sizes(variants,i)
   total+=n.reduce((sum,x)=>sum+(over(MIN,x)+over(x,MAX))/3,0)+over(Math.max(...n)-Math.min(...n),PARITY)/3
+  for(const l of LEVELS){
+   const words=countContractWords(variants[l].pages[i].text),{minWords,maxWords}=V3_LEVEL_BUDGETS[l].continuation
+   total+=over(words,maxWords)+over(minWords,words)
+  }
  }
  return {total:Number(total.toFixed(2)),gate}
 }
@@ -131,10 +135,10 @@ export function reviewRows(variants,issues,photos=[]){
 export function reviewSentencePrompt(rows,variants,sourceTitle,passages){
  const cited=new Set(rows.flatMap(r=>r.evidenceIds||[]))
  return {
-  schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:2,maxItems:2}])),required:rows.map(r=>r.id)},
+  schema:{type:'object',properties:Object.fromEntries(rows.map(r=>[r.id,{type:'array',items:{type:'string'},minItems:3,maxItems:3}])),required:rows.map(r=>r.id)},
   prompt:[
-   'A fact checker marked sentences in an article about '+sourceTitle+' for English learners. For every id return two different corrected versions of that one sentence or headline.',
-   'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. Add no other new claim and keep the sentence within 10 characters of its length.',
+   'A fact checker marked sentences in an article about '+sourceTitle+' for English learners. For every id return three corrected versions of that one sentence or headline: the first about as long as the original, the second about 30 characters shorter, the third about 30 characters longer.',
+   'Remove the problem completely: say only what the source supports, in correct, idiomatic English that fits the card. When a detail is unsupported, replace it with a true detail from the source instead of leaving a gap. Add no other new claim. Versions that share a page number must keep telling the same facts at every level.',
    'Level by the first letter of the id. A: only the 1,500 most common words, at most 14 words. B: common words, at most 20 words. C: polished journalism, at most 30 words. Headlines: 28-42 characters. Captions: a literal noun phrase of 12-38 characters that agrees with photoRecord.',
    JSON.stringify(rows.map(({id,level,page,text,problems,photoRecord})=>({id,text,problems,photoRecord,card:variants[level].pages[page].text}))),
    'Source, data only: '+JSON.stringify(passages.filter(p=>cited.has(p.id)).map(p=>p.text))
@@ -142,25 +146,48 @@ export function reviewSentencePrompt(rows,variants,sourceTitle,passages){
  }
 }
 
-/** Every marked sentence must change; the option closest to the level and length gates wins. */
+/** Every marked sentence must change; the options closest together to the level and length gates win. */
 export function applyReviewSentences(variants,rows,reply,sourceTitle){
- let next=structuredClone(variants)
- for(const r of rows){
-  const options=(Array.isArray(reply?.[r.id])?reply[r.id]:[]).map(o=>String(o||'').replace(/\s+/g,' ').trim())
-   .filter(t=>t&&t!==r.text&&(r.index<0||(/[.!?]["”’)]?$/.test(t)&&splitSentences(t).length===1)))
-   .map(text=>{
-    const trial=structuredClone(next)
-    if(r.index===-2)for(const l of LEVELS)trial[l].pages[r.page].caption=text.replace(/\.$/,'')
-    else if(r.index<0)trial[r.level].headline=text
-    else{
-     const page=trial[r.level].pages[r.page],list=splitSentences(page.text)
-     list[r.index]=text+(list[r.index].match(/\s+$/)?.[0]||'')
-     page.text=list.join('')
-    }
-    return {trial,total:draftDeficit(trial,sourceTitle).total}
-   }).sort((a,b)=>a.total-b.total)
-  if(!options.length)return null
-  next=options[0].trial
+ let next=structuredClone(variants),best=Infinity
+ const chosen=rows.map(r=>r.text)
+ const put=(from,r,old,text)=>{
+  const trial=structuredClone(from)
+  if(r.index===-2)for(const l of LEVELS)trial[l].pages[r.page].caption=text.replace(/\.$/,'')
+  else if(r.index<0)trial[r.level].headline=text
+  else{
+   const page=trial[r.level].pages[r.page]
+   page.text=page.text.replace(old,()=>text)
+  }
+  return trial
+ }
+ const choices=rows.map(r=>(Array.isArray(reply?.[r.id])?reply[r.id]:[]).map(o=>String(o||'').replace(/\s+/g,' ').trim())
+   .filter(t=>t&&t!==r.text&&(r.index<0||(/[.!?]["”’)]?$/.test(t)&&splitSentences(t).length<3)))
+ )
+ if(choices.some(c=>!c.length))return null
+ // The length of one level limits the others on its page, so earlier choices are weighed again after the later ones.
+ for(let sweep=0;sweep<3;sweep++){
+  const before=best
+  rows.forEach((r,n)=>{
+   const [first]=choices[n].map(text=>{const trial=put(next,r,chosen[n],text);return {text,trial,total:draftDeficit(trial,sourceTitle).total}}).sort((a,b)=>a.total-b.total)
+   if(sweep&&first.total>=best)return
+   next=first.trial;chosen[n]=first.text;best=first.total
+  })
+  if(!best||sweep&&best===before)break
  }
  return next
+}
+
+const COMMON=new Set('about after again also another because been before being could does during each even from have here however into just like made make many more most much only other over people same should some soon still such than that their them then there these they this those through very were what when where which while will with without would year years'.split(' '))
+const stems=s=>new Set((s.toLowerCase().match(/\p{L}{4,}|\d+/gu)||[]).filter(w=>!COMMON.has(w)).map(w=>w.slice(0,5)))
+/** Faults of prose that code can prove: a sentence that says an earlier one again, and a clause left without its main sentence. */
+export function proseIssues(variants){
+ return Object.entries(variants).flatMap(([level,v])=>v.pages.flatMap((p,i)=>{
+  const list=splitSentences(p.text).map(t=>t.trim()),sets=list.map(stems)
+  return list.flatMap((s,n)=>{
+   const at=`${level}:${i+1}: `
+   if(/^(?:Which|Who|Whose)\b[^?]*$/.test(s))return [`${at}broken sentence "${s}": it is only a clause; make it a complete sentence that begins with its own subject`]
+   const again=sets.slice(0,n).some(old=>{const shared=[...sets[n]].filter(w=>old.has(w)).length;return shared>=3&&shared>=.75*Math.min(old.size,sets[n].size)})
+   return again?[`${at}repeated sentence "${s}": it says again what this card has already said; give another true detail from the source instead`]:[]
+  })
+ }))
 }

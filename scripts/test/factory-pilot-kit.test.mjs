@@ -26,7 +26,7 @@ function clampToNewParityText(text, targetLen = 225) {
   return clean
 }
 
-function makeValidDraftFromV3(v3Story, title = 'How Guided Missiles Work Today', topic = 'Conflict & Security') {
+function makeValidDraftFromV3(v3Story, title = 'How Good Machines Work Today', topic = 'Conflict & Security') {
   const variants = {}
   for (const lv of ['A1-A2', 'B1-B2', 'C1-C2']) {
     variants[lv] = {
@@ -88,7 +88,7 @@ test('Pilot Kit handles valid import, truncated JSON, invalid schema, CEFR/lengt
     assert.equal(truncRes.repairPack.items.length, 1)
 
     // 2. Mixed PASS/FAIL batch: valid + invalid schema + length/layout (>44 headline) + CEFR mismatch -> imports PASS, generates Repair Pack for FAIL
-    const valid = makeValidDraftFromV3(realV3, 'How Early Weapons Became Modern Missiles')
+    const valid = makeValidDraftFromV3(realV3, 'How People Built Better Things')
     const overHeadline = makeValidDraftFromV3(realV3, 'A Very Long Headline That Exceeds Forty Four Characters Easily')
     const badSchema = { topic: 'Science & Technology' }
     const badAttrDeps = {
@@ -127,7 +127,7 @@ test('Pilot Kit handles valid import, truncated JSON, invalid schema, CEFR/lengt
     assert.equal((await readWikiCatalog(tmpRoot)).stories.length, 1)
 
     // 5. Concurrent publish between hydrate and write (simulate cron publishing same topic mid-flight)
-    const concDraft = makeValidDraftFromV3(realV3, 'How Guided Missiles Work Today')
+    const concDraft = makeValidDraftFromV3(realV3, 'How Good Machines Work Today')
     const concFile = path.join(inbox, '04-concurrent.json')
     await fs.writeFile(concFile, JSON.stringify({ articles: [concDraft] }))
     const concurrentFetch = async title => {

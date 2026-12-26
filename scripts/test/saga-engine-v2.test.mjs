@@ -81,10 +81,10 @@ function makeSamplePages(level, { shortP2 = false } = {}) {
     ],
     'B1-B2': [
       'Seasonal winds carry warm moisture across the central valley every spring while local farmers monitor weather reports before heavy storms arrive in April. Careful timing protects young crops from dangerous river floods each year.',
-      'River barges transport harvested grain and structural timber toward coastal markets each morning while skilled engineers inspect stone bridges along the main trade route. Steady maintenance keeps regional trade moving smoothly.',
+      'River barges transport harvested grain and structural timber toward coastal markets each morning, so skilled engineers inspect stone bridges along the main trade route. Steady maintenance keeps regional trade moving smoothly.',
       'Whenever dense clouds gather around the northern mountain ridge, sudden afternoon rainfall cools the dry plains and quickly refills underground stone reservoirs beneath farms. Nearby towns rely on this steady water supply.',
       'During evening meetings, community leaders compare seasonal water measurements and adjust local irrigation rules so downstream villages retain steady reserves throughout dry months. Fair rules prevent local conflict every year.',
-      'Before sunrise, coastal crews repair weathered fishing boats along the harbor wall while workers inspect thick ropes and painted hulls under bright work lamps. They track shifting tides carefully across the sheltered bay.',
+      'Before sunrise, coastal crews repair weathered fishing boats along the harbor wall, so workers inspect thick ropes and painted hulls under bright work lamps. They track shifting tides carefully across the sheltered bay.',
     ],
     'C1-C2': [
       'Seasonal atmospheric currents transport substantial oceanic moisture across the inland basin each spring. Consequently, agricultural planners calibrate planting schedules weeks before intense monsoon systems arrive across coastal plains.',
@@ -1133,8 +1133,9 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   const words=makeSamplePages('B1-B2')
   const plan={feasible:true,question:'Why does the rain matter here?',answer:'It fills the river that the town needs.',
     steps:evidence.map((e,i)=>({imageId:'IMG_'+i,evidenceId:e.id,quote:e.text,link:'cause',point:'Rain fell on hill '+i,follows:'because it rained'}))}
-  const verdict={question:'Why does the rain matter here?',answerQuote:words.at(-1).text.split(/(?<=[.!?]) /)[0],emptySentences:[],
-    cards:cards.map((_,i)=>({page:i+1,kind:'cause',detailQuote:words[i].text.split(' ')[0],servesQuestion:true}))}
+  const verdict={answerInFull:'The rain matters because it feeds the river.',links:[],strayPages:[],listPages:[],answerQuote:words.at(-1).text.split(/(?<=[.!?]) /)[0],emptySentences:[]}
+  // The writer returns the last page apart from the steps.
+  const written=()=>{const d=structuredClone({...plan,cards}),{imageId,evidenceId,follows,photoSearch=''}=d.steps.pop();return {...d,closing:{imageId,evidenceIds:[evidenceId],follows,photoSearch},closingCard:d.cards.pop(),headlines,glossary:[]}}
   let calls = 0
   const invokeGemini = async (prompt, {role,schema}) => {
     if(role==='substance')return {model:'judge',draft:verdict}
@@ -1144,7 +1145,7 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
     assert.deepEqual(step.evidenceId.enum, evidence.map(e=>e.id))
     assert.deepEqual(step.imageId.enum, verifiedPhotos.map(p=>p.imageId))
     assert.equal(schema.properties.cards.items.properties.imageId, undefined)
-    return {model:'writer',draft:{...structuredClone(plan),cards,headlines,glossary:[]}}
+    return {model:'writer',draft:written()}
   }
   const run = (opts={}) => generatePairedCards({source,evidence,verifiedPhotos,invokeGemini,minCards:5,...opts})
   assert.equal((await run({verifiedPhotos:verifiedPhotos.slice(1)})).ok,false)
@@ -1166,20 +1167,48 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   assert.match((await run()).quality.errors[0], /Substance: the last page does not answer/)
   assert.equal(calls,2,'a loose draft is rewritten once before it is given up')
   verdict.answerQuote=words.at(-1).text.split(/(?<=[.!?]) /)[0]
-  verdict.wrongPhotos=[2]
+  verdict.wrongPhotos=[2,3]
   calls=0
-  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2 show another subject/)
+  assert.match((await run()).quality.errors[0], /Substance: the photos of pages 2, 3 are missing or show another subject/)
   assert.equal(calls,2,'no spare photo: one rewrite, then the topic is dropped')
   const spare={...verifiedPhotos[0],imageId:'IMG_9',url:'https://upload.wikimedia.org/spare.jpg',provenance:{...verifiedPhotos[0].provenance,imagePageUrl:'https://commons.wikimedia.org/wiki/File:Spare.jpg'}}
   const asked=[]
   await run({verifiedPhotos:[...verifiedPhotos,spare],invokeGemini:async(prompt,opts)=>{
-    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:{...structuredClone(plan),cards:structuredClone(cards),headlines,glossary:[]}}}
+    if(opts.role==='single_pass'){asked.push('write');return {model:'writer',draft:written()}}
     if(opts.schema.properties.card_2){asked.push('swap');return {model:'judge',draft:{card_2:{imageId:'IMG_9',caption:'A better mountain view'}}}}
     if(opts.role==='substance'){asked.push(prompt.includes('Spare')||asked.includes('swap')?'again':'judge');return {model:'judge',draft:{...verdict,wrongPhotos:asked.includes('swap')?[]:[2]}}}
     throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
   }}).catch(e=>assert.match(e.message,/quota/))
-  assert.deepEqual(asked,['write','judge','swap','again'],'a wrong photo is changed without another draft')
+  assert.deepEqual(asked,['write','judge','swap'],'a wrong photo is changed without another draft or verdict')
+  // A writer that returns the middle level is asked for the other two once the article is accepted, and not before.
+  const roles=[],middle=()=>{const d=written(),only=c=>({caption:c.caption,hasUncertainty:false,'B1-B2':[c['B1-B2']].flat()});return {...d,headlines:{'B1-B2':[headlines['B1-B2']]},cards:d.cards.map(only),closingCard:only(d.closingCard)}}
   delete verdict.wrongPhotos
+  await run({invokeGemini:async(prompt,opts)=>{
+    roles.push(opts.role)
+    if(opts.role==='substance')return {model:'judge',draft:verdict}
+    if(opts.role==='single_pass'&&opts.schema.properties.steps)return {model:'writer',draft:middle()}
+    if(opts.role==='single_pass'){
+      assert.match(prompt,/SAME STORY/);assert.match(prompt,/Passage 4 tells/)
+      return {model:'teller',draft:{headlines,cards:cards.map(c=>({'A1-A2':[c['A1-A2']].flat(),'C1-C2':[c['C1-C2']].flat()}))}}
+    }
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).then(r=>assert.ok(r.modelsUsed.includes('teller')),e=>assert.match(e.message,/quota/))
+  assert.deepEqual(roles.slice(0,3),['single_pass','substance','single_pass'])
+  // A step without a photo is written anyway; its photo is searched, checked and joins the caller's list.
+  const own=[...verifiedPhotos],searched=[]
+  plan.steps.forEach(s=>{s.photoSearch='rain on hill'})
+  plan.steps[1].imageId='none'
+  delete verdict.wrongPhotos
+  const {imageId:_id,...bare}=spare
+  await run({verifiedPhotos:own,findPhotos:async cards=>{searched.push(...cards);return [{...bare,forPage:1}]},invokeGemini:async(prompt,opts)=>{
+    if(opts.role==='single_pass'){assert.ok(opts.schema.properties.steps.items.properties.imageId.enum.includes('none'));return {model:'writer',draft:written()}}
+    if(opts.schema.properties.card_2)return {model:'judge',draft:{card_2:{imageId:'IMG_100',caption:'A better mountain view'}}}
+    if(opts.role==='substance')return {model:'judge',draft:verdict}
+    throw Object.assign(Error('quota exhausted'),{kind:'quota_exhausted'})
+  }}).catch(e=>assert.match(e.message,/quota/))
+  assert.deepEqual(searched.map(c=>[c.page,c.query]),[[1,'rain on hill']])
+  assert.equal(own.at(-1).imageId,'IMG_100')
+  plan.steps[1].imageId='IMG_1'
   cards[1]['A1-A2']='Too short.'
   const cacheDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-resume-'))
   try {
@@ -1213,6 +1242,23 @@ test('Paired generation checks the pool before spending, rejects unsupported evi
   } finally {
     await fs.rm(cacheDir,{recursive:true,force:true})
   }
+})
+
+test('A card photo search waits for a busy Commons, drops words without hits and keeps the rights rules', async () => {
+  const { searchCardPhotos } = await import('../wiki/batch-media.mjs')
+  const asked=[],waits=[]
+  const page=(title,license,url)=>({title,imageinfo:[{mime:'image/jpeg',width:1200,height:800,thumburl:'https://upload.wikimedia.org/'+encodeURIComponent(title)+'.jpg',descriptionurl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(title).replace('%3A',':'),extmetadata:{LicenseShortName:{value:license},LicenseUrl:{value:url},Artist:{value:'Ann Lee'},ImageDescription:{value:'A coin'}}}]})
+  const fetchImpl=async url=>{
+    const q=new URL(url).searchParams,search=q.get('srsearch')
+    if(!search)return Response.json({query:{pages:q.get('titles').split('|').map(t=>t.includes('Free')?page(t,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):page(t,'All rights reserved','https://example.org'))}})
+    asked.push(search)
+    if(asked.length===1)return Response.json({error:{code:'cirrussearch-too-busy-error'}})
+    return Response.json({query:{search:search.startsWith('Lydian coin lion')?[]:[{title:'File:Free coin.jpg'},{title:'File:Closed coin.jpg'},{title:'File:Free map.svg'}]}})
+  }
+  const photos=await searchCardPhotos({sourceUrl:'https://en.wikipedia.org/wiki/Coin'},[{page:4,query:'Lydian coin lion',text:'Kings stamped coins.'}],{fetchImpl,spacingMs:0,waitImpl:async ms=>waits.push(ms)})
+  assert.deepEqual(asked,['Lydian coin lion filetype:bitmap','Lydian coin lion filetype:bitmap','Lydian coin filetype:bitmap'])
+  assert.deepEqual(waits,[4000])
+  assert.deepEqual(photos.map(p=>[p.fileTitle,p.forPage]),[['File:Free coin.jpg',4]])
 })
 
 test('Yield is undefined without accepted articles or complete HTTP token coverage', async () => {

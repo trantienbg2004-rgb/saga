@@ -266,6 +266,9 @@ test('parseVitalWikitext and buildBalancedQueue deduplicate published stories an
  assert.equal(queue.counts.pending,100)
  for(const topic of WIKI_TOPICS)assert.equal(queue.byTopic[topic].pending,10)
  assert.ok(!queue.items.some(i=>i.pageId===101))
+ // Topics ranked as holding no story do not count as supply.
+ const ranked={items:queue.items.map(i=>i.topic==='Politics'&&i.status==='pending'?{...i,storyRank:1}:i)}
+ assert.equal(buildBalancedQueue({existingQueue:ranked,incomingCandidates:incoming,targetPerTopic:10}).byTopic.Politics.pending,20)
 })
 
 test('trimWikipediaEvidence strips References, preserves sectionIndex, and stays within 1,200-1,500 word budget',()=>{

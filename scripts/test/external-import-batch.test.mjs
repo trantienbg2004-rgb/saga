@@ -148,7 +148,7 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
     sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=77801',
     sections: [{ heading: 'Lead', text: 'The Panama Canal is an artificial 82 km waterway in Panama that connects the Atlantic Ocean with the Pacific Ocean.' }],
   }
-  const mockPhotos = Array.from({ length: 5 }, (_, i) => ({
+  const mockPhotos = Array.from({ length: 8 }, (_, i) => ({
     url: `https://upload.wikimedia.org/wikipedia/commons/c/c${i}/Panama_Lock_${i}.jpg`,
     width: 800,
     height: 600,
@@ -168,7 +168,7 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
     queueFile,
     inboxDir,
     count: 1,
-    maxPages: 5,
+    maxPages: 8,
     pixelCheck: false,
     fetchPageImpl: async () => mockParsed,
     collectPhotosImpl: async () => ({ photos: mockPhotos }),
@@ -176,11 +176,11 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
   assert.equal(prep.preparedCount, 1)
   const promptText = await fs.readFile(path.join(inboxDir, STUDIO_PROMPT_FILENAME), 'utf8')
   assert.match(promptText, /wikipediaTitle: "Panama Canal"/)
-  assert.match(promptText, /pageCount: 5/)
-  assert.match(promptText, /IMG_4/)
+  assert.match(promptText, /pageCount: 8/)
+  assert.match(promptText, /IMG_7/)
 
   const baseText = 'Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips.'
-  const makeDraftPages = () => Array.from({ length: 5 }, (_, i) => ({ text: `${baseText} Page ${i + 1} adds clear facts.` }))
+  const makeDraftPages = () => Array.from({ length: 8 }, (_, i) => ({ text: `${baseText} Page ${i + 1} adds clear facts.` }))
   await fs.writeFile(path.join(inboxDir, 'batch-studio.json'), JSON.stringify([{
     wikipediaTitle: 'Panama Canal',
     topic: 'History & Geography',

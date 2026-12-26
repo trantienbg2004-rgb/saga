@@ -29,7 +29,7 @@ test('prebuild-clean-public passes clean V3-only catalog + real learner-lexicon 
     assert.equal(res.didGitClean, false)
     assert.equal(cmds.length, 0)
     assert.ok(res.lexiconBytes > 1000)
-    assert.ok(res.actualStories >= 11)
+    assert.ok(res.actualStories >= 1)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

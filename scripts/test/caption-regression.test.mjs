@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isTruncatedCaptionPhrase, validateStoryContract } from '../lib/storyContract.mjs'
+import { chooseConciseCaption } from '../wiki/batch-media.mjs'
 import { formatCompleteCaption } from '../wiki/batch-media.mjs'
 import { clampCaptionToLimit } from '../publish_wiki_batch.mjs'
 
@@ -67,4 +68,13 @@ test('validateStoryContract flags >64c captions cleanly for rejection/repair', (
   const res = validateStoryContract(draft, { enforceMaxChars: true, requirePhotoDimensions: true })
   assert.equal(res.ok, false)
   assert.ok(res.errors.some(e => e.includes('caption-too-long')), `Expected caption-too-long in: ${res.errors.join(', ')}`)
+})
+
+test('the writer\'s caption is not replaced by an artist name or a cut remainder of the photo record', () => {
+  const pick = (own, record) => chooseConciseCaption(own, { fileTitle: 'File:X.jpg', wikiCaption: record })
+  assert.equal(pick('A hospital train of the war', 'D. Lyndsay'), 'A hospital train of the war')
+  assert.equal(pick('Plastic bags on a hospital stand', 'Blood finally going in.'), 'Plastic bags on a hospital stand')
+  assert.equal(pick('Hubble above the Earth, 1997', 'Hubble, as seen from Discovery during its second servicing mission'), 'Hubble above the Earth, 1997')
+  // A name the record does not carry still gives way to the record.
+  assert.equal(pick('A street in Paris', 'A street in Lyon, France'), 'A street in Lyon, France')
 })
