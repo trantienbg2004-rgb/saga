@@ -13,7 +13,6 @@ import {
   suffixLemmaCandidates,
 } from '../../src/services/dictionaryService.js'
 import { applyNewsLevel } from '../../src/lib/newsLevels.js'
-import { wikiStoryPrompt } from '../wiki/editor.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -186,7 +185,7 @@ test('Tier-2 dictionaryService lemmatizes inflections, caches each shard once, a
   assert.equal(missing.cambridgeUrl, buildCambridgeUrl('xyzqwertynotaword'))
 })
 
-test('applyNewsLevel preserves optional glossary per level and wikiStoryPrompt requests glossary schema', () => {
+test('applyNewsLevel preserves optional glossary per level', () => {
   const story = {
     contentType: 'wiki',
     pages: [{ text: 'Default page.' }],
@@ -209,14 +208,6 @@ test('applyNewsLevel preserves optional glossary per level and wikiStoryPrompt r
 
   const b1 = applyNewsLevel(story, 'B1-B2')
   assert.equal(b1.glossary, undefined)
-
-  const prompt = wikiStoryPrompt(
-    { sourceTitle: 'Radar', pageId: 1, sourceRevisionId: 2 },
-    'Science & Technology',
-    [{ id: 'P1', heading: 'Lead', text: 'Radar uses radio waves to detect distant objects.' }]
-  )
-  assert.match(prompt, /"glossary"/)
-  assert.match(prompt, /vi_context/)
 })
 
 test('QA edge cases: punctuation separation, word boundaries, irregular/regular lemmatization, and non-alphabetic guard', async () => {

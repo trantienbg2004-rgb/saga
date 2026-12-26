@@ -233,6 +233,7 @@ export function normalizeLookupTerm(raw, { stripPossessive = true } = {}) {
   let text = String(raw || '')
     .trim()
     .toLowerCase()
+    .normalize('NFD').replace(/\p{M}/gu, '') // façade, café: records use plain letters
     .replace(/[’‘]/gu, "'")
     .replace(/[–—]/gu, '-')
     .replace(/^[^a-z0-9]+|[^a-z0-9]+$/gu, '')

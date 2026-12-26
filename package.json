@@ -11,7 +11,6 @@
     "preview": "vite preview",
     "test": "node --test scripts/test/*.test.mjs",
     "test:e2e": "playwright test",
-    "wiki:auto": "node scripts/wiki-auto.mjs",
     "wiki:audit": "node scripts/wiki-audit.mjs",
     "wiki:audit-images": "node scripts/audit_wiki_images.mjs",
     "wiki:audit-cefr": "node scripts/audit_wiki_cefr.mjs",

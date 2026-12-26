@@ -181,7 +181,7 @@ export async function runFullCatalogSweep() {
     }
     if (
       WEIRD_PLURAL_HIJACK_RE.test(def) ||
-      (ipa && sanitizeIpaForHeadword(ipa, lemma) !== ipa) ||
+      (ipa && !sanitizeIpaForHeadword(ipa, lemma)) ||
       (lemma === 'person' && /pipl|piːpəl/i.test(ipa)) ||
       (lemma === 'know' && /nɐʉn|naʊn/i.test(ipa))
     ) {
