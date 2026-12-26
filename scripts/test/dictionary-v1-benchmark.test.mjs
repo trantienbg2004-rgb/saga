@@ -95,3 +95,28 @@ test('Reader and preflight distinguish metric units from names and chemical symb
  assert.equal((await lookupDictionaryTerm('Mg',{sentence:'The chemical symbol is Mg.',fetchImpl})).lemma,'magnesium')
  assert.match((await lookupDictionaryTerm('MG',{sentence:'He drives an MG.',fetchImpl})).en_def,/sports car/i)
 })
+
+test('a rare entry of a form never hides the everyday word', async () => {
+  const { ownMeanings } = await import('../apply_dict_corrections.mjs')
+  assert.deepEqual(ownMeanings('women', 'woman', [{ p: 'proper noun', d: 'The fourth sura of the Qur\'an.' }]), [])
+  assert.deepEqual(ownMeanings('called', 'call', [{ p: 'adj', d: 'Having been called.' }]), [])
+  assert.equal(ownMeanings('demanding', 'demand', [{ p: 'adj', d: 'Requiring much endurance.' }, { p: 'noun', d: 'The act of making a demand.' }]).length, 1)
+  assert.equal(ownMeanings('forested', 'forest', [{ p: 'adj', d: 'Covered in forest.' }], false).length, 1)
+  const { lookupDictionaryTerm } = await import('../../src/services/dictionaryService.js')
+  const fetchImpl = async url => {
+    const file = path.join(ROOT, 'public', String(url).replace(/^https?:\/\/[^/]+/, ''))
+    return fs.existsSync(file) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(file, 'utf8')) } : { ok: false }
+  }
+  for (const [word, sentence, lemma, pos] of [
+    ['women', 'Women built the wall.', 'woman', 'noun'],
+    ['selected', 'The team selected Cousins in 2012.', 'select', 'verb'],
+    ['moving', 'They kept moving north.', 'move', 'verb'],
+    ['needs', 'The city needs water.', 'need', 'verb'],
+    ['needs', 'Their needs were simple.', 'need', 'noun'],
+    ['grind', 'They grind corn into flour.', 'grind', 'verb'],
+    ['destroyed', 'They found a destroyed village.', 'destroyed', 'adj'],
+  ]) {
+    const hit = await lookupDictionaryTerm(word, { sentence, fetchImpl })
+    assert.deepEqual([hit.lemma, hit.pos], [lemma, pos], sentence)
+  }
+})
